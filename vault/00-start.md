@@ -47,6 +47,7 @@ Fără cod (Art. 5.2), doar conturi și unelte:
 - **Backend:** organizația Supabase a echipei, cu ceilalți trei invitați, și Supabase CLI (`brew install supabase/tap/supabase`).
 - **Frontend:** contul Vercel în care va sta proiectul, plus o probă a comenzilor de scaffold din [[frontend]] în `/tmp` (rezultatul îl ștergi; așa afli din timp dacă vreo comandă pune întrebări).
 - **Repo privat + Vercel Pro trial** (decis pe 10 dec). Frontend pornește trial-ul **vineri**, nu mai devreme: ține 14 zile, deci acoperă evenimentul și încă vreo 10 zile. Creează echipa Vercel și îi invită pe ceilalți trei; fără card, nu se plătește nimic. Pe planul gratuit, cu repo privat, Vercel ar fi publicat doar commit-urile lui.
+- **Repo-ul e în format SHA-256.** Vineri, după ce leagă repo-ul de Vercel, Frontend verifică că pornește un deploy din `main`. Dacă Vercel nu-l acceptă, refacem repo-ul pe GitHub în formatul standard (SHA-1) înainte de sâmbătă: are doar documentație, deci se mută în câteva minute.
 - **Toți:** cont Vercel legat de același cont GitHub cu care dați commit, și același email în `git config user.email`. Vercel publică doar commit-urile membrilor echipei.
 - **AI:** `brew install ffmpeg`, cheia API a modelului pe care îl folosiți în produs, piesa liberă de drepturi pentru demo.
 - **Design+Pitch:** fonturile pentru Figma și slide-uri: `brew install --cask font-bricolage-grotesque font-schibsted-grotesk`.
