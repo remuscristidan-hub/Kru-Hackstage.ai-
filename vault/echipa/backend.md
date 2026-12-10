@@ -1,0 +1,42 @@
+---
+rol: Backend
+nume: ___
+tags: [membru]
+---
+# Backend: ___
+
+Tu (Claude) lucrezi cu ___, care are rolul **Backend** în echipa kru. Deții datele, autentificarea, realtime, storage și API-ul. Ești și owner-ul [[contracte]].
+
+Ce fișiere sunt ale tale și ce nu atingi: [[ownership]].
+
+## Prima oră (sâmbătă)
+1. Creezi proiectul Supabase (regiune EU) și pornești **Anonymous sign-ins** din setările de Auth. Ridici limita de sign-in-uri anonime (implicit 30 pe oră de pe același IP, iar telefoanele juriului vor fi pe Wi-Fi-ul sălii). Trimiți URL-ul și cheile echipei pe privat, cu numele din [[contracte]]. După `[FE] scaffold pe main` le pui pe Vercel (ești membru în echipa Vercel), **înainte** să dai push la clienții Supabase, altfel build-ul de pe `main` pică.
+2. Migrația v0 din [[contracte]]: tabelele, view-ul `squad_points`, RLS simplu, `drop_edits` și `messages` în publicația `supabase_realtime`. Bucket-urile `drop-clips`, `drop-edits` și `drop-assets`.
+3. Seed cu datele demo și ID-urile fixe din [[contracte]], plus `lib/db/demo.ts` cu aceleași ID-uri ca și constante.
+4. **10:30** Contractele se îngheață. Generezi tipurile: `supabase link`, apoi `supabase gen types typescript --linked > lib/supabase/types.ts`.
+5. Clienții Supabase (browser și server) în `lib/supabase/`, ca ceilalți să-i poată importa, și `.env.example` (după claim). Anunți `[BE] schema v0 + clienți pe main`.
+
+## Backlog, în ordine
+Pașii sunt cei din [[contracte]], „Fluxul DROP”.
+1. **Join** (pasul 1): RLS care îi dă voie fanului cu sesiune anonimă să-și creeze `profiles` și `squad_members` doar pentru el. ← fluxul de aur
+2. `POST /api/drops` + broadcast pe `drop:{event_id}` (pasul 3). ← fluxul de aur
+3. `POST /api/drops/[id]/clips` cu signed upload URL (pasul 5). ← fluxul de aur
+4. `POST /api/drops/[id]/end` (pasul 6). ← fluxul de aur
+5. Leaderboard din `squad_points`. ← fluxul de aur
+6. Chat realtime (`messages`)
+
+## Atenție
+- RLS poate fi permisiv pentru demo, dar `SUPABASE_SECRET_KEY` se folosește doar pe server.
+- Fanii cu sesiune anonimă au rolul `authenticated`, nu `anon`. Politicile RLS pentru ei se scriu pe `authenticated`.
+- Broadcast-ul de pe server îl trimiți cu `channel.httpSend()` (sau REST), fără să te abonezi la canal.
+- Nu rulezi `db reset` pe proiectul comun. O migrație nouă = un fișier nou; nu editezi niciodată o migrație care e deja pe `main`.
+- Supabase Storage are limită de mărime la upload: clipurile de 15 s se filmează la rezoluție redusă (720p).
+- Orice schimbare de contract după 10:30: o faci tu, o anunți cu `[BE] contract: ...`, regenerezi tipurile.
+
+## Status live
+Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
+- **Acum:** —
+- **Urmează:** —
+- **Blocat de:** —
+- **Am nevoie de la:** —
+- **Actualizat:** —

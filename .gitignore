@@ -1,0 +1,18 @@
+# personal, pentru fiecare om
+CLAUDE.local.md
+.claude/settings.local.json
+# Obsidian: setările sunt per om (workspace.json se schimbă la fiecare click și ar da conflicte)
+.obsidian/
+
+# secrete
+.env
+.env*.local
+
+# Next.js. Liniile de Next sunt deja aici; nu copia .gitignore-ul generat de create-next-app (are .env*, care ar ignora .env.example)
+node_modules/
+.next/
+out/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store

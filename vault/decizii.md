@@ -1,0 +1,22 @@
+---
+tags: [decizii]
+---
+# Decizii
+
+Se adaugă doar la final; cel mai nou rând e jos. La conflict, git păstrează singur ambele rânduri (`.gitattributes`).
+
+| Data | Decizie | De ce | Cine |
+|---|---|---|---|
+| 2026-12-09 | Numele aplicației: **kru** (nu „groupify”) | | echipa |
+| 2026-12-09 | Stack: Next.js + Tailwind + shadcn/ui + Supabase, deploy pe Vercel | pornire rapidă; realtime și storage incluse | echipa |
+| 2026-12-09 | Un singur vault Obsidian în repo + un fișier personal pe rol | regulile comune stau într-un singur loc și se sincronizează prin git | echipa |
+| 2026-12-09 | Design pornit din mock-up-ul groupify | | echipa |
+| 2026-12-09 | *Propus:* `mute-text` #6B6B72 și labels la 70% | contrast: în mock-up erau 3,3:1 și 3,5:1, sub pragul WCAG AA | Claude, de confirmat de Design+Pitch |
+| 2026-12-09 | *Propus:* date demo fictive (artiști, festival) | Art. 9.1; întrebăm organizatorii la check-in | Claude, de confirmat de echipă |
+| 2026-12-10 | Build-ul e de 24 h non-stop; programul din [[mvp-si-demo]] e refăcut, cu somn pe ture | Actul adițional nr. 1 la regulament (Art. 2.2, 12.5) | Claude, de confirmat de echipă |
+| 2026-12-10 | *Propus:* lucrăm direct pe `main`; branch-uri doar pentru preview pe telefon | ownership-ul pe fișiere evită conflictele; PR-urile ar ascunde „Status live” până la merge | Claude, de confirmat de echipă |
+| 2026-12-10 | *De decis înainte de sâmbătă:* repo public sau Vercel Pro trial | pe Hobby, cu repo privat, Vercel publică doar commit-urile proprietarului contului | echipa |
+| 2026-12-10 | *De decis:* licența repo-ului: MIT (open source, bun pentru portofoliu) sau „All rights reserved” (păstrăm opțiunea de a continua kru ca produs) | Art. 8.4 s-a scos, deci organizatorul nu mai are opțiune de licență; o licență open source nu se mai poate retrage; trebuie să fim de acord toți patru | echipa |
+| 2026-12-10 | Licența repo-ului: **MIT** (`LICENSE`, „the kru authors” = toți cei care au commit-uri) | portofoliu; Art. 8.4 s-a scos | echipa, de confirmat de toți patru |
+| 2026-12-10 | Licența repo-ului: **All rights reserved**, nu MIT (`LICENSE`). Înlocuiește rândul de mai sus | vrem să putem dezvolta kru mai departe ca produs; MIT nu fusese publicat nicăieri, deci nu s-a acordat nimic | echipa, de confirmat de toți patru |
+| 2026-12-10 | **Repo privat + Vercel Pro trial**, pornit vineri de Frontend; ceilalți trei invitați în echipa Vercel | vrem să păstrăm codul pentru noi (All rights reserved); pe Hobby, cu repo privat, s-ar publica doar commit-urile proprietarului | echipa |

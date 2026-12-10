@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/.claude/**)",
+      "Edit(/app/globals.css)",
+      "Edit(/components/ui/**)",
+      "Edit(/components/brand/**)",
+      "Edit(/components/artist/**)",
+      "Edit(/app/(artist)/**)",
+      "Edit(/public/brand/**)",
+      "Edit(/pitch/**)",
+      "Edit(/README.md)",
+      "Edit(/vault/design/**)",
+      "Edit(/supabase/**)",
+      "Edit(/lib/supabase/**)",
+      "Edit(/lib/db/**)",
+      "Edit(/app/api/**)",
+      "Edit(/vault/produs/contracte.md)",
+      "Edit(/lib/ai/**)",
+      "Edit(/scripts/ai/**)",
+      "Edit(/vault/echipa/backend.md)",
+      "Edit(/vault/echipa/ai.md)",
+      "Edit(/vault/echipa/design-pitch.md)",
+      "Edit(/vault/log/ai-backend.md)",
+      "Edit(/vault/log/ai-ai.md)",
+      "Edit(/vault/log/ai-design-pitch.md)"
+    ]
+  }
+}

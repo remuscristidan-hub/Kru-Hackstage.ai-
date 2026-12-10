@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/.claude/**)",
+      "Edit(/app/(fan)/**)",
+      "Edit(/components/fan/**)",
+      "Edit(/hooks/**)",
+      "Edit(/supabase/**)",
+      "Edit(/lib/supabase/**)",
+      "Edit(/lib/db/**)",
+      "Edit(/app/api/**)",
+      "Edit(/vault/produs/contracte.md)",
+      "Edit(/lib/ai/**)",
+      "Edit(/scripts/ai/**)",
+      "Edit(/vault/echipa/frontend.md)",
+      "Edit(/vault/echipa/backend.md)",
+      "Edit(/vault/echipa/ai.md)",
+      "Edit(/vault/log/ai-frontend.md)",
+      "Edit(/vault/log/ai-backend.md)",
+      "Edit(/vault/log/ai-ai.md)"
+    ]
+  }
+}
