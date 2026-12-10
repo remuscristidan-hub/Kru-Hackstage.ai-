@@ -30,7 +30,7 @@ Numele fiecăruia stă în fișierul lui de rol, nu aici: patru oameni care edit
 - `log/`: jurnalul de folosire AI al fiecăruia. E obligatoriu prin regulament (Art. 5.2) și din el scriem README-ul.
 
 ## Setup (o singură dată, fiecare, înainte de eveniment)
-1. Clonezi repo-ul (e privat; proprietarul lui vă invită ca colaboratori pe GitHub): `git clone https://github.com/remuscristidan-hub/kru-hackstage.AI-.git kru && cd kru`
+1. Clonezi repo-ul (e privat; proprietarul lui vă invită ca colaboratori pe GitHub): `git clone https://github.com/remuscristidan-hub/Kru-Hackstage.ai-.git kru && cd kru`
 2. Îți alegi rolul (`frontend`, `backend`, `ai` sau `design-pitch`) și copiezi cele două fișiere personale. Exemplu pentru Frontend:
    - `cp setup/frontend.claude.md CLAUDE.local.md`
    - `mkdir -p .claude && cp setup/frontend.settings.json .claude/settings.local.json`
@@ -47,7 +47,6 @@ Fără cod (Art. 5.2), doar conturi și unelte:
 - **Backend:** organizația Supabase a echipei, cu ceilalți trei invitați, și Supabase CLI (`brew install supabase/tap/supabase`).
 - **Frontend:** contul Vercel în care va sta proiectul, plus o probă a comenzilor de scaffold din [[frontend]] în `/tmp` (rezultatul îl ștergi; așa afli din timp dacă vreo comandă pune întrebări).
 - **Repo privat + Vercel Pro trial** (decis pe 10 dec). Frontend pornește trial-ul **vineri**, nu mai devreme: ține 14 zile, deci acoperă evenimentul și încă vreo 10 zile. Creează echipa Vercel și îi invită pe ceilalți trei; fără card, nu se plătește nimic. Pe planul gratuit, cu repo privat, Vercel ar fi publicat doar commit-urile lui.
-- **Repo-ul e în format SHA-256.** Vineri, după ce leagă repo-ul de Vercel, Frontend verifică că pornește un deploy din `main`. Dacă Vercel nu-l acceptă, refacem repo-ul pe GitHub în formatul standard (SHA-1) înainte de sâmbătă: are doar documentație, deci se mută în câteva minute.
 - **Toți:** cont Vercel legat de același cont GitHub cu care dați commit, și același email în `git config user.email`. Vercel publică doar commit-urile membrilor echipei.
 - **AI:** `brew install ffmpeg`, cheia API a modelului pe care îl folosiți în produs, piesa liberă de drepturi pentru demo.
 - **Design+Pitch:** fonturile pentru Figma și slide-uri: `brew install --cask font-bricolage-grotesque font-schibsted-grotesk`.
