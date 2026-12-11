@@ -20,5 +20,3 @@ Se adaugă doar la final; cel mai nou rând e jos. La conflict, git păstrează 
 | 2026-12-10 | Licența repo-ului: **MIT** (`LICENSE`, „the kru authors” = toți cei care au commit-uri) | portofoliu; Art. 8.4 s-a scos | echipa, de confirmat de toți patru |
 | 2026-12-10 | Licența repo-ului: **All rights reserved**, nu MIT (`LICENSE`). Înlocuiește rândul de mai sus | vrem să putem dezvolta kru mai departe ca produs; MIT nu fusese publicat nicăieri, deci nu s-a acordat nimic | echipa, de confirmat de toți patru |
 | 2026-12-10 | **Repo privat + Vercel Pro trial**, pornit vineri de Frontend; ceilalți trei invitați în echipa Vercel | vrem să păstrăm codul pentru noi (All rights reserved); pe Hobby, cu repo privat, s-ar publica doar commit-urile proprietarului | echipa |
-| 2026-12-10 | Repo-ul GitHub e în format **SHA-256** | așa a fost creat; de verificat vineri că Vercel face deploy din el, altfel îl refacem în SHA-1 | echipa |
-| 2026-12-10 | Repo-ul GitHub refăcut în format **SHA-1** (standard). Înlocuiește rândul de mai sus | compatibil sigur cu Vercel și cu uneltele tuturor | echipa |
