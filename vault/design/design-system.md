@@ -110,7 +110,7 @@ Totul se oprește la `prefers-reduced-motion: reduce`.
 ## Layout
 - Mobile-first: se desenează pe 390 × 844. Pe ecrane mari, aplicația de fan rămâne o coloană centrată de maximum **560 px**.
 - Tab bar-ul de jos are 84 px (inclusiv safe area), header-ul de navigare 64 px. Respectați `env(safe-area-inset-*)`.
-- Dashboard-ul artistului: desktop 1440, fundal `paper`, grilă de 3 coloane (410 / 539 / restul), gap 24.
+- Dashboard-ul artistului: desktop 1440, fundal `paper`, grilă de 3 coloane (410 / 539 / restul), gap 24. În finală rulează pe proiector, deci trebuie să meargă și la 1280 × 720, cu DropStage vizibil fără scroll.
 - Ecranele de DROP și cameră: fundal `black`, text alb, fără tab bar.
 
 ## Accesibilitate (minimul)
@@ -152,7 +152,7 @@ Ca să le poată folosi oricine din prima oră, chiar înainte să fie gata `glo
 - [ ] componentele vin din `components/ui` sau `components/brand`; nu există două butoane diferite. Un mock local e permis doar marcat `// mock: înlocuiește cu components/ui/<x>`
 - [ ] maximum un card erou colorat pe ecran
 - [ ] niciun text lime pe fundal deschis, niciun text mic transparent pe roșu
-- [ ] arată bine la 390 px lățime (dashboard-ul la 1440)
+- [ ] arată bine la 390 px lățime (dashboard-ul la 1440 și la 1280 × 720, pentru proiector)
 - [ ] focus vizibil, `aria-label` pe iconițe
 - [ ] textele sunt scurte, în engleză și folosesc vocabularul din [[kru]]
 

@@ -39,25 +39,18 @@ Juriul trece pe la echipe toată noaptea și alege finaliștii în timpul build-
 | 10:45–14:00 | Fiecare își face partea pe date mock | toți |
 | **14:00** | **Checkpoint 1:** DROP → countdown pe 2 telefoane → clip urcat (fără AI). Dacă dashboard-ul nu e gata, DROP-ul se pornește cu `curl -X POST <link-producție>/api/drops` | toți |
 | 14:00–19:00 | Tăierea AI reală, dashboard-ul real, ecranele de fan | toți |
-| **19:00** | **Checkpoint 2:** fluxul de aur merge pe link-ul de producție | toți |
+| **19:00** | **Checkpoint 2:** fluxul de aur merge pe link-ul de producție, testat în sală și pe Wi-Fi, și pe date mobile | toți |
 | 19:00–01:00 | Restul funcțiilor, în ordinea de mai sus. Pitch-ul, în paralel | toți |
+| 23:00 | Fraza de deschidere testată pe cineva din altă echipă, prima variantă a slide-urilor ([[pitch]]) | Design+Pitch |
 | **01:00** | **Feature freeze.** De aici doar bug-uri, polish și date demo | toți |
 | 01:00–07:00 | Somn pe ture, câte doi: unul doarme, celălalt repară bug-uri | toți |
 | 07:00 | Înregistrăm video-ul de rezervă al demo-ului | Design+Pitch |
 | 08:30 | README (cu secțiunile AI și open source), totul e pe `main` | toți |
-| 09:00–10:00 | Verificare finală pe telefoane, repetiția pitch-ului | toți |
+| 09:00–10:00 | Verificare finală pe telefoane. Pitch-ul repetat de 3 ori cap-coadă, cu cronometru și cu telefoane reale ([[pitch]]). De acum, push pe `main` doar cu acordul echipei | toți |
 | **Dum 10:00–11:00** | **Predarea:** link la prototip, repo, prezentare, video demo. Repo-ul e privat: înainte de termen dați acces de citire conturilor comunicate de organizator (Art. 5.5) | Design+Pitch |
 
-## Pitch-ul (4 min), pe criteriile juriului
-| Timp | Ce | Criteriu |
-|---|---|---|
-| 0:00–0:30 | Problema: fanii își pierd gașca, artiștii au nevoie de UGC | Impact |
-| 0:30–2:30 | Demo live: fluxul de aur, cu telefoanele juriului | Funcționalitate, Originalitate |
-| 2:30–3:15 | Cifre: câte clipuri și unghiuri ies dintr-un DROP, ce reach estimăm | Impact |
-| 3:15–3:45 | Cum ar folosi kru mâine o casă de discuri sau un festival | Aplicabilitate |
-| 3:45–4:00 | Închidere: „Find your squad before the drop.” | Prezentare |
-
-Plan B: dacă pică internetul, rulăm video-ul de rezervă.
+## Pitch-ul
+4 minute de pitch cu demo live, apoi 3 minute de întrebări. Fraza de deschidere, structura, demo-ul fără surprize, slide-urile și repetițiile sunt în [[pitch]].
 
 ## De întrebat organizatorii la check-in
 - Ce materiale ale artiștilor Global Records ne indicați pentru demo (Art. 9.1)? Cu un artist real pe dashboard, demo-ul ar avea mai mult impact. Până aflăm, rămânem pe date fictive.

@@ -14,9 +14,9 @@ Ce fișiere sunt ale tale și ce nu atingi: [[ownership]].
 2. Restilizezi primitivele pe care le-a adăugat Frontend la scaffold, începând cu Button, Card și Chip, apoi TabBar (îl așteaptă Frontend) și Wordmark ([[componente]]). Anunți `[DS] primitive pe main`.
 
 ## Backlog, în ordine
-1. Dashboard-ul artistului (`/artist`), pașii 3, 6 și 8 din [[contracte]]: DropButton, KPI-ul „fans ready to film” (din Presence), apelurile de la sfârșitul DROP-ului, cardul „Ready to post” cu clipul. Pe dashboard stă și QR-ul spre `/join/[squadId]`, pentru telefoanele juriului. ← fluxul de aur
+1. Dashboard-ul artistului (`/artist`), pașii 3, 5, 6 și 8 din [[contracte]]: DropButton, DropStage (ce vede juriul pe proiector în timpul DROP-ului), KPI-ul „fans ready to film” (din Presence), apelurile de la sfârșitul DROP-ului, cardul „Ready to post” cu clipul. Pe dashboard stă și QR-ul spre `/join/[squadId]`, pentru telefoanele juriului. ← fluxul de aur
 2. Restul dashboard-ului: clipuri UGC, hype pe orașe, top squad.
-3. Pitch: 5–6 slide-uri, pe structura din [[mvp-si-demo]].
+3. Pitch: fraza de deschidere, slide-urile, demo-ul și repetițiile, după [[pitch]].
 4. Video-ul de rezervă, duminică la 07:00. La predare dați și prezentarea, și video-ul (Art. 5.5).
 5. README pentru juriu: ce e kru, cum îl încerci, **ce tool-uri AI am folosit și ce e generat** (din `vault/log/`), librăriile open source, datele demo, licența (All rights reserved: codul e public doar pentru jurizare).
 

@@ -21,7 +21,7 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 2. **Gata de filmat** (Frontend). Pe `/drop` fanul dă voie la cameră și intră în Presence pe canalul `drop:{event_id}`, cu `{ profile_id, squad_id }`. Dashboard-ul numără prezențele: ăsta e KPI-ul „fans ready to film”. Un fan care nu e pe `/drop` cu camera pornită nu filmează nimic.
 3. **DROP** (Design+Pitch → Backend). Butonul de pe dashboard cheamă `POST /api/drops`. Ruta creează rândul din `drops` (`live`) și trimite pe canal `{ type: "countdown", drop_id, starts_at }`, cu `starts_at` = ora serverului + 3 s.
 4. **Filmare** (Frontend). Fiecare telefon numără până la `starts_at` și filmează 15 s.
-5. **Upload** (Frontend → Backend). Telefonul cheamă `POST /api/drops/[id]/clips`. Ruta creează rândul din `drop_clips` și răspunde cu un signed upload URL (`path`, `token`). Telefonul urcă fișierul cu `uploadToSignedUrl(path, token, file)` și arată „clip trimis”.
+5. **Upload** (Frontend → Backend). Telefonul cheamă `POST /api/drops/[id]/clips`. Ruta creează rândul din `drop_clips` și răspunde cu un signed upload URL (`path`, `token`). Telefonul urcă fișierul cu `uploadToSignedUrl(path, token, file)` și arată „clip trimis”. Dashboard-ul primește rândul nou din `drop_clips` și crește contorul de clipuri de pe proiector.
 6. **Sfârșit** (Design+Pitch → Backend → AI). La `starts_at + 30 s` (15 s de filmare plus timp de upload), dashboard-ul cheamă `POST /api/drops/[id]/end`. Ruta pune `drops.status = ended`, trimite `{ type: "ended", drop_id }` și creează rândul din `drop_edits` cu `queued`. Apoi dashboard-ul cheamă `POST /api/ai/drop-edit`. Dacă AI a ales la spike worker-ul local, worker-ul ia singur rândurile `queued` și apelul ăsta nu mai e nevoie.
 7. **Tăiere** (AI). Pune `processing`, folosește doar clipurile care chiar există în `drop-clips/{drop_id}/`, scrie `drop-edits/{drop_id}.mp4`, apoi pune `ready` cu `video_path` și `caption`. Dacă pică: `failed`.
 8. **Rezultat** (Design+Pitch). Dashboard-ul primește schimbarea pe `drop_edits` și arată „Ready to post”. Leaderboard-ul citește `squad_points`.
@@ -47,7 +47,7 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 
 ## Realtime
 - Canalul `drop:{event_id}`: broadcast (`countdown`, `ended`) și presence (`{ profile_id, squad_id }`).
-- Postgres changes pe `drop_edits` → dashboard-ul artistului, și pe `messages` → chatul squad-ului. Backend adaugă ambele tabele în publicația `supabase_realtime`, în migrație, cu politică RLS de SELECT pentru `anon` și `authenticated`. Fără ea evenimentele nu ajung, iar eroare nu apare nicăieri.
+- Postgres changes pe `drop_clips` și `drop_edits` → dashboard-ul artistului (contorul de clipuri și rezultatul AI), și pe `messages` → chatul squad-ului. Backend adaugă toate trei tabelele în publicația `supabase_realtime`, în migrație, cu politică RLS de SELECT pentru `anon` și `authenticated`. Fără ea evenimentele nu ajung, iar eroare nu apare nicăieri.
 
 ## API (route handlers Next.js)
 | Rută | Cine o face | Primește | Răspunde |

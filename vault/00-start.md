@@ -14,6 +14,7 @@ tags: [index]
 5. [[git-si-colaborare]]: cum lucrăm în paralel fără conflicte
 6. [[design-system]] și [[componente]]: cum arată kru
 7. [[contracte]]: datele și evenimentele comune
+8. [[pitch]]: cum prezentăm kru în finală (mai ales pentru Design+Pitch)
 
 ## Echipa
 | Rol | Fișier |
@@ -49,6 +50,6 @@ Fără cod (Art. 5.2), doar conturi și unelte:
 - **Repo privat + Vercel Pro trial** (decis pe 10 dec). Frontend pornește trial-ul **vineri**, nu mai devreme: ține 14 zile, deci acoperă evenimentul și încă vreo 10 zile. Creează echipa Vercel și îi invită pe ceilalți trei; fără card, nu se plătește nimic. Pe planul gratuit, cu repo privat, Vercel ar fi publicat doar commit-urile lui.
 - **Toți:** cont Vercel legat de același cont GitHub cu care dați commit, și același email în `git config user.email`. Vercel publică doar commit-urile membrilor echipei.
 - **AI:** `brew install ffmpeg`, cheia API a modelului pe care îl folosiți în produs, piesa liberă de drepturi pentru demo.
-- **Design+Pitch:** fonturile pentru Figma și slide-uri: `brew install --cask font-bricolage-grotesque font-schibsted-grotesk`.
+- **Design+Pitch:** fonturile pentru Figma și slide-uri: `brew install --cask font-bricolage-grotesque font-schibsted-grotesk`. Apoi fraza de deschidere, punctul slab și răspunsurile la întrebări din [[pitch]]: e research, permis înainte de eveniment. Slide-urile se fac la eveniment, cu capturi din aplicația reală.
 - **Echipa:** cel puțin un iPhone și un Android pentru testul de cameră, încărcătoare, un hotspot de rezervă pentru demo.
 - Organizatorul a promis programul pe ore până pe 10 dec. Când vine, îl treceți în [[hackstage-2026]].

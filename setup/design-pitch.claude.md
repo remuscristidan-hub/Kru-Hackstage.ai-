@@ -6,3 +6,4 @@ Omul tău are rolul Design+Pitch în echipa kru. Mai jos sunt fișierul lui de r
 @vault/design/design-system.md
 @vault/design/componente.md
 @vault/produs/mvp-si-demo.md
+@vault/design/pitch.md

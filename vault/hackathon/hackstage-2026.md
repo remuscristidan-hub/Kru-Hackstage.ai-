@@ -56,5 +56,6 @@ Predarea întârziată nu se jurizează. Proiectul predat rămâne accesibil org
 
 ## Context
 - Organizatorul e Global Records. În juriu sunt case de discuri, artiști și festivaluri (ex. Beach, Please!, The Motans, WBT, Genezio). Nu există API-uri de sponsor obligatorii.
+- Presa anunță în jur de 1.100 de participanți în ~350 de echipe și un juriu de 14 oameni, majoritatea din muzică, entertainment și business ([startupcafe.ro](https://startupcafe.ro/selly-global-records-organizare-hackathon-1100-participanti-premii-valoare-totala-15000-euro-111502); nu e în regulament). Pentru demo înseamnă Wi-Fi aglomerat și un juriu fără background tehnic: vezi [[pitch]].
 - Provocări: Fans & Audience · Tools for Artists & Talents · Brand Partnerships · Live & Festivals · Content & Production, plus „Jackpot”: **conținut automatizat pentru artiști** (video-uri UGC pentru TikTok și Instagram). kru se potrivește cu Fans & Audience și cu Jackpot.
 - Provocarea aleasă la înscriere: ___

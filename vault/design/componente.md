@@ -44,6 +44,7 @@ Se construiesc peste shadcn/ui: primitivele în `components/ui/`, cele specifice
 |---|---|
 | **DropButton** | cerc de 204, fundal punk, inel de 18 px `snow` 18% (pulsează până la 32%), „DROP” în Bricolage 800 50 px ink |
 | **KpiCard** | variante `red`, `ink`, `punk`, `white`; radius `card` (22), padding 24; titlu 13 / 700 uppercase +0.04em; subtitlu 11 la 60%; cifra `display-lg` |
+| **DropStage** | ce vede juriul pe proiector în timpul DROP-ului: cardul erou `black`, text alb. Pe rând: countdown-ul în `display-2xl` (aceeași secundă ca pe telefoane, calculată din `starts_at`), contorul „clips in” în `display-xl`, „AI edit in progress”, apoi clipul „Ready to post”. Se citește de la 10 m |
 | **BarChart / LineChart** | bare `red` cu radius 8 pe `ink`; linie `red` de 2 px pe `white`; fără gridlines grele, doar etichete de 11 px |
 
 ## Pattern-uri
