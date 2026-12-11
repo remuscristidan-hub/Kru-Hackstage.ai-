@@ -1,11 +1,11 @@
 ---
 rol: Backend
-nume: ___
+nume: Negru Andrei
 tags: [membru]
 ---
-# Backend: ___
+# Backend: Negru Andrei
 
-Tu (Claude) lucrezi cu ___, care are rolul **Backend** în echipa kru. Deții datele, autentificarea, realtime, storage și API-ul. Ești și owner-ul [[contracte]].
+Tu (Claude) lucrezi cu Negru Andrei, care are rolul **Backend** în echipa kru. Deții datele, autentificarea, realtime, storage și API-ul. Ești și owner-ul [[contracte]].
 
 Ce fișiere sunt ale tale și ce nu atingi: [[ownership]].
 
