@@ -57,6 +57,17 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 | `POST /api/drops/[id]/end` | Backend | nimic | `{ drop_edit_id }` |
 | `POST /api/ai/drop-edit` | AI | `{ drop_id }` | `{ status }` |
 | `POST /api/ai/caption` | AI | `{ drop_id }` | `{ caption, hashtags }` |
+| `GET /api/time` | Backend (*propus*, vezi „Ceasul comun”) | nimic | `{ server_ms }` |
+
+## Ceasul comun (*propunere Backend, se confirmă la 10:30*)
+`starts_at` vine în ora serverului, dar fiecare telefon numără după ceasul lui. Ceasurile telefoanelor pot diferi între ele, iar un clip pornit mai devreme sau mai târziu strică montajul cu mai multe unghiuri.
+
+- `GET /api/time` răspunde `{ server_ms }`: ora serverului în milisecunde (epoch, UTC). Răspunsul nu se cache-uiește nicăieri, altfel telefoanele primesc o oră veche.
+- Pe `/drop` (pasul 2), telefonul cheamă ruta de 5 ori și păstrează măsurătoarea cu dus-întorsul cel mai scurt: `offset = server_ms + rtt / 2 − t1`, unde `t0` și `t1` sunt ora locală la trimitere și la primire, iar `rtt = t1 − t0`.
+- La pasul 4, telefonul numără până la `starts_at` după `ora locală + offset`.
+- Dacă ruta nu răspunde, telefonul folosește ceasul lui (`offset = 0`), ca acum. Fluxul de aur nu depinde de ea.
+
+Ruta o face Backend. Frontend o folosește doar dacă echipa e de acord la 10:30; fără ea, totul merge ca până acum.
 
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:

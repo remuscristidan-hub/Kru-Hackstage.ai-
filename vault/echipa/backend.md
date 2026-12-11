@@ -35,8 +35,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** —
-- **Urmează:** —
+- **Acum:** pregătire. Organizația Supabase „Kru team” și proiectul „Kru” (EU) sunt create; invitațiile v-au fost trimise.
+- **Urmează:** sâmbătă 10:00, schema v0, bucket-urile și datele demo din [[contracte]].
 - **Blocat de:** —
-- **Am nevoie de la:** —
-- **Actualizat:** —
+- **Am nevoie de la:** toți: acceptați invitația Supabase. Frontend: o părere la 10:30 despre `GET /api/time` ([[contracte]], „Ceasul comun”).
+- **Actualizat:** 2026-12-11 10:58
