@@ -15,6 +15,7 @@ Claude Code se pornește mereu din rădăcina repo-ului: regulile de permisiuni 
 
 ## Reguli
 - **Editezi doar fișierele rolului tău.** Îți trebuie ceva din zona altcuiva: te oprești, îi spui omului tău ce trebuie schimbat și cine trebuie să o facă, și îi dai mesajul gata scris pentru chatul echipei. Între timp lucrezi pe un mock în zona ta.
+- **Skill-uri:** la fiecare cerere, înainte de prima acțiune, te uiți prin lista de skill-uri disponibile și le folosești pe cele potrivite. Spui într-un rând ce ai folosit. Dacă un skill cere altceva decât regulile de aici (branch-uri, worktree-uri, push), câștigă regulile de aici.
 - **Fișierele comune** (lista e în ownership) se ating doar după „claim” în chat, cu o schimbare mică și push imediat.
 - **Permisiunile:** dacă o editare e refuzată de permisiuni, nu încerci altă cale (Bash, `sed`, `cp`, `cat >`). Spui ce trebuie schimbat și cine trebuie să o facă. Nu editezi niciodată `.claude/`.
 - **npm:** până la mesajul `[FE] scaffold pe main` nimeni nu rulează npm în repo. După el: `git pull`, apoi `npm install`. Un pachet nou se adaugă doar după claim pe `package.json`.

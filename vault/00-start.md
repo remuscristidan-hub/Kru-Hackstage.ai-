@@ -30,6 +30,9 @@ Numele fiecăruia stă în fișierul lui de rol, nu aici: patru oameni care edit
 - [[decizii]]: ce am hotărât și de ce
 - `log/`: jurnalul de folosire AI al fiecăruia. E obligatoriu prin regulament (Art. 5.2) și din el scriem README-ul.
 
+## Claude și skill-urile
+La fiecare cerere, Claude se uită întâi prin lista de skill-uri disponibile și le folosește pe cele potrivite (regula e în `CLAUDE.md`). Fiecare om are alte skill-uri instalate, deci Claude le folosește pe ale lui. Regulile echipei rămân mai presus: dacă un skill propune branch-uri, worktree-uri sau push pe cont propriu, câștigă `CLAUDE.md`, iar noi lucrăm pe `main`.
+
 ## Setup (o singură dată, fiecare, înainte de eveniment)
 1. Clonezi repo-ul (e privat; proprietarul lui vă invită ca colaboratori pe GitHub): `git clone https://github.com/remuscristidan-hub/Kru-Hackstage.ai-.git kru && cd kru`
 2. Îți alegi rolul (`frontend`, `backend`, `ai` sau `design-pitch`) și copiezi cele două fișiere personale. Exemplu pentru Frontend:
