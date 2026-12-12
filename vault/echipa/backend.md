@@ -99,6 +99,7 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Montajele vechi de test (18:55):** `787e6208` și `70419bb8` (Subgrid) trecute din `queued` în `failed`, după OK, ca worker-ul să nu le ia înaintea repetiției și să nu apară în `/artist/drops`.
 - **Noua Unspe la Beach, Please! (19:18):** evenimentul real …020 (concert, Costinești, 8–12 iulie 2026, featured, pe hartă) și artistul …019 (headliner), cerute de Frontend, cu OK-ul de la Beach, Please! (Andrei a confirmat la 19:16 că acoperă și numele trupei). Doar blocul nou din seed a rulat pe Supabase, după testul cu rollback (N1–N4); verificat în bază. Afișul e legat în bază la 19:27, după ce fișierul a ajuns pe main.
 - **Pozele de profil (19:27):** se salvează corect (fișierul în `avatars`, `avatar_path` pus; verificat pe contul lui Dan), dar Me le arată doar din memorie până la reîncărcare și nu citește `photo_url` din `GET /api/me`; lista membrilor nu folosește `GET /api/squads/[id]/members`. Fix-ul e la Frontend.
+- **Test full-stack pe producție (19:37):** 53/53 pe kru-xi.vercel.app, fără montajul AI, pe Copperline (…002): paginile, contul complet, blocarea fanului anonim (`42501`, `403 account_required`, `23514`), presence, DROP cu countdown (a ajuns cu 4,6 s înainte de start), clipul, realtime, +10 puncte, `drop_stats`, `/end`, memories, chatul live, punctul de întâlnire, `DELETE /api/me`. Userii și drop-ul de test au fost șterși (verificat în bază). `KRU_DEMO_UNLOCK` e oprit pe producție. Răspunsurile Backend pentru juriu sunt actualizate în `vault/hackathon/prejurizare.md`.
 - **Urmează:** repetiția DROP urmărită în bază, când e gata editorul; a doua curățare după 01:00 (cu OK).
 - **Blocat de:** —
 - **Am nevoie de la:**
@@ -106,4 +107,4 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul organizatorului pentru INNA, păstrat în scris (confirmat de Andrei la 17:00).
-- **Actualizat:** 2026-12-12 19:27
+- **Actualizat:** 2026-12-12 19:37
