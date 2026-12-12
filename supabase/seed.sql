@@ -53,9 +53,31 @@ on conflict (id) do update set
   featured   = excluded.featured,
   cover_path = excluded.cover_path;
 
+-- Coordonatele evenimentelor, pentru harta României (migrația events_geo).
+-- Locurile sunt inventate, deci punctele sunt în orașul evenimentului; două
+-- evenimente din același oraș au o mică distanță între ele, ca pin-urile să nu
+-- se suprapună. Separat de upsert-ul de mai sus, care nu atinge lat și lng.
+update public.events as e
+set lat = v.lat, lng = v.lng
+from (values
+  ('00000000-0000-0000-0000-000000000001'::uuid, 43.9470, 28.6330), -- Costinești
+  ('00000000-0000-0000-0000-000000000002'::uuid, 46.7690, 23.5790), -- Cluj-Napoca
+  ('00000000-0000-0000-0000-000000000003'::uuid, 44.4355, 26.1025), -- București
+  ('00000000-0000-0000-0000-000000000004'::uuid, 45.7537, 21.2257), -- Timișoara
+  ('00000000-0000-0000-0000-000000000005'::uuid, 46.7784, 23.6050), -- Cluj-Napoca
+  ('00000000-0000-0000-0000-000000000006'::uuid, 45.7983, 24.1256), -- Sibiu
+  ('00000000-0000-0000-0000-000000000007'::uuid, 47.1585, 27.6014), -- Iași
+  ('00000000-0000-0000-0000-000000000008'::uuid, 47.0546, 21.9285), -- Oradea
+  ('00000000-0000-0000-0000-000000000009'::uuid, 45.6427, 25.5887), -- Brașov
+  ('00000000-0000-0000-0000-000000000010'::uuid, 44.4480, 26.0850)  -- București
+) as v (id, lat, lng)
+where e.id = v.id;
+
+-- …011 e INNA (Global Records): numele e folosit cu OK-ul organizatorului
+-- (confirmat de Andrei, 12 dec, 17:00), doar pentru eveniment (Art. 9.1).
 insert into public.artists (id, name, handle)
 values
-  ('00000000-0000-0000-0000-000000000011', 'LYSA VORN',  'lysavorn'),
+  ('00000000-0000-0000-0000-000000000011', 'INNA',       'inna'),
   ('00000000-0000-0000-0000-000000000012', 'Bass Mamas', 'bassmamas'),
   ('00000000-0000-0000-0000-000000000013', 'KAI SOLEN',  'kaisolen')
 on conflict (id) do update set
@@ -64,7 +86,7 @@ on conflict (id) do update set
 
 -- Line-up-urile celor 4 evenimente featured, exact ca pe afișe.
 -- billing = poziția pe afiș: 1 = headliner, apoi 2, 3 în ordinea de pe afiș.
--- Artistul …011 e headliner-ul festivalurilor (INNA, după OK-ul organizatorului).
+-- Artistul …011 (INNA) e headliner-ul festivalurilor.
 insert into public.event_artists (event_id, artist_id, billing)
 values
   -- Driftline 2027: …011 · Bass Mamas · KAI SOLEN

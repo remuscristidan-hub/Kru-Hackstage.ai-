@@ -58,7 +58,7 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 |---|---|---|
 | `profiles` | id (= `auth.uid()`: întâi sesiunea anonimă, apoi contul, cu același id), handle, display_name, city, avatar_color, created_at, consent_at, age_confirmed_at, parental_consent_at, avatar_path | handle are 2–24 caractere și nu e unic. **Din browser se citesc doar** `id, handle, display_name, city, avatar_color, created_at`: `select('*')` sau `profiles(*)` dau `42501`. Fanul scrie doar `id, handle, display_name, city, avatar_color`. Ultimele patru coloane sunt ale contului și le scrie și le citește doar serverul: `consent_at` (cele două bife de acord), `age_confirmed_at` (vârsta de 14+ verificată pe server), `parental_consent_at` (bifa părintelui, doar la 14–15 ani), `avatar_path` (`{id}.jpg` în `avatars`, pus de `POST /api/me/account`). Data nașterii nu se salvează nicăieri |
 | `artists` | id, name, handle, photo_path, photo_credit, created_at | fictivi în demo. `photo_path` = poza din `public/`, de forma `/brand/artists/<nume>.(jpg\|jpeg\|png\|webp)`, cu litere mici, sau null. `photo_credit` (1–80 de caractere) vine mereu împreună cu `photo_path`: amândouă sau niciuna |
-| `events` | id, name, venue, city, starts_at, ends_at, kind (`festival` / `club` / `concert`), genres `text[]`, featured, cover_path, cover_credit, created_at | feed-ul de evenimente. `featured` = cele 4 cu afiș. `cover_path` = calea afișului din `public/`, de forma `/brand/events/<nume>.(jpg\|jpeg\|png\|webp)`, cu litere mici, sau null. `cover_credit` (1–80 de caractere, ex. „Imagine generată AI”) vine mereu împreună cu `cover_path`: amândouă sau niciuna |
+| `events` | id, name, venue, city, starts_at, ends_at, kind (`festival` / `club` / `concert`), genres `text[]`, featured, cover_path, cover_credit, lat, lng, created_at | feed-ul de evenimente. `lat` și `lng` = punctul evenimentului pe harta României (grade zecimale, WGS84), amândouă sau niciuna, doar în România; pentru cele 10 evenimente demo sunt coordonatele orașului. `featured` = cele 4 cu afiș. `cover_path` = calea afișului din `public/`, de forma `/brand/events/<nume>.(jpg\|jpeg\|png\|webp)`, cu litere mici, sau null. `cover_credit` (1–80 de caractere, ex. „Imagine generată AI”) vine mereu împreună cu `cover_path`: amândouă sau niciuna |
 | `event_artists` | event_id, artist_id, billing | line-up-ul unui eveniment; cheie primară compusă. `billing` = poziția pe afiș: 1 = headliner, apoi 2, 3 |
 | `squads` | id, event_id, artist_id, name, max_members, vibe_tags `text[]`, created_at | artist_id poate fi null |
 | `squad_members` | squad_id, profile_id, joined_at | cheie primară compusă |
@@ -89,6 +89,7 @@ Frontend citește `events` direct cu clientul Supabase. Filtre:
 - tip: `.eq('kind', 'club')`; valorile sunt `festival`, `club` și `concert`
 - gen: `.contains('genres', ['techno'])` (le are pe toate) sau `.overlaps('genres', ['techno', 'house'])` (măcar unul)
 - cu afiș: `.eq('featured', true)`
+- pe hartă: `.select('id, name, city, starts_at, kind, featured, lat, lng').not('lat', 'is', null)`; un eveniment fără coordonate nu apare pe hartă
 - line-up, în ordinea de pe afiș: `.select('*, event_artists(billing, artists(*))').order('billing', { referencedTable: 'event_artists' })`. Headliner-ul are `billing = 1`.
 
 Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path` e null, cardul arată varianta fără imagine.
@@ -145,8 +146,10 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 16:35)
+### Ce e nou pentru Frontend (12 dec, 17:13)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Harta României și INNA** (§3, §4, „Feed de evenimente”, 17:13): `events.lat` și `events.lng` sunt pe Supabase și în `lib/supabase/types.ts`, completate pentru toate cele 10 evenimente. Artistul …011 e acum INNA în DB; numele se citește din DB, ca până acum.
+- **Fani demo** („Date demo”, 16:58): 34 de fani inventați în squad-uri și 15 mesaje de chat, fără puncte. Nu schimbă nimic în cod.
 - **Creditele imaginilor** (§2–§4, „Date”, 16:35): `events.cover_credit`, `artists.photo_path` și `artists.photo_credit` sunt pe Supabase și în `lib/supabase/types.ts`. Acum sunt null peste tot: le completează Backend în seed când Design pune imaginile în `public/brand/`. Imaginea și creditul vin mereu împreună, deci unde ai imagine ai și creditul de pus lângă ea. Căile sunt locale (`/brand/...`): `<img>` simplu sau `next/image` fără `remotePatterns`.
 - **Contul, pozele și `GET /api/me`** (§5, §6, 16:10): toate cinci rutele sunt *Gata* și testate cap-coadă pe baza comună; pe producție după push. Nou față de ce scria: `GET /api/me` întoarce și `solo_events` (fanul solo are `squads: []`) și `photo_expires_in`. Erorile și pașii sunt la „API” și în §6.
 - **DROP solo, fără squad** (§9, 15:52): `event_fans`, `squad_id: null` la `/clips`, clasamentul `solo_points` și `drop_stats.solo_fans` sunt pe Supabase. Ce ai cu squad-uri merge la fel; în plus, `/clips` refuză un squad de la alt eveniment (`403 wrong_event`).
@@ -200,6 +203,7 @@ Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/c
 8. **Rezumatul** (după `ready`): `.from('drop_stats').select('*').eq('drop_id', dropId).single()` dă clipurile, squad-urile, orașele (doar dacă sunt > 0; join-ul nu cere orașul) și `seconds_to_ready` (de la DROP până la „ready”, doar când `edit_status = 'ready'`). Îl recitești la INSERT în `drop_clips` și la UPDATE în `drop_edits`.
 
 ### 3. Feed-ul de evenimente, după fluxul de aur
+- **Harta României** (12 dec, 17:13): în Discover, un comutator „List | Map”. Pe hartă, toate evenimentele cu `lat` și `lng` (acum toate 10), cu pin-ul mai mare la cele `featured`; tap → pagina evenimentului. Select-ul e la „Feed de evenimente”. Locația fanului nu se cere și nu se salvează pentru harta asta.
 - **Lista:** cele 10 evenimente, featured primele, apoi după dată. Filtrele sunt la „Feed de evenimente”, iar filtrul de tip are trei valori: festival, club și concert. Chips-urile de oraș se scot din date.
 - **EventCard:** arată ca o postare cu afișul evenimentului.
   - cu afiș: `cover_path`, imaginea din `public/`;
@@ -211,7 +215,7 @@ Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/c
 - **Tap pe eveniment:** Discover cu squad-urile lui (`.eq('event_id', id)`). Doar cele 4 featured au squad-uri; restul primesc ecranul gol „No squads yet”.
 
 ### 4. Artistul și imaginile
-- **Artistul de pe dashboard va fi INNA (Global Records),** după OK-ul scris al organizatorului. Numele vine **doar din DB**, după `DEMO_ARTIST_ID`; nu se scrie în cod, ca după eveniment să-l scoatem doar din seed.
+- **Artistul de pe dashboard e INNA (Global Records),** cu OK-ul organizatorului (12 dec, 17:00; în DB din 17:13). Numele vine **doar din DB**, după `DEMO_ARTIST_ID`; nu se scrie în cod, ca după eveniment să-l scoatem doar din seed.
 - **Imaginile le pune Design** în `public/brand/events/` și `public/brand/artists/`. Backend le leagă în DB (`cover_path`, `photo_path`, creditele), iar Frontend afișează mereu creditul lângă imagine.
 - **Toate numele sunt provizorii** și se citesc din DB.
 
@@ -321,7 +325,7 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 | eveniment | Neon Criș Fest 2027 · Oradea · festival | `00000000-0000-0000-0000-000000000008` |
 | eveniment | Lowlight Sessions · Brașov · club | `00000000-0000-0000-0000-000000000009` |
 | eveniment | Driftline Winter Session · București · club | `00000000-0000-0000-0000-000000000010` |
-| artist (pe dashboard) | LYSA VORN (pop); devine INNA după OK-ul scris al organizatorului | `00000000-0000-0000-0000-000000000011` |
+| artist (pe dashboard) | INNA (Global Records, cu OK-ul organizatorului) | `00000000-0000-0000-0000-000000000011` |
 | artist | Bass Mamas (duo DJ) | `00000000-0000-0000-0000-000000000012` |
 | artist | KAI SOLEN (hip-hop) | `00000000-0000-0000-0000-000000000013` |
 | artist | Velvet Quarry (duo disco/house) | `00000000-0000-0000-0000-000000000014` |
@@ -350,6 +354,6 @@ Celelalte 6 evenimente au line-up (pentru Match), dar nu au afiș și nici squad
 - Lowlight Sessions: IRON LATTICE · NIGHT LEDGER
 - Driftline Winter Session: Bass Mamas · Velvet Quarry · NIGHT LEDGER
 
-Artiștii …014–…018 sunt inventați și verificați pe 12 dec cu o căutare web: niciunul nu există și niciunul nu e aproape de un artist real din același gen (Art. 9.1). …011 (va fi INNA) nu apare în line-up-urile celor 6: un artist real nu e pus la evenimente inventate. Toate ID-urile au forma `00000000-0000-0000-0000-0000000000NN`.
+Artiștii …014–…018 sunt inventați și verificați pe 12 dec cu o căutare web: niciunul nu există și niciunul nu e aproape de un artist real din același gen (Art. 9.1). …011 (INNA) nu apare în line-up-urile celor 6: un artist real nu e pus la evenimente inventate. Toate ID-urile au forma `00000000-0000-0000-0000-0000000000NN`.
 
 Piesa e liberă de drepturi sau generată și o trecem în README. Dacă organizatorii ne dau voie să folosim nume reale, schimbăm doar seed-ul.

@@ -314,6 +314,8 @@ export type Database = {
           genres: string[]
           id: string
           kind: string
+          lat: number | null
+          lng: number | null
           name: string
           starts_at: string
           venue: string
@@ -329,6 +331,8 @@ export type Database = {
           genres?: string[]
           id?: string
           kind?: string
+          lat?: number | null
+          lng?: number | null
           name: string
           starts_at: string
           venue: string
@@ -343,6 +347,8 @@ export type Database = {
           genres?: string[]
           id?: string
           kind?: string
+          lat?: number | null
+          lng?: number | null
           name?: string
           starts_at?: string
           venue?: string
