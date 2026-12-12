@@ -29,7 +29,7 @@ export function EventCard({ event }: { event: FeedEvent }) {
         </span>
       )}
       {event.coverPath && (
-        <div className="relative -mx-5 -mt-5 aspect-video">
+        <div className="relative -mx-5 -mt-5 aspect-4/5">
           <Image src={event.coverPath} alt="" fill sizes="(max-width: 560px) 100vw, 560px" className="object-cover" />
         </div>
       )}
@@ -44,7 +44,10 @@ export function EventCard({ event }: { event: FeedEvent }) {
         <div className="flex items-center">
           {event.lineup.map((artist, i) => (
             <Avatar key={artist.id} className={`size-8 ring-2 ring-black ${i > 0 ? "-ml-2.5" : ""}`}>
-              <AvatarFallback className="bg-snow text-ink font-bold text-tab">{initials(artist.name)}</AvatarFallback>
+              <AvatarFallback className="bg-snow font-bold text-ink">
+                {/* mărimea pe span: tailwind-merge ar lua text-tab drept culoare și ar șterge text-ink */}
+                <span className="text-tab">{initials(artist.name)}</span>
+              </AvatarFallback>
             </Avatar>
           ))}
           <span className="ml-3 truncate text-body-sm text-snow/70">{event.lineup.map((a) => a.name).join(", ")}</span>
