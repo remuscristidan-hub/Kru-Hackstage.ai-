@@ -169,8 +169,9 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 18:07)
+### Ce e nou pentru Frontend (12 dec, 18:42)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Montajele artistului, pe dashboard** (§14, 18:42): lista cu toate video-urile gata ale artistului (video, caption, hashtags, download, rezumat). Datele se citesc deja direct din Supabase, fără rută nouă. E și rezerva pentru prejurizare: „Ready to post” dispare la reîncărcarea paginii, lista nu.
 - **@username și numele real** (§13, 18:07): `full_name` (numele real, doar prin server), `GET /api/handles` (verificare și sugestii), `PATCH /api/me`. Căutarea de prieteni merge și după nume.
 - **Prietenii și feed-ul de poze pentru prieteni** (§12, 17:55): căutare după nickname, cereri, listă și feed BeReal, doar cu cont. **Nickname-ul e acum unic:** `profiles.upsert` pe un nume luat dă `23505`; verifici cu `rpc('handle_available')`.
 - **Pozele din squad, în stilul BeReal** (§11, 17:37): tabelul `squad_snaps`, bucket-ul privat `squad-snaps` și 4 rute, doar pentru membrii cu cont. `DELETE /api/me` le șterge și pe ele (`snaps_removed`).
@@ -364,6 +365,23 @@ Cerut de Andrei: un @username unic și, separat, numele real.
   - la „Continuă”: `profiles.upsert({ id, handle, display_name: handle })`, ca acum, apoi `PATCH /api/me { full_name }`. `23505` la upsert = username luat între timp.
 - **Pe Me:** editarea numelui și a username-ului, tot prin `PATCH /api/me` (`409 handle_taken` → mesaj lângă câmp).
 - **Formatul strict și numele rezervate se verifică și în bază,** odată cu contul obligatoriu (după intrarea nouă cu cont). Până atunci, rutele le verifică deja, iar join-ul vechi merge ca înainte.
+
+### 14. Montajele artistului, pe dashboard (din 12 dec, 18:42)
+Cerut de Andrei: un loc pe dashboard unde artistul își găsește toate video-urile tăiate de AI, nu doar pe cel din DROP-ul de acum. „Ready to post” (§2, pasul 6) ține montajul doar în starea paginii: la reîncărcare dispare. Lista e și rezerva pentru prejurizare, când arătăm montajul de la repetiție.
+- **Unde:** o secțiune „Your drops” sub DropStage sau o pagină a ta, ex. `/artist/drops` (`app/(artist)/artist/drops/page.tsx`).
+- **Datele:** fără rută nouă, cu clientul din `lib/supabase/client.ts` sau `server.ts`. Le poate citi oricine (testat ca `anon` la 18:40):
+  - `.from('drops').select('id, starts_at, events(name, city), drop_edits(status, video_path, caption, hashtags, ready_at)').eq('artist_id', DEMO_ARTIST_ID).order('starts_at', { ascending: false })`;
+  - `drop_edits` vine ca obiect (unul per drop) sau `null`;
+  - arăți doar drop-urile cu `drop_edits.status === 'ready'` și `video_path` completat. Montajele de test de la 13:38 și 14:27 sunt `ready`, dar fără video, deci nu apar.
+- **Pe fiecare card:**
+  - video-ul: `supabase.storage.from('drop-edits').getPublicUrl(video_path)` în `<video playsInline controls>`;
+  - download: `getPublicUrl(video_path, { download: 'kru-drop.mp4' })`;
+  - textul de postat: `[caption, ...hashtags.map((h) => '#' + h)].filter(Boolean).join(' ')`, cu buton de copiere;
+  - evenimentul și ora DROP-ului (`starts_at`);
+  - eticheta „Generat cu AI” pe video și pe text (Art. 9.2).
+- **Rezumatul:** `.from('drop_stats').select('drop_id, clips, squads, solo_fans, cities, seconds_to_ready').in('drop_id', ids)`. Afișezi clipurile, squad-urile, fanii solo, orașele doar dacă sunt > 0, și „gata în N s” din `seconds_to_ready`.
+- **Live:** abonare la `drop_edits` fără filtru (`event: 'UPDATE'`), pe un canal al listei (ex. `edits:artist`). La `ready` recitești lista, așa că un montaj nou apare fără reîncărcare. Ca peste tot, la `SUBSCRIBED` și la `visibilitychange` citești o dată.
+- **Nimic nou în bază:** `drops`, `drop_edits` și `drop_stats` sunt deja publice la citire, iar bucket-ul `drop-edits` e public.
 
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:
