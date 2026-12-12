@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** Join și leaderboard legate de Supabase (sign-in anonim, `profiles`, `squad_members`, `squad_points`; numele vin din DB, nimic scris de mână). De testat pe preview Vercel
+- **Acum:** Discover pe feed-ul `events` (de testat pe preview)
 - **Urmează:** Discover pe feed-ul `events`; Drop pe canalul `drop:{event_id}` și `/clips` când sunt gata. Gata: Drop pe mock (buton „Test DROP”, `uploadClip` mock în `hooks/use-drop.ts`)
 - **Blocat de:** —
 - **Am nevoie de la:** Backend: sign-in anonim activat pe proiectul remote (în `supabase/config.jsonc` e `false`, asta e doar local), `POST /api/drops` și `/clips`. Decizia pe `GET /api/time`: o folosesc pe `/drop` dacă o faceți. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`, cu valorile din Figma N3a), Button `lg` de 56 px, TabBar
-- **Actualizat:** 11:31
+- **Actualizat:** 11:39
