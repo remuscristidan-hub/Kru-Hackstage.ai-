@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { primaryButton } from "@/components/fan/fan-button";
 
 export type MatchArtist = { id: string; name: string };
 export type MatchEvent = { id: string; name: string; city: string; date: string; lineup: string[] };
@@ -13,8 +14,21 @@ const subscribe = (cb: () => void) => (listeners.add(cb), () => listeners.delete
 const read = () => localStorage.getItem(KEY) ?? "[]";
 
 function save(ids: string[]) {
-  localStorage.setItem(KEY, JSON.stringify(ids));
+  // în navigarea privată din Safari setItem poate arunca: alegerea rămâne doar până la reload
+  try {
+    localStorage.setItem(KEY, JSON.stringify(ids));
+  } catch {}
   listeners.forEach((cb) => cb());
+}
+
+// un localStorage stricat nu are voie să dărâme ecranul
+function parsePicked(raw: string): string[] {
+  try {
+    const ids: unknown = JSON.parse(raw);
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 // taste match = câți dintre artiștii aleși cântă la eveniment, din câți ai ales
@@ -23,7 +37,7 @@ export const matchPercent = (picked: string[], lineup: string[]) =>
 
 export function TasteMatch({ artists, events }: { artists: MatchArtist[]; events: MatchEvent[] }) {
   const raw = useSyncExternalStore(subscribe, read, () => "[]");
-  const picked: string[] = JSON.parse(raw);
+  const picked = parsePicked(raw);
   const toggle = (id: string) => save(picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id]);
 
   const ranked = events
@@ -89,7 +103,7 @@ export function TasteMatch({ artists, events }: { artists: MatchArtist[]; events
 
       <Link
         href="/discover"
-        className="flex h-14 w-full items-center justify-center rounded-full bg-lime px-6 text-button font-bold text-ink"
+        className={primaryButton}
       >
         Find your squad
       </Link>

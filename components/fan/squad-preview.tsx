@@ -4,12 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { buttonVariants } from "@/components/ui/button";
+import { primaryButton } from "@/components/fan/fan-button";
 import { initials } from "@/components/fan/initials";
 import { createClient } from "@/lib/supabase/client";
-
-// mock: înlocuiește cu varianta lg din components/ui/button când o restilizează Design+Pitch (56 px, pastilă)
-const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
 
 type Preview = {
   name: string;
@@ -25,9 +22,10 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
   const ref = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    ref.current?.showModal();
+    if (!ref.current?.open) ref.current?.showModal();
     let active = true;
     createClient()
       .from("squads")
@@ -46,24 +44,38 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
             .toSorted((a, b) => a.joined_at.localeCompare(b.joined_at))
             .map((m) => m.profiles),
         });
-      });
+      })
+      // o eroare în mapare lăsa skeleton-ul pe ecran pentru totdeauna
+      .then(undefined, () => active && setError(true));
     return () => {
       active = false;
     };
-  }, [squadId]);
+  }, [squadId, attempt]);
+
+  const full = preview ? preview.members.length >= preview.maxMembers : false;
 
   return (
     <dialog
       ref={ref}
       onClose={onClose}
+      // pe telefon nu există Esc: un tap pe fundal închide sheet-ul
+      onClick={(e) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        if (e.clientY < box.top || e.clientY > box.bottom || e.clientX < box.left || e.clientX > box.right) e.currentTarget.close();
+      }}
       aria-label={preview ? `${preview.name} preview` : "Squad preview"}
-      className="mx-auto mt-auto mb-0 w-full max-w-140 rounded-t-sheet bg-ink p-6 pb-8 text-snow backdrop:bg-black"
+      className="mx-auto mt-auto mb-0 w-full max-w-140 rounded-t-sheet bg-ink p-6 text-snow backdrop:bg-black"
+      style={{ paddingBottom: "max(32px, env(safe-area-inset-bottom))" }}
     >
       <div className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <p className="text-label text-snow/70 uppercase">{preview?.event ?? "Squad"}</p>
-            <h2 className="font-display text-title uppercase">{preview?.name ?? " "}</h2>
+            {preview ? (
+              <h2 className="font-display text-title uppercase">{preview.name}</h2>
+            ) : (
+              <div aria-hidden className="h-7.5 w-40 rounded-sticker bg-snow/12" />
+            )}
           </div>
           <button
             onClick={() => ref.current?.close()}
@@ -75,15 +87,26 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
         </div>
 
         {error ? (
-          <p role="alert" className="text-body font-semibold text-pink">
-            Couldn&apos;t load this squad. Try again.
-          </p>
+          <>
+            <p role="alert" className="text-body font-semibold text-pink">
+              Couldn&apos;t load this squad.
+            </p>
+            <button
+              className={primaryButton}
+              onClick={() => {
+                setError(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </button>
+          </>
         ) : !preview ? (
           <div className="h-32 rounded-tile bg-snow/12" />
         ) : (
           <>
-            <p className="text-body-lg">
-              {preview.members.length} of {preview.maxMembers} in
+            <p className="text-body-lg tabular-nums">
+              {preview.members.length} of {preview.maxMembers} in{full && " · Full"}
             </p>
             {preview.tags.length > 0 && (
               <ul className="flex flex-wrap gap-2" aria-label="Vibe">
@@ -108,9 +131,11 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
                 ))}
               </ul>
             )}
-            <Link href={`/join/${squadId}`} className={buttonVariants({ size: "lg", className: BUTTON })}>
-              Join squad
-            </Link>
+            {!full && (
+              <Link href={`/join/${squadId}`} className={primaryButton}>
+                Join squad
+              </Link>
+            )}
           </>
         )}
       </div>

@@ -19,7 +19,7 @@ export function TabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 mx-auto flex h-21 w-full max-w-140 items-start justify-between border-t border-pink bg-black px-6 pt-2"
+      className="fixed inset-x-0 bottom-0 z-10 mx-auto flex h-tab-bar w-full max-w-140 items-start justify-between border-t border-pink bg-black px-6 pt-2"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       {tabs.map(({ href, label, Icon }) => {
@@ -29,9 +29,11 @@ export function TabBar() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex flex-col items-center gap-1 text-tab ${active ? "font-bold text-snow" : "text-snow/60"}`}
+            className={`flex min-w-14 flex-col items-center gap-1 text-tab ${active ? "font-bold text-snow" : "text-snow/60"}`}
           >
-            <span className={`flex h-8 w-14 items-center justify-center rounded-tile ${active ? "bg-lime text-ink" : ""}`}>
+            <span
+              className={`flex h-8 w-14 items-center justify-center rounded-tile transition-colors duration-150 motion-reduce:transition-none ${active ? "bg-lime text-ink" : ""}`}
+            >
               <Icon size={20} aria-hidden />
             </span>
             {label}

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { primaryButton } from "@/components/fan/fan-button";
 import { useCamera } from "@/hooks/use-camera";
 import { useDrop, type DropPhase, type EditCredit } from "@/hooks/use-drop";
 import { useFanProfile } from "@/hooks/use-join-squad";
+import { ArrowLeft } from "lucide-react";
 
-// mock: înlocuiește cu varianta lg din components/ui/button când o restilizează Design+Pitch (56 px, pastilă)
-const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
+// cât se filmează sau se urcă, fanul nu are de ce să plece: ieșirea apare doar în rest
+const BUSY: DropPhase[] = ["countdown", "recording", "uploading"];
 
 // Fluxul DROP, pasul 8: creditul de sub „Clip sent”
 const CREDIT_TEXT: Record<EditCredit, string> = {
@@ -26,12 +27,13 @@ const TITLES: Record<DropPhase, string> = {
   error: "Clip not sent",
   rejoin: "Join your squad again",
   ended: "The DROP is over",
+  missed: "Clip missed",
 };
 
 export function DropScreen() {
   const profile = useFanProfile();
   const camera = useCamera();
-  const { phase, secondsLeft, retry, credit } = useDrop(camera.stream, profile);
+  const { phase, secondsLeft, retry, credit, link, reconnect } = useDrop(camera.stream, profile);
 
   if (profile === undefined) return <main className="flex-1 bg-black" />;
 
@@ -39,22 +41,41 @@ export function DropScreen() {
     return (
       <main className="flex flex-1 flex-col gap-4 bg-black px-6 pt-14 text-snow">
         <h1 className="font-display text-display-sm">Join a squad first</h1>
-        <p className="text-body">Scan your squad&apos;s QR code to get in on the DROP.</p>
+        <p className="text-body text-snow/70">Scan your squad&apos;s QR code, or pick a squad from an event.</p>
+        <Link href="/discover" className={primaryButton}>
+          Find a squad
+        </Link>
       </main>
     );
   }
 
   return (
     <main className="flex flex-1 flex-col gap-4 bg-black px-6 pt-14 pb-8 text-snow">
-      <p className="text-label text-snow/70 uppercase">
-        {profile.squadName ?? "Your squad"} · {profile.nickname}
-      </p>
-      <h1 className="font-display text-display-sm" aria-live="polite">
+      <div className="flex min-h-11 items-center gap-3">
+        {!BUSY.includes(phase) && (
+          <Link
+            href={`/squads/${profile.squadId}`}
+            aria-label={`Back to ${profile.squadName ?? "your squad"}`}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-pink"
+          >
+            <ArrowLeft size={20} aria-hidden />
+          </Link>
+        )}
+        <p className="truncate text-label text-snow/70 uppercase">
+          {profile.squadName ?? "Your squad"} · {profile.nickname}
+        </p>
+      </div>
+      <h1 className="font-display text-display-sm">
         {phase === "countdown" && profile.artistName ? `${profile.artistName} triggered the DROP` : TITLES[phase]}
       </h1>
+      {/* o singură regiune live, mereu în pagină: cititorul de ecran anunță fiecare fază și creditul, o dată */}
+      <p role="status" className="sr-only">
+        {TITLES[phase]}
+        {(phase === "sent" || phase === "ready") && credit ? `. ${CREDIT_TEXT[credit]}` : ""}
+      </p>
 
       {/* Viewfinder */}
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-sheet bg-ink">
+      <div className="relative min-h-64 flex-1 overflow-hidden rounded-sheet bg-ink">
         {camera.stream && (
           <video
             ref={(el) => {
@@ -66,18 +87,19 @@ export function DropScreen() {
             className="absolute inset-0 h-full w-full object-cover"
           />
         )}
+        {/* rounded-[20px]: cadrul punctat din specificația Viewfinder (componente.md) */}
         <div aria-hidden className="pointer-events-none absolute inset-4 rounded-[20px] border-2 border-dashed border-lime" />
 
         {phase === "countdown" && (
           <div className="absolute inset-0 flex items-center justify-center bg-black">
-            <span className="font-display text-display-2xl text-lime" aria-label={`${secondsLeft} seconds`}>
+            <span aria-hidden className="font-display text-display-2xl text-lime tabular-nums">
               {secondsLeft}
             </span>
           </div>
         )}
         {phase === "recording" && (
-          <span className="absolute top-6 left-6 flex items-center gap-2 rounded-full bg-pink px-3 py-2 text-chip text-ink">
-            <span aria-hidden className="size-2 rounded-full bg-ink" />
+          <span className="absolute top-6 left-6 flex items-center gap-2 rounded-full bg-pink px-3 py-2 text-chip text-black tabular-nums">
+            <span aria-hidden className="size-2 animate-pulse rounded-full bg-black motion-reduce:animate-none" />
             REC · 0:{String(secondsLeft).padStart(2, "0")}
           </span>
         )}
@@ -85,52 +107,71 @@ export function DropScreen() {
 
       {/* creditul ultimului drop rămâne vizibil după ce fanul închide și redeschide /drop (contracte.md, Ghid §1, 14:35) */}
       {phase === "ready" && credit && (
-        <p className={credit === "used" ? "text-body-lg font-bold text-lime" : "text-body text-snow/70"} aria-live="polite">
+        <p className={credit === "used" ? "text-body-lg font-bold text-lime" : "text-body text-snow/70"}>
           Last DROP: {CREDIT_TEXT[credit]}
         </p>
       )}
 
       {!camera.stream ? (
         <>
-          <Button size="lg" className={BUTTON} onClick={camera.start}>
+          <button className={primaryButton} onClick={camera.start}>
             Turn on camera
-          </Button>
+          </button>
           {camera.error && <p role="alert" className="text-body font-semibold text-pink">{camera.error}</p>}
         </>
       ) : phase === "ready" ? (
-        <>
-          <p className="text-body-lg">You&apos;re in. Keep this screen open until the DROP.</p>
-        </>
+        link === "lost" ? (
+          <>
+            {/* fără canal telefonul nu aude countdown-ul: fanul trebuie să afle acum, nu după DROP */}
+            <p role="alert" className="text-body font-semibold text-pink">
+              Lost the connection to the DROP. Reconnecting…
+            </p>
+            <button className={primaryButton} onClick={reconnect}>
+              Reconnect now
+            </button>
+          </>
+        ) : (
+          <p className="text-body-lg">
+            {link === "live" ? "You're in. Keep this screen open until the DROP." : "Connecting to the DROP…"}
+          </p>
+        )
       ) : phase === "sent" ? (
         <>
           <p className="text-body-lg">+10 points for {profile.squadName ?? "your squad"}.</p>
-          <p className={credit === "used" ? "text-body-lg font-bold text-lime" : "text-body text-snow/70"} aria-live="polite">
+          <p className={credit === "used" ? "text-body-lg font-bold text-lime" : "text-body text-snow/70"}>
             {CREDIT_TEXT[credit ?? "cutting"]}
           </p>
-          <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
+          <Link href="/battles" className={primaryButton}>
             See the leaderboard
           </Link>
         </>
       ) : phase === "rejoin" ? (
         <>
           <p role="alert" className="text-body font-semibold text-pink">Your session ran out. Join again, then retry.</p>
-          <Link href={`/join/${profile.squadId}`} className={buttonVariants({ size: "lg", className: BUTTON })}>
+          <Link href={`/join/${profile.squadId}`} className={primaryButton}>
             Join again
           </Link>
         </>
       ) : phase === "ended" ? (
         <>
           <p className="text-body-lg">The AI is cutting tonight&apos;s clip. Keep this screen open for the next DROP.</p>
-          <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
+          <Link href="/battles" className={primaryButton}>
+            See the leaderboard
+          </Link>
+        </>
+      ) : phase === "missed" ? (
+        <>
+          <p className="text-body-lg">Your clip didn&apos;t make this DROP. Keep this screen open for the next one.</p>
+          <Link href="/battles" className={primaryButton}>
             See the leaderboard
           </Link>
         </>
       ) : phase === "error" ? (
         <>
           <p role="alert" className="text-body font-semibold text-pink">Couldn&apos;t send your clip.</p>
-          <Button size="lg" className={BUTTON} onClick={retry}>
+          <button className={primaryButton} onClick={retry}>
             Try again
-          </Button>
+          </button>
         </>
       ) : (
         <p className="text-body-lg">{phase === "uploading" ? "Hold on, almost there." : "Keep the phone steady."}</p>

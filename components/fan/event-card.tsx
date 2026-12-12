@@ -37,7 +37,8 @@ export function EventCard({ event }: { event: FeedEvent }) {
       <p className="text-label text-snow/70 uppercase">
         {event.date} · {kindLabel(event.kind)}
       </p>
-      <h2 className="pr-24 font-display text-title">{event.name}</h2>
+      {/* loc pentru sticker doar când există; break-words pentru numele lungi fără spații */}
+      <h2 className={`font-display text-title break-words ${event.featured && !event.coverPath ? "pr-24" : ""}`}>{event.name}</h2>
       <p className="text-body-sm text-snow/70">
         {event.venue} · {event.city}
       </p>

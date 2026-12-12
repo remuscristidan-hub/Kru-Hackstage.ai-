@@ -9,6 +9,11 @@
   --color-pink: #ff2e88;
   --color-lime: #b8ff00;
 
+  /* tab bar-ul: 84 px (design-system.md, Layout), dar niciodată mai puțin decât conținutul (58 px) plus bara de home a iPhone-ului.
+     Îl folosesc tab bar-ul, composer-ul lipit de el și padding-ul de jos al paginilor cu tab-uri. */
+  --spacing-tab-bar: max(84px, calc(58px + env(safe-area-inset-bottom)));
+  --spacing-tab-clear: calc(var(--spacing-tab-bar) + 28px);
+
   --radius-sticker: 8px;
   --radius-zone: 12px;
   --radius-input: 14px;
@@ -82,4 +87,22 @@
   --input: #ff2e88;
   --ring: #ff2e88;
   --muted-foreground: rgb(253 253 255 / 0.7);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* fără pătratul gri de la tap pe iOS: butoanele au deja starea lor de apăsare */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* design-system.md, Accesibilitate: focus vizibil, contur 3 px, offset 2 px, pe orice element interactiv */
+.kru-fan :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-pink);
+  outline-offset: 2px;
+}
+
+/* titlurile nu lasă un cuvânt singur pe rând; textul scurt nu lasă văduve */
+.kru-fan :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+.kru-fan :where(p, li) {
+  text-wrap: pretty;
 }

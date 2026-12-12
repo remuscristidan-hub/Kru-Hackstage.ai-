@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { FeedEvent } from "@/components/fan/event-card";
 import { EventFeed } from "@/components/fan/event-feed";
 import { formatEventDate } from "@/components/fan/event-date";
+import { RetryButton } from "@/components/fan/retry-button";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function Page() {
@@ -28,18 +29,21 @@ export default async function Page() {
   return (
     <>
       <header className="flex flex-col gap-2">
-        <p className="text-label text-snow/70 uppercase">{events.length} events</p>
+        <p className="text-label text-snow/70 uppercase">{error ? "Events" : `${events.length} events`}</p>
         <h1 className="font-display text-display-sm">
           Find your <span className="text-lime">squad</span> before the drop.
         </h1>
-        <Link href="/match" className="self-start rounded-full border border-pink px-4 py-2 text-chip font-semibold">
+        <Link href="/match" className="inline-flex min-h-11 items-center self-start rounded-full border border-pink px-4 text-chip">
           Taste match: pick your artists
         </Link>
       </header>
       {error ? (
-        <p role="alert" className="text-body font-semibold text-pink">
-          Couldn&apos;t load events. Pull to refresh.
-        </p>
+        <>
+          <p role="alert" className="text-body font-semibold text-pink">
+            Couldn&apos;t load events. Check your connection.
+          </p>
+          <RetryButton />
+        </>
       ) : (
         <EventFeed events={events} />
       )}
