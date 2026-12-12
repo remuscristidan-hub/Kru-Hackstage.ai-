@@ -14,6 +14,18 @@
   --spacing-tab-bar: max(84px, calc(58px + env(safe-area-inset-bottom)));
   --spacing-tab-clear: calc(var(--spacing-tab-bar) + 28px);
 
+  /* design-system.md, Mișcare: pulse DROP, 2,4 s, doar pe inel (snow 18% → 32%) */
+  --animate-drop-pulse: drop-pulse 2.4s ease-in-out infinite;
+  @keyframes drop-pulse {
+    0%,
+    100% {
+      opacity: 0.5625;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
   --radius-sticker: 8px;
   --radius-zone: 12px;
   --radius-input: 14px;

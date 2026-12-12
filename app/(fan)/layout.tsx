@@ -1,9 +1,12 @@
-import type { Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Schibsted_Grotesk } from "next/font/google";
 import "./kru-mock.css";
 
 // cover: fără el, env(safe-area-inset-*) e 0 pe iPhone și tab bar-ul nu ocolește bara de home.
 // themeColor = tokenul black din kru-mock.css: bara Safari se potrivește cu aplicația, nu rămâne albă deasupra ei
+// titlul din app/layout.tsx e încă cel din scaffold („Create Next App”), iar fișierul e comun
+export const metadata: Metadata = { title: "kru" };
+
 export const viewport: Viewport = { viewportFit: "cover", themeColor: "#0b0b0b" };
 
 const bricolage = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], weight: "800", variable: "--font-bricolage" });
