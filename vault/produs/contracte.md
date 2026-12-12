@@ -60,13 +60,14 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 - `drop-assets/track.mp3`: piesa de sub video. O urcă AI. Bucket privat, maximum 20 MB, `audio/mpeg`.
 
 ## Realtime
-- Canalul `drop:{event_id}`: broadcast (`countdown`, `ended`) și presence (`{ profile_id, squad_id }`).
+- Canalul `drop:{event_id}`: broadcast (`countdown`, `ended`) și presence (`{ profile_id, squad_id }`). Canalul e public: telefonul se abonează cu clientul din `lib/supabase/client.ts`.
+  - `countdown`: `.on('broadcast', { event: 'countdown' }, ({ payload }) => ...)`, cu payload `{ type: 'countdown', drop_id, starts_at }`. `starts_at` e un string ISO în UTC (ex. `2026-12-12T09:34:09.960Z`); telefonul îl citește cu `Date.parse(starts_at)`. Mesajul ajunge cu ~2,5 s înainte de start.
 - Postgres changes pe `drop_clips` și `drop_edits` → dashboard-ul artistului (contorul de clipuri și rezultatul AI), și pe `messages` → chatul squad-ului. Backend adaugă toate trei tabelele în publicația `supabase_realtime`, în migrație, cu politică RLS de SELECT pentru `anon` și `authenticated`. Fără ea evenimentele nu ajung, iar eroare nu apare nicăieri.
 
 ## API (route handlers Next.js)
 | Rută | Cine o face | Primește | Răspunde |
 |---|---|---|---|
-| `POST /api/drops` | Backend | `{ event_id }` | `{ drop_id, starts_at }` |
+| `POST /api/drops` | Backend | `{ event_id }`, opțional: fără body se folosește evenimentul demo | `201 { drop_id, starts_at }`. `409 { error, drop_id, starts_at }` dacă pe eveniment rulează deja un drop din ultimele 30 s (dublu-click). `404` dacă evenimentul nu există. *Gata* |
 | `POST /api/drops/[id]/clips` | Backend | `{ squad_id, ext, duration_ms }` | `{ clip_id, path, token }` |
 | `POST /api/drops/[id]/end` | Backend | nimic | `{ drop_edit_id }` |
 | `POST /api/ai/drop-edit` | AI | `{ drop_id }` | `{ status }` |

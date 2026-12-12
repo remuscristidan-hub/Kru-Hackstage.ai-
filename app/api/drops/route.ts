@@ -1,0 +1,102 @@
+import { DEMO_ARTIST_ID, DEMO_EVENT_ID } from '@/lib/db/demo'
+import { createAdminClient } from '@/lib/supabase/admin'
+
+// POST /api/drops (contracte.md, Fluxul DROP, pasul 3)
+// Primește { event_id } (opțional: fără body se folosește evenimentul demo,
+// ca `curl -X POST .../api/drops` să meargă). Creează drop-ul `live` cu
+// starts_at = ora serverului + 3 s și trimite pe canalul drop:{event_id}
+// broadcast-ul `countdown` cu { type, drop_id, starts_at }, fără subscribe.
+// Răspunde 201 { drop_id, starts_at }.
+
+const COUNTDOWN_MS = 3_000
+// Fereastra unui drop în desfășurare: 3 s countdown + 15 s filmare + upload.
+// Un al doilea POST în fereastra asta (dublu-click pe proiector) primește 409.
+const ACTIVE_WINDOW_MS = 30_000
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export async function POST(request: Request) {
+  let eventId = DEMO_EVENT_ID
+
+  const raw = await request.text()
+  if (raw.trim()) {
+    let body: unknown
+    try {
+      body = JSON.parse(raw)
+    } catch {
+      return Response.json({ error: 'Body must be valid JSON.' }, { status: 400 })
+    }
+    const candidate = (body as { event_id?: unknown } | null)?.event_id
+    if (candidate !== undefined) {
+      if (typeof candidate !== 'string' || !UUID_RE.test(candidate)) {
+        return Response.json({ error: 'event_id must be a uuid.' }, { status: 400 })
+      }
+      eventId = candidate
+    }
+  }
+
+  const supabase = createAdminClient()
+
+  // Dublu-click: dacă e deja un drop în desfășurare pe eveniment, nu pornim altul.
+  const activeSince = new Date(Date.now() - ACTIVE_WINDOW_MS).toISOString()
+  const { data: active, error: activeError } = await supabase
+    .from('drops')
+    .select('id, starts_at')
+    .eq('event_id', eventId)
+    .eq('status', 'live')
+    .gt('starts_at', activeSince)
+    .order('starts_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (activeError) {
+    console.error('POST /api/drops: active drop lookup failed', activeError)
+    return Response.json({ error: 'Could not create the drop.' }, { status: 500 })
+  }
+  if (active) {
+    return Response.json(
+      {
+        error: 'A drop is already running for this event.',
+        drop_id: active.id,
+        // același format ISO ca la 201 (Postgres întoarce +00:00 în loc de Z)
+        starts_at: active.starts_at ? new Date(active.starts_at).toISOString() : null,
+      },
+      { status: 409 },
+    )
+  }
+
+  const startsAt = new Date(Date.now() + COUNTDOWN_MS).toISOString()
+  const { data: drop, error: insertError } = await supabase
+    .from('drops')
+    .insert({ event_id: eventId, artist_id: DEMO_ARTIST_ID, status: 'live', starts_at: startsAt })
+    .select('id')
+    .single()
+
+  if (insertError) {
+    if (insertError.code === '23503') {
+      return Response.json({ error: 'Event not found.' }, { status: 404 })
+    }
+    console.error('POST /api/drops: insert failed', insertError)
+    return Response.json({ error: 'Could not create the drop.' }, { status: 500 })
+  }
+
+  // Broadcast prin REST: canalul nu trebuie abonat, doar închis după trimitere.
+  const channel = supabase.channel(`drop:${eventId}`)
+  try {
+    const sent = await channel.httpSend('countdown', {
+      type: 'countdown',
+      drop_id: drop.id,
+      starts_at: startsAt,
+    })
+    if (!sent.success) {
+      console.error('POST /api/drops: countdown broadcast failed', sent.status, sent.error)
+      return Response.json(
+        { error: 'Drop created, but the countdown broadcast failed.', drop_id: drop.id, starts_at: startsAt },
+        { status: 502 },
+      )
+    }
+  } finally {
+    await supabase.removeChannel(channel)
+  }
+
+  return Response.json({ drop_id: drop.id, starts_at: startsAt }, { status: 201 })
+}

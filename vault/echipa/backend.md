@@ -70,8 +70,9 @@ Reguli pentru toate:
 ## Status live
 Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
 - **Acum:** schema v0 și feed-ul de evenimente sunt pe Supabase: tabelele, RLS-ul, realtime, cele 3 bucket-uri și datele demo (10 evenimente, 3 artiști, 12 squad-uri). Testate pe roluri și cu advisors. Vezi [[contracte]].
-- **Gata de folosit (după push):** `lib/supabase/types.ts` (tipurile DB), `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server, cu sesiunea fanului), `lib/supabase/admin.ts` (cheia secretă, doar în rutele API) și `lib/db/demo.ts` (ID-urile demo).
-- **Urmează:** `POST /api/drops`, apoi `/clips` și `/end`.
-- **Blocat de:** variabilele Supabase pe Vercel, înainte de push-ul cu clienții.
+- **Pe main:** `lib/supabase/types.ts` (tipurile DB), `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server, cu sesiunea fanului), `lib/supabase/admin.ts` (cheia secretă, doar în rutele API) și `lib/db/demo.ts` (ID-urile demo). Variabilele Supabase sunt pe Vercel.
+- **Gata local:** `POST /api/drops` creează drop-ul și trimite `countdown` pe `drop:{event_id}`. E testată cu un abonat pe canal; detaliile sunt în [[contracte]], la API și Realtime.
+- **Urmează:** `POST /api/drops/[id]/clips`, apoi `/end`.
+- **Blocat de:** —
 - **Am nevoie de la:** cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul, ID-urile rămân. Frontend: nume de evenimente sau artiști scrise de mână în cod nu; le citești din DB după ID.
-- **Actualizat:** 2026-12-12 10:46
+- **Actualizat:** 2026-12-12 11:35
