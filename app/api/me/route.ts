@@ -258,13 +258,15 @@ export async function DELETE(request: Request) {
   }
 
   // 2b. Pozele din squad (squad-snaps), publicate sau doar urcate: căile din
-  // rânduri, plus tot ce e în folderul fanului din fiecare squad al lui.
-  const [{ data: snapRows, error: snapsError }, { data: memberships, error: membershipsError }] = await Promise.all([
+  // rânduri, plus tot ce e în folderul fanului din FIECARE squad, nu doar din cele
+  // în care e acum. O poză urcată, dar nepublicată, într-un squad din care fanul a
+  // ieșit nu are rând și nici membership, dar fișierul e tot al lui.
+  const [{ data: snapRows, error: snapsError }, { data: allSquads, error: squadsError }] = await Promise.all([
     admin.from('squad_snaps').select('squad_id, back_path, front_path').eq('profile_id', uid),
-    admin.from('squad_members').select('squad_id').eq('profile_id', uid),
+    admin.from('squads').select('id'),
   ])
-  if (snapsError || membershipsError) {
-    console.error('DELETE /api/me: snap lookup failed', snapsError?.code, membershipsError?.code)
+  if (snapsError || squadsError) {
+    console.error('DELETE /api/me: snap lookup failed', snapsError?.code, squadsError?.code)
     return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
   }
   const snapFiles = new Set<string>()
@@ -272,7 +274,7 @@ export async function DELETE(request: Request) {
     snapFiles.add(snap.back_path)
     if (snap.front_path) snapFiles.add(snap.front_path)
   }
-  const snapSquads = new Set([...snapRows.map((snap) => snap.squad_id), ...memberships.map((m) => m.squad_id)])
+  const snapSquads = new Set([...snapRows.map((snap) => snap.squad_id), ...allSquads.map((squad) => squad.id)])
   for (const squadId of snapSquads) {
     const { data: files, error: listError } = await admin.storage
       .from('squad-snaps')

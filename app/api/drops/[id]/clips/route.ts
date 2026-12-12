@@ -81,6 +81,32 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
     return Response.json({ error: 'Drop not found.' }, { status: 404 })
   }
   if (drop.status !== 'live') {
+    // Retry după /end: un clip deja înregistrat cât drop-ul era live (upload pornit,
+    // apoi picat pe Wi-Fi) primește un link de upload nou, pe aceeași cale. Montajul
+    // așteaptă fișierele până la 60 s de la queued (contracte.md, pasul 7). Un clip
+    // nou, înregistrat abia după /end, rămâne refuzat.
+    if (drop.status === 'ended') {
+      const { data: existing, error: existingError } = await admin
+        .from('drop_clips')
+        .select('id, storage_path')
+        .eq('drop_id', dropId)
+        .eq('profile_id', profileId)
+        .maybeSingle()
+      if (existingError) {
+        console.error('POST /api/drops/[id]/clips: existing clip lookup failed', existingError)
+        return Response.json({ error: 'Could not register the clip.' }, { status: 500 })
+      }
+      if (existing) {
+        const { data: signed, error: signError } = await admin.storage
+          .from('drop-clips')
+          .createSignedUploadUrl(existing.storage_path, { upsert: true })
+        if (signError) {
+          console.error('POST /api/drops/[id]/clips: signed upload URL failed', signError)
+          return Response.json({ error: 'Could not prepare the upload.' }, { status: 500 })
+        }
+        return Response.json({ clip_id: existing.id, path: signed.path, token: signed.token }, { status: 201 })
+      }
+    }
     return Response.json({ error: 'This drop is not live anymore.' }, { status: 409 })
   }
 

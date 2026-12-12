@@ -103,22 +103,37 @@ export async function POST(request: Request) {
   }
 
   // Broadcast prin REST: canalul nu trebuie abonat, doar închis după trimitere.
+  // Dacă trimiterea pică (răspuns de eroare sau excepție de rețea pe Wi-Fi-ul sălii),
+  // telefoanele n-au primit countdown-ul. Drop-ul se închide pe loc (ended, fără montaj),
+  // ca următoarea apăsare să pornească un DROP nou, nu să primească 409 cu un drop pe
+  // care nu l-a auzit nimeni.
   const channel = supabase.channel(`drop:${eventId}`)
+  let broadcastError: string | null = null
   try {
     const sent = await channel.httpSend('countdown', {
       type: 'countdown',
       drop_id: drop.id,
       starts_at: startsAt,
     })
-    if (!sent.success) {
-      console.error('POST /api/drops: countdown broadcast failed', sent.status, sent.error)
-      return Response.json(
-        { error: 'Drop created, but the countdown broadcast failed.', drop_id: drop.id, starts_at: startsAt },
-        { status: 502 },
-      )
-    }
+    if (!sent.success) broadcastError = `${sent.status} ${sent.error}`
+  } catch (error) {
+    broadcastError = error instanceof Error ? error.message : String(error)
   } finally {
-    await supabase.removeChannel(channel)
+    await supabase.removeChannel(channel).catch(() => {})
+  }
+
+  if (broadcastError) {
+    console.error('POST /api/drops: countdown broadcast failed', broadcastError)
+    const { error: closeError } = await supabase
+      .from('drops')
+      .update({ status: 'ended' })
+      .eq('id', drop.id)
+      .eq('status', 'live')
+    if (closeError) console.error('POST /api/drops: closing the unheard drop failed', closeError.code)
+    return Response.json(
+      { error: 'The countdown broadcast failed. Press DROP again.', reason: 'broadcast_failed', drop_id: drop.id },
+      { status: 502 },
+    )
   }
 
   return Response.json({ drop_id: drop.id, starts_at: startsAt }, { status: 201 })

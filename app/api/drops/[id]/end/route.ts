@@ -101,15 +101,18 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
     return Response.json({ error: 'Drop ended, but the edit could not be queued.' }, { status: 500 })
   }
 
-  // `ended` e doar informativ pentru telefoane: dacă pică, drop-ul rămâne terminat.
+  // `ended` e doar informativ pentru telefoane: dacă pică (răspuns de eroare sau
+  // excepție de rețea), drop-ul rămâne terminat și răspunsul e tot 201, cu memories.
   const channel = admin.channel(`drop:${ended.event_id}`)
   try {
     const sent = await channel.httpSend('ended', { type: 'ended', drop_id: dropId })
     if (!sent.success) {
       console.error('POST /api/drops/[id]/end: ended broadcast failed', sent.status, sent.error)
     }
+  } catch (error) {
+    console.error('POST /api/drops/[id]/end: ended broadcast threw', error instanceof Error ? error.message : error)
   } finally {
-    await admin.removeChannel(channel)
+    await admin.removeChannel(channel).catch(() => {})
   }
 
   // După broadcast, ca `ended` să plece la fel de repede ca până acum.

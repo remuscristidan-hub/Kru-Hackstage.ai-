@@ -1,6 +1,6 @@
 import { connection } from 'next/server'
 
-import { accountMemberOf, fail, NO_STORE, snapPaths, UUID_RE } from '@/lib/db/access'
+import { accountMemberOf, fail, NO_STORE, requireAccount, snapPaths, UUID_RE } from '@/lib/db/access'
 
 // /api/squads/[id]/snaps/[snapId] (contracte.md, Ghid §11). Doar membrii
 // squad-ului, cu cont.
@@ -13,8 +13,9 @@ import { accountMemberOf, fail, NO_STORE, snapPaths, UUID_RE } from '@/lib/db/ac
 //   Un al doilea apel întoarce 200 cu aceeași poză. 409 { reason:
 //   'photo_missing' } dacă poza din spate n-a ajuns.
 //
-// DELETE: fanul își șterge poza: întâi fișierele, apoi rândul. 200
-//   { deleted: true }; 404 dacă poza nu există sau nu e a lui.
+// DELETE: fanul își șterge poza: întâi fișierele, apoi rândul. Cere cont și să
+//   fie autorul pozei, nu și să mai fie membru (merge și după ce a ieșit din
+//   squad). 200 { deleted: true }; 404 dacă poza nu există sau nu e a lui.
 
 const URL_EXPIRES_IN = 600
 
@@ -117,8 +118,12 @@ export async function DELETE(_request: Request, ctx: RouteContext<'/api/squads/[
   await connection()
 
   const { id: squadId, snapId } = await ctx.params
+  if (!UUID_RE.test(squadId)) return fail(400, 'Squad id must be a uuid.')
   if (!UUID_RE.test(snapId)) return fail(400, 'Snap id must be a uuid.')
-  const access = await accountMemberOf(squadId)
+  // Ștergerea cere autorul, nu calitatea de membru: un fan ieșit din squad își
+  // poate șterge pozele pe care membrii rămași le văd încă. Căutarea de mai jos,
+  // după id, squad și profile_id = uid, e verificarea de proprietar.
+  const access = await requireAccount()
   if (!access.ok) return access.response
   const { uid, admin } = access
 
