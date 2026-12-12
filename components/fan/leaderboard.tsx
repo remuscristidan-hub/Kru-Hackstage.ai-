@@ -36,7 +36,7 @@ export function Leaderboard({ eventId }: { eventId: string }) {
 
   return (
     <>
-      {leader && (
+      {leader && leader.points > 0 && (
         <section className="flex flex-col gap-3 rounded-card bg-pink p-5 text-ink">
           <p className="text-label uppercase">Leading tonight</p>
           <SquadName name={leader.name} />
