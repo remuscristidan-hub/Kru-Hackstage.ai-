@@ -4,7 +4,7 @@ import Link from "next/link";
 import { outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { useCamera } from "@/hooks/use-camera";
 import { useDrop, type DropPhase, type EditCredit } from "@/hooks/use-drop";
-import { useFanProfile } from "@/hooks/use-join-squad";
+import { joinHref, useFanProfile } from "@/hooks/use-join-squad";
 import { ArrowLeft } from "lucide-react";
 
 // cât se filmează sau se urcă, fanul nu are de ce să plece: ieșirea apare doar în rest
@@ -54,15 +54,15 @@ export function DropScreen() {
       <div className="flex min-h-11 items-center gap-3">
         {!BUSY.includes(phase) && (
           <Link
-            href={`/squads/${profile.squadId}`}
-            aria-label={`Back to ${profile.squadName ?? "your squad"}`}
+            href={profile.squadId ? `/squads/${profile.squadId}` : "/hype"}
+            aria-label={profile.squadId ? `Back to ${profile.squadName ?? "your squad"}` : "Back"}
             className="flex size-11 shrink-0 items-center justify-center rounded-full border border-pink"
           >
             <ArrowLeft size={20} aria-hidden />
           </Link>
         )}
         <p className="truncate text-label text-snow/70 uppercase">
-          {profile.squadName ?? "Your squad"} · {profile.nickname}
+          {profile.squadId ? (profile.squadName ?? "Your squad") : "Solo"} · {profile.nickname}
         </p>
       </div>
       <h1 className="font-display text-display-sm">
@@ -139,7 +139,7 @@ export function DropScreen() {
         )
       ) : phase === "sent" ? (
         <>
-          <p className="text-body-lg">+10 points for {profile.squadName ?? "your squad"}.</p>
+          <p className="text-body-lg">+10 points for {profile.squadId ? (profile.squadName ?? "your squad") : "you"}.</p>
           <p className={credit === "used" ? "text-body-lg font-bold text-lime" : "text-body text-snow/70"}>
             {CREDIT_TEXT[credit ?? "cutting"]}
           </p>
@@ -155,7 +155,7 @@ export function DropScreen() {
       ) : phase === "rejoin" ? (
         <>
           <p role="alert" className="text-body font-semibold text-pink">Your session ran out. Join again, then retry.</p>
-          <Link href={`/join/${profile.squadId}`} className={primaryButton}>
+          <Link href={joinHref(profile)} className={primaryButton}>
             Join again
           </Link>
         </>

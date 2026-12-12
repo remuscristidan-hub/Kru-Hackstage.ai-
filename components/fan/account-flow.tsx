@@ -7,7 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { createAccount, requestPhotoUpload, setMyPhoto, signInAndRestore, uploadPhoto } from "@/hooks/use-account";
-import { useFanProfile } from "@/hooks/use-join-squad";
+import { joinHref, useFanProfile } from "@/hooks/use-join-squad";
 
 // Contul de după DROP: acord, vârstă, poză, email și parolă (contracte.md, pasul 9 și Ghid §6)
 type Step = "consent" | "age" | "photo" | "login" | "done" | "unavailable" | "signin";
@@ -53,7 +53,7 @@ export function AccountFlow({ startWithSignIn }: { startWithSignIn: boolean }) {
   // fiecare pas e alt ecran: cititorul de ecran pornește de la titlu
   useEffect(() => heading.current?.focus(), [step]);
 
-  const toJoin = () => router.push(profile ? `/join/${profile.squadId}` : "/discover");
+  const toJoin = () => router.push(profile ? joinHref(profile) : "/discover");
   const toSignIn = (message: string) => (setNotice(message), setStep("signin"));
 
   if (profile === undefined) return <main className="flex-1 bg-black" />;

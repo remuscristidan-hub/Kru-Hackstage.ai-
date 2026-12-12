@@ -5,9 +5,48 @@ import { findDuel, POINTS_PER_CLIP } from "@/components/fan/duel";
 import { initials } from "@/components/fan/initials";
 import { SquadName } from "@/components/fan/squad-name";
 import { useFanProfile } from "@/hooks/use-join-squad";
-import { useSquadPoints } from "@/hooks/use-squad-points";
+import { useSoloPoints, useSquadPoints } from "@/hooks/use-squad-points";
 
 const AVATAR_COLORS = ["bg-lime text-ink", "bg-pink text-black", "bg-snow text-ink"];
+
+// Fanii care filmează fără squad (contract „DROP solo”): ascuns cât nu e niciunul.
+// shortcut: o eroare îl ascunde în loc s-o anunțe; clasamentul de squad-uri de deasupra arată deja pierderea conexiunii
+export function SoloLeaderboard({ eventId }: { eventId: string }) {
+  const { rows } = useSoloPoints(eventId);
+  const profile = useFanProfile();
+  if (!rows?.length) return null;
+
+  return (
+    <section aria-labelledby="solo-title" className="flex flex-col gap-2">
+      <h2 id="solo-title" className="text-label text-snow/70 uppercase">
+        Solo leaderboard
+      </h2>
+      <ol className="flex flex-col gap-2">
+        {rows.map((row, i) => {
+          const mine = row.profileId === profile?.profileId;
+          const rank = 1 + rows.filter((r) => r.points > row.points).length;
+          return (
+            <li
+              key={row.profileId}
+              aria-current={mine ? "true" : undefined}
+              className={`flex min-h-14 items-center gap-3 rounded-tile border border-pink px-4 py-2 ${mine ? "bg-ink" : ""}`}
+            >
+              <span className="w-6 font-display text-title-sm tabular-nums">{rank}</span>
+              <Avatar className="size-11">
+                <AvatarFallback className={`font-bold ${AVATAR_COLORS[i % AVATAR_COLORS.length]}`}>{initials(row.handle)}</AvatarFallback>
+              </Avatar>
+              <span className="min-w-0 flex-1 truncate font-bold">
+                {row.handle}
+                {mine && <span className="text-body-sm text-lime"> · You</span>}
+              </span>
+              <span className="font-display text-title-sm tabular-nums">{row.points}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
 
 export function Leaderboard({ eventId }: { eventId: string }) {
   const { rows, error } = useSquadPoints(eventId);

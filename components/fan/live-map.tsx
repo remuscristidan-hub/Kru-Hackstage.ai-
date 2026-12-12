@@ -68,17 +68,19 @@ export function LiveMap() {
 
   if (profile === undefined) return <div className="aspect-4/5 rounded-sheet bg-snow/12" />;
 
-  if (profile === null) {
+  // harta și SOS-ul sunt ale squad-ului (SOS-ul pleacă în chat): fanul solo n-are pe cine chema
+  if (profile === null || !profile.squadId) {
     return (
       <section className="flex flex-col gap-3 rounded-card border border-pink p-5">
-        <p className="text-label text-snow/70 uppercase">No squad yet</p>
+        <p className="text-label text-snow/70 uppercase">{profile ? "Filming solo" : "No squad yet"}</p>
         <p className="font-display text-title-sm">Join a squad to see your crew on the map.</p>
-        <Link href="/discover" className={primaryButton}>
+        <Link href={profile ? `/discover/${profile.eventId}` : "/discover"} className={primaryButton}>
           Find a squad
         </Link>
       </section>
     );
   }
+  const mySquadId = profile.squadId;
 
   // până nu alege fanul, nu-l punem nicăieri: o zonă ghicită ar fi o minciună pe hartă și în SOS
   const here = myZone;
@@ -91,7 +93,7 @@ export function LiveMap() {
     const { error } = await createClient()
       .from("messages")
       .insert({
-        squad_id: profile.squadId,
+        squad_id: mySquadId,
         profile_id: profile.profileId,
         body: myZone === null ? "SOS: I'm lost. Call me or reply here!" : `SOS: I'm lost near ${ZONES[myZone]}. Come find me!`,
       });

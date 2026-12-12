@@ -52,7 +52,8 @@ function recordClip(stream: MediaStream, mimeType: string): Promise<Blob> {
 
 // Fluxul DROP, pasul 5: rândul din drop_clips + signed URL, apoi fișierul direct în Storage.
 // Fanul vine din cookie-ul sesiunii anonime, deci body-ul nu are profile_id.
-async function uploadClip(dropId: string, squadId: string, clip: Blob, ext: string, durationMs: number) {
+// squadId null = fan solo (contract „DROP solo”): clipul intră în solo_points, nu în squad_points
+async function uploadClip(dropId: string, squadId: string | null, clip: Blob, ext: string, durationMs: number) {
   const res = await fetch(`/api/drops/${dropId}/clips`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -197,7 +198,8 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
       setPhase("sent");
     } catch (err) {
       const status = (err as { status?: number }).status;
-      // 401 fără sesiune, 403 nu e în squad: un join nou le repară pe amândouă. 409: drop-ul s-a închis fără clipul lui
+      // 401 fără sesiune; 403 nu e în squad, not_at_event sau wrong_event (solo): un join nou le repară pe toate.
+      // 409: drop-ul s-a închis fără clipul lui
       setPhase(status === 401 || status === 403 ? "rejoin" : status === 409 ? "missed" : "error");
     }
   }

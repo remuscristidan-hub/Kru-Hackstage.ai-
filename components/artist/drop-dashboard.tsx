@@ -5,7 +5,7 @@ import { DropStage } from "@/components/artist/drop-stage";
 import { initials } from "@/components/fan/initials";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useDropStage, type DropStats, type StageLink, type StagePhase } from "@/hooks/use-drop-stage";
-import { useSquadPoints, type SquadPoints } from "@/hooks/use-squad-points";
+import { useSoloPoints, useSquadPoints } from "@/hooks/use-squad-points";
 
 const LIVE: StagePhase[] = ["countdown", "recording", "collecting"];
 
@@ -25,7 +25,11 @@ export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: st
   const stage = useDropStage(eventId);
   // leaderboard-ul se recitește la fiecare clip nou (squad_points e view, fără realtime)
   const points = useSquadPoints(eventId, stage.version);
+  const solo = useSoloPoints(eventId, stage.version);
   const live = LIVE.includes(stage.phase);
+  const squadRows = points.rows?.map((r) => ({ id: r.squadId, name: r.name, points: r.points })) ?? null;
+  // primii 3, ca dreapta să încapă la 720 px; fără fani solo (sau fără view, înainte de migrație) nu apare deloc
+  const soloRows = solo.rows?.slice(0, 3).map((r) => ({ id: r.profileId, name: r.handle, points: r.points })) ?? [];
 
   return (
     <main className="flex flex-1 flex-col gap-6 px-10 py-7">
@@ -79,7 +83,8 @@ export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: st
         />
 
         <div className="flex flex-col gap-6">
-          <Leaderboard rows={points.rows} error={points.error} />
+          <Leaderboard title="Squad leaderboard" rows={squadRows} error={points.error} />
+          {soloRows.length > 0 && <Leaderboard title="Solo leaderboard" rows={soloRows} error={false} />}
           {stage.phase === "ready" && stage.stats && <Summary stats={stage.stats} />}
         </div>
       </div>
@@ -103,15 +108,15 @@ function ReadyToFilm({ count, link }: { count: number; link: StageLink }) {
   );
 }
 
-function Leaderboard({ rows, error }: { rows: SquadPoints[] | null; error: boolean }) {
+type BoardRow = { id: string; name: string; points: number };
+
+function Leaderboard({ title, rows, error }: { title: string; rows: BoardRow[] | null; error: boolean }) {
   return (
-    <section aria-labelledby="board-title" className="flex flex-col gap-3 rounded-card border border-pink p-6">
-      <h2 id="board-title" className="text-label text-snow/70 uppercase">
-        Squad leaderboard
-      </h2>
+    <section aria-label={title} className="flex flex-col gap-3 rounded-card border border-pink p-6">
+      <h2 className="text-label text-snow/70 uppercase">{title}</h2>
       {error && !rows ? (
         <p role="alert" className="text-body font-semibold text-pink">
-          Couldn&apos;t load the squads. Retrying…
+          Couldn&apos;t load the leaderboard. Retrying…
         </p>
       ) : !rows ? (
         <div aria-hidden className="flex flex-col gap-2">
@@ -125,7 +130,7 @@ function Leaderboard({ rows, error }: { rows: SquadPoints[] | null; error: boole
             // la egalitate, același loc
             const rank = 1 + rows.filter((r) => r.points > row.points).length;
             return (
-              <li key={row.squadId} className="flex min-h-14 items-center gap-3">
+              <li key={row.id} className="flex min-h-14 items-center gap-3">
                 <span className="w-6 font-display text-title-sm tabular-nums">{rank}</span>
                 <Avatar className="size-11">
                   <AvatarFallback className={rank === 1 && row.points > 0 ? "bg-lime font-bold text-ink" : "bg-snow font-bold text-ink"}>
@@ -148,6 +153,7 @@ function Summary({ stats }: { stats: DropStats }) {
   const items = [
     { label: "Clips", value: String(stats.clips) },
     { label: "Squads", value: String(stats.squads) },
+    ...(stats.soloFans > 0 ? [{ label: "Solo", value: String(stats.soloFans) }] : []),
     ...(stats.cities > 0 ? [{ label: "Cities", value: String(stats.cities) }] : []),
     ...(stats.secondsToReady !== null ? [{ label: "DROP to edit", value: `${Math.round(stats.secondsToReady)}s` }] : []),
   ];

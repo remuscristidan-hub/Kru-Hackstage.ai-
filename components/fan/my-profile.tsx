@@ -36,7 +36,8 @@ export function MyProfile() {
   const squadId = profile?.squadId;
 
   useEffect(() => {
-    if (!profileId || !squadId) return;
+    // fanul solo are doar clipurile lui: squad_points nu-l privește
+    if (!profileId) return;
     let active = true;
     const supabase = createClient();
     Promise.all([
@@ -46,7 +47,7 @@ export function MyProfile() {
         .eq("profile_id", profileId)
         .order("created_at", { ascending: false })
         .throwOnError(),
-      supabase.from("squad_points").select("points").eq("squad_id", squadId).maybeSingle().throwOnError(),
+      squadId ? supabase.from("squad_points").select("points").eq("squad_id", squadId).maybeSingle().throwOnError() : null,
     ])
       .then(([mine, squad]) => {
         if (!active) return;
@@ -58,7 +59,7 @@ export function MyProfile() {
             credit: creditOf(c.drops.drop_edits?.status, c.used_in_edit),
           })),
         );
-        setSquadPoints(squad.data?.points ?? 0);
+        setSquadPoints(squad?.data?.points ?? 0);
         setError(false);
       })
       // și o eroare din mapare (ex. un drop fără eveniment) ajunge aici, nu lasă skeleton-ul pe ecran
@@ -109,6 +110,7 @@ export function MyProfile() {
     );
   }
 
+  const leaveLabel = profile.squadId ? "Leave squad" : "Leave solo";
   const deleteLabel = profile.hasAccount ? "Delete my account and data" : "Delete my data";
 
   return (
@@ -122,9 +124,13 @@ export function MyProfile() {
         </Avatar>
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-display text-title">{profile.nickname}</span>
-          <Link href={`/squads/${profile.squadId}`} className="inline-flex min-h-11 items-center truncate text-body-sm text-snow/70 underline">
-            {profile.squadName}
-          </Link>
+          {profile.squadId ? (
+            <Link href={`/squads/${profile.squadId}`} className="inline-flex min-h-11 items-center truncate text-body-sm text-snow/70 underline">
+              {profile.squadName}
+            </Link>
+          ) : (
+            <span className="inline-flex min-h-11 items-center text-body-sm text-snow/70">Filming solo</span>
+          )}
         </div>
       </header>
 
@@ -146,10 +152,12 @@ export function MyProfile() {
               <span className="text-label uppercase">Your points</span>
               <span className="font-display text-display-lg tabular-nums">{clips.length * POINTS_PER_CLIP}</span>
             </div>
-            <div className="flex flex-1 flex-col gap-1 rounded-card border border-pink p-5">
-              <span className="text-label text-snow/70 uppercase">Squad points</span>
-              <span className="font-display text-display-lg tabular-nums">{squadPoints}</span>
-            </div>
+            {profile.squadId && (
+              <div className="flex flex-1 flex-col gap-1 rounded-card border border-pink p-5">
+                <span className="text-label text-snow/70 uppercase">Squad points</span>
+                <span className="font-display text-display-lg tabular-nums">{squadPoints}</span>
+              </div>
+            )}
           </section>
 
           <section aria-labelledby="my-clips" className="flex flex-col gap-2">
@@ -196,15 +204,17 @@ export function MyProfile() {
         </section>
       )}
 
-      <section aria-label="Squad" className="mt-4 flex flex-col gap-2">
+      <section aria-label={profile.squadId ? "Squad" : "Solo"} className="mt-4 flex flex-col gap-2">
         {leave === "idle" ? (
           <button className={outlineButton} onClick={() => setLeave("confirm")}>
-            Leave squad
+            {leaveLabel}
           </button>
         ) : (
           <>
             <p className="text-body">
-              Leave {profile.squadName}? Your clips keep counting for them, and you can join another squad.
+              {profile.squadId
+                ? `Leave ${profile.squadName}? Your clips keep counting for them, and you can join another squad.`
+                : "Stop filming solo? You can join a squad or come back any time."}
             </p>
             {leave === "error" && (
               <p role="alert" className="text-body font-semibold text-pink">
@@ -212,7 +222,7 @@ export function MyProfile() {
               </p>
             )}
             <button className={hotButton} onClick={onLeave} disabled={leave === "leaving"}>
-              {leave === "leaving" ? "Leaving…" : "Leave squad"}
+              {leave === "leaving" ? "Leaving…" : leaveLabel}
             </button>
             {/* autoFocus: butonul apăsat dispare, iar focusul nu rămâne pe nimic */}
             <button className={outlineButton} onClick={() => setLeave("idle")} disabled={leave === "leaving"} autoFocus>

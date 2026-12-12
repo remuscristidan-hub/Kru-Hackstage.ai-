@@ -16,7 +16,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 export type StagePhase = "idle" | "countdown" | "recording" | "collecting" | "editing" | "ready" | "failed";
 export type DropEdit = { status: string; videoPath: string | null; caption: string | null; hashtags: string[] };
-export type DropStats = { clips: number; squads: number; cities: number; secondsToReady: number | null };
+export type DropStats = { clips: number; squads: number; soloFans: number; cities: number; secondsToReady: number | null };
 export type StageLink = "connecting" | "live" | "lost";
 
 // startsAt e în ora serverului (ms), ca telefoanele și proiectorul să numere aceeași secundă
@@ -225,14 +225,16 @@ export function useDropStage(eventId: string) {
   useEffect(() => {
     if (!dropId || !editReady) return;
     let active = true;
+    // „*”: solo_fans vine cu migrația solo; până atunci lipsește, iar rezumatul merge fără el
     createClient()
       .from("drop_stats")
-      .select("clips, squads, cities, seconds_to_ready")
+      .select("*")
       .eq("drop_id", dropId)
       .maybeSingle()
       .then(({ data }) => {
         if (!active || !data) return;
-        setStats({ clips: data.clips ?? 0, squads: data.squads ?? 0, cities: data.cities ?? 0, secondsToReady: data.seconds_to_ready });
+        const soloFans = (data as { solo_fans?: number | null }).solo_fans ?? 0;
+        setStats({ clips: data.clips ?? 0, squads: data.squads ?? 0, soloFans, cities: data.cities ?? 0, secondsToReady: data.seconds_to_ready });
       });
     return () => {
       active = false;

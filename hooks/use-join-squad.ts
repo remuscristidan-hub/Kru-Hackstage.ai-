@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 
-// squadName și artistName le ținem local ca ecranul /drop să nu mai citească din DB
-export type JoinTarget = { squadId: string; eventId: string; squadName: string; artistName: string | null };
+// squadName și artistName le ținem local ca ecranul /drop să nu mai citească din DB.
+// squadId null = fan solo la eveniment (event_fans), fără squad
+export type JoinTarget = { squadId: string | null; eventId: string; squadName: string | null; artistName: string | null };
 // hasAccount: sesiunea nu mai e anonimă (contul de după DROP, contracte.md pasul 9)
 export type FanProfile = JoinTarget & { profileId: string; nickname: string; hasAccount?: boolean };
 
@@ -30,7 +32,20 @@ function parseProfile(raw: string): FanProfile | null {
   }
 }
 
-// Fluxul DROP, pasul 1: sesiune anonimă, rândul din profiles (id = auth.uid()), apoi cel din squad_members
+// unde se reintră după o sesiune pierdută: squad-ul sau, solo, evenimentul
+export const joinHref = (target: JoinTarget) => (target.squadId ? `/join/${target.squadId}` : `/join/event/${target.eventId}`) as `/join/${string}`;
+
+// mock: event_fans și solo_points nu sunt încă în lib/supabase/types.ts; scoate cast-ul după supabase gen types
+export const untyped = (client: ReturnType<typeof createClient>) => client as unknown as SupabaseClient;
+
+// fanul iese din squad sau, dacă era solo, din event_fans. Punctele câștigate rămân în clasament
+async function leaveCurrent(supabase: ReturnType<typeof createClient>, from: JoinTarget, profileId: string) {
+  return from.squadId
+    ? supabase.from("squad_members").delete().eq("squad_id", from.squadId).eq("profile_id", profileId)
+    : untyped(supabase).from("event_fans").delete().eq("event_id", from.eventId).eq("profile_id", profileId);
+}
+
+// Fluxul DROP, pasul 1: sesiune anonimă, rândul din profiles (id = auth.uid()), apoi squad_members sau, solo, event_fans
 async function joinSquad(target: JoinTarget, nickname: string): Promise<FanProfile> {
   const previous = parseProfile(localStorage.getItem(PROFILE_KEY) ?? "");
   const supabase = createClient();
@@ -46,13 +61,20 @@ async function joinSquad(target: JoinTarget, nickname: string): Promise<FanProfi
     .from("profiles")
     .upsert({ id: user.id, handle: nickname, display_name: nickname })
     .throwOnError();
-  await supabase
-    .from("squad_members")
-    .upsert({ squad_id: target.squadId, profile_id: user.id }, { ignoreDuplicates: true })
-    .throwOnError();
-  // aplicația ține un singur squad: cel vechi nu-l mai numără printre membri. Dacă ștergerea pică, intrarea tot a reușit
-  if (previous && previous.squadId !== target.squadId) {
-    const { error } = await supabase.from("squad_members").delete().eq("squad_id", previous.squadId).eq("profile_id", user.id);
+  if (target.squadId) {
+    await supabase
+      .from("squad_members")
+      .upsert({ squad_id: target.squadId, profile_id: user.id }, { ignoreDuplicates: true })
+      .throwOnError();
+  } else {
+    await untyped(supabase)
+      .from("event_fans")
+      .upsert({ event_id: target.eventId, profile_id: user.id }, { ignoreDuplicates: true })
+      .throwOnError();
+  }
+  // un fan e ori solo, ori într-un singur squad: locul vechi nu-l mai numără. Dacă ștergerea pică, intrarea tot a reușit
+  if (previous && (previous.squadId !== target.squadId || previous.eventId !== target.eventId)) {
+    const { error } = await leaveCurrent(supabase, previous, user.id);
     if (error) console.warn("leaving the previous squad failed", error);
   }
 
@@ -79,14 +101,10 @@ export function useFanProfile(): FanProfile | null | undefined {
   return useMemo(() => (typeof raw === "string" ? parseProfile(raw) : raw), [raw]);
 }
 
-// Me → Leave squad. RLS („leave self”) lasă fanul să-și șteargă doar rândul lui; clipurile rămân la squad
+// Me → Leave. RLS („leave self”) lasă fanul să-și șteargă doar rândul lui; clipurile rămân la squad
 export async function leaveSquad(profile: FanProfile) {
-  await createClient()
-    .from("squad_members")
-    .delete()
-    .eq("squad_id", profile.squadId)
-    .eq("profile_id", profile.profileId)
-    .throwOnError();
+  const { error } = await leaveCurrent(createClient(), profile, profile.profileId);
+  if (error) throw error;
   localStorage.removeItem(PROFILE_KEY);
 }
 
@@ -112,7 +130,7 @@ export function useJoinSquad(target: JoinTarget) {
         return null;
       }
       console.error("join failed", err);
-      setError("Couldn't join the squad. Try again.");
+      setError(target.squadId ? "Couldn't join the squad. Try again." : "Couldn't join the event. Try again.");
       return null;
     } finally {
       setPending(false);

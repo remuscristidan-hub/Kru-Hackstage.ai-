@@ -23,10 +23,23 @@ export function MySquad() {
     );
   }
 
+  // fanul solo n-are chat (contract „DROP solo”, punctul 5)
+  if (!profile.squadId) {
+    return (
+      <section className="flex flex-col gap-3 rounded-card border border-pink p-5">
+        <p className="text-label text-snow/70 uppercase">Filming solo · {profile.nickname}</p>
+        <p className="font-display text-title-sm">Squads get a chat and battle for prizes.</p>
+        <Link href={`/discover/${profile.eventId}`} className={primaryButton}>
+          Find a squad
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <Link href={`/squads/${profile.squadId}`} className="flex flex-col gap-3 rounded-card bg-pink p-5 text-ink">
       <p className="text-label uppercase">Your squad · {profile.nickname}</p>
-      <SquadName name={profile.squadName} />
+      <SquadName name={profile.squadName ?? "Your squad"} />
       <span className={primaryButton}>Open chat</span>
     </Link>
   );

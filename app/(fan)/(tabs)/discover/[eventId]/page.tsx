@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { SquadSwipe } from "@/components/fan/discover";
+import { outlineButton } from "@/components/fan/fan-button";
 import { formatEventDate } from "@/components/fan/event-date";
 import { createClient } from "@/lib/supabase/server";
 
@@ -47,6 +48,10 @@ export default async function Page({ params }: PageProps<"/discover/[eventId]">)
           })),
         }}
       />
+      {/* fără squad: fanul filmează singur, pe clasamentul solo (contract „DROP solo”) */}
+      <Link href={`/join/event/${eventId}`} className={outlineButton}>
+        Film solo
+      </Link>
     </>
   );
 }

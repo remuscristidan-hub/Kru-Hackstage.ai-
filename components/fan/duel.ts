@@ -6,7 +6,7 @@ export const POINTS_PER_CLIP = 10;
 export type Duel = { mine: SquadPoints; rival: SquadPoints; line: string };
 
 // Battles (07): squad-ul tău contra celui mai apropiat rival. rows vin sortate descrescător după puncte.
-export function findDuel(rows: SquadPoints[], squadId: string | undefined): Duel | null {
+export function findDuel(rows: SquadPoints[], squadId: string | null | undefined): Duel | null {
   const i = rows.findIndex((r) => r.squadId === squadId);
   if (i === -1 || rows.length < 2) return null;
   const mine = rows[i];

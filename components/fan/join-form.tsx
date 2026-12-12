@@ -13,7 +13,7 @@ export function JoinForm({ target }: { target: JoinTarget }) {
   const current = useFanProfile();
   const nickname = current?.nickname ?? "";
   // un fan e într-un singur squad: îi spunem înainte că îl lasă pe cel vechi
-  const leaving = current && current.squadId !== target.squadId ? current.squadName : null;
+  const leaving = current?.squadId && current.squadId !== target.squadId ? current.squadName : null;
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,7 +58,7 @@ export function JoinForm({ target }: { target: JoinTarget }) {
         </Link>
       ) : (
         <button type="submit" className={primaryButton} disabled={pending}>
-          {pending ? "Joining…" : "Join squad"}
+          {pending ? "Joining…" : target.squadId ? "Join squad" : "Film solo"}
         </button>
       )}
       {/* telefon nou sau date șterse de Safari: fără asta, fanul cu cont ar primi un al doilea profil anonim */}

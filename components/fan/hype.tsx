@@ -40,7 +40,7 @@ export function Hype() {
         <h2 id="race-title" className="text-label text-snow/70 uppercase">
           Squad race
         </h2>
-        <p className="font-display text-title-sm">Every clip is +10 for {profile.squadName ?? "your squad"}.</p>
+        <p className="font-display text-title-sm">Every clip is +10 for {profile.squadId ? (profile.squadName ?? "your squad") : "you"}.</p>
         <Link href="/battles" className={outlineButton}>
           See the battles
         </Link>

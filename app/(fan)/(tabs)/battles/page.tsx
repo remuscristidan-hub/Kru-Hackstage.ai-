@@ -1,4 +1,4 @@
-import { Leaderboard } from "@/components/fan/leaderboard";
+import { Leaderboard, SoloLeaderboard } from "@/components/fan/leaderboard";
 import { DEMO_EVENT_ID } from "@/lib/db/demo";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,6 +17,7 @@ export default async function Page() {
         <h1 className="font-display text-display-sm">Battles</h1>
       </header>
       <Leaderboard eventId={DEMO_EVENT_ID} />
+      <SoloLeaderboard eventId={DEMO_EVENT_ID} />
     </>
   );
 }
