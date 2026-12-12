@@ -25,6 +25,40 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 5. Leaderboard din `squad_points`. ← fluxul de aur
 6. Chat realtime (`messages`)
 
+## După fluxul de aur (amânate)
+Nu se începe nimic de aici până nu merge fluxul de aur. **Claude:** amintește-i de listă, cu ordinea recomandată pentru timpul rămas, în patru momente: la Checkpoint 1 (14:00, după ce merge DROP → countdown → clip urcat), la Checkpoint 2 (19:00), de fiecare dată când întreabă „ce urmează” și când o decizie de acum (schemă, Join, rute) le-ar îngreuna mai târziu.
+
+În ordinea de prioritate:
+1. **„Ready to post” complet (Jackpot):** caption și hashtag-uri pe video-ul final (eventual `hashtags text[]` pe `drop_edits`, ca la `POST /api/ai/caption`), plus download și share din bucket-ul public `drop-edits`. UI-ul e la Design+Pitch.
+2. **Proiectorul viu la DROP:** contorul și grila se aprind la fiecare INSERT în `drop_clips`, iar leaderboard-ul se reordonează. Realtime nu merge pe view-ul `squad_points`, deci dashboard-ul îl recitește la fiecare INSERT. De verificat realtime-ul ca `anon`.
+3. **Fanul primește creditul:** „Clipul tău e în montajul final” și „+10 pentru squad”. Eventual `used_in_edit boolean` pe `drop_clips` (îl setează AI), cu realtime pe UPDATE filtrat pe `profile_id`.
+4. **Rezumatul pentru artist:** clipuri, fani unici, squad-uri, orașe și secundele până la „ready”. Ca view `security_invoker` sau `GET /api/drops/[id]/stats`; eventual `ready_at` pe `drop_edits`.
+5. **Conturi reale (întâi anonim, contul după DROP):**
+   - Contul se leagă de același user, deci `auth.uid()` rămâne același.
+   - De verificat în docs: conversia anonim → permanent, limitele emailului și claim-ul `is_anonymous`.
+   - În `profiles` doar `consent_at`, fără date personale. `DELETE /api/me` șterge și clipurile din Storage.
+   - Schimbă pasul 1 din contract: `[BE] contract: ...` și rând în `decizii.md`.
+6. **Memories:**
+   - Tabelul `memories`: id, profile_id, event_id, drop_id, clip_id, unlock_at, seen_at, created_at; unic pe (profile_id, drop_id).
+   - Se creează la `POST /api/drops/[id]/end`, cu unlock_at = ends_at + 21 zile (de comparat cu pg_cron).
+   - RLS: fiecare vede doar ale lui și doar deblocate. Clipul privat prin signed URL, cu test că altcineva nu-l primește. Fără push, doar card sau banner.
+   - Pentru demo: seed cu un eveniment trecut și „deblochează acum” sub un flag pe server. Depinde de 5.
+7. **Punctul de întâlnire pe hartă reală:**
+   - Tabelul `squad_meetups`: un pin per squad (upsert), label 1–60, lat/lng cu check-uri, meet_at.
+   - Insert și update doar pentru membri (using + with check). Realtime pe tabel.
+   - Locația fanului nu se salvează. Seed: „Main Stage” în Costinești la 22:30.
+   - Frontend folosește MapLibre sau Leaflet cu OSM (cu atribuire), pachet după claim.
+   - Schimbă „fără GPS real” din `mvp-si-demo`, cu rând în `decizii.md`.
+   - **7b, doar după 19:00:** `POST /api/route` cu rutare pe jos apelată de pe server (cheia stă pe server). Fallback haversine la 1,2 m/s, cu `fallback: true`, și poziție simulată pentru demo.
+
+Reguli pentru toate:
+- Migrație nouă, grant-uri explicite, RLS cu `TO rol` și `(select auth.uid())`.
+- Advisors fără erori și test cu rollback.
+- `--dry-run`, apoi OK de la Andrei înainte de remote.
+- Tipuri regenerate, `contracte.md` actualizat și `[BE] contract: ...`.
+- Mesaje gata scrise pentru UI-ul altora.
+- Commit, Status live, jurnal; push doar când spune Andrei.
+
 ## Atenție
 - RLS poate fi permisiv pentru demo, dar `SUPABASE_SECRET_KEY` se folosește doar pe server.
 - Fanii cu sesiune anonimă au rolul `authenticated`, nu `anon`. Politicile RLS pentru ei se scriu pe `authenticated`.
