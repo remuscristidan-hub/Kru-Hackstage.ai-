@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** Preview la squad în Discover (§5): butonul cu ochi între ✕ și ♥ deschide un sheet cu evenimentul, câți sunt din maximum, `vibe_tags` și membrii. Gata pe main: clip 720p / 2,5 Mbps și creditul „in the final edit”
+- **Acum:** creditul de pe `/drop` refăcut după contractul de la 14:05: canal `edit:{drop_id}` pe `drop_edits`, citire la SUBSCRIBED și la revenirea în aplicație, la `ready` citirea clipului (în montaj / montaj gata), la `failed` mesaj de rezervă. Gata pe main: Preview la squad
 - **Urmează:** dashboard-ul artistului (după acordul echipei pe ownership), feed-ul cu EventCard, Squad + chat (03). Gata pe `/drop`: starea `ended` și „Join again” la 401/403
 - **Blocat de:** —
 - **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`), Button `lg` de 56 px, TabBar
-- **Actualizat:** 13:51
+- **Actualizat:** 14:08

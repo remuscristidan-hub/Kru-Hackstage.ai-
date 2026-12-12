@@ -6,6 +6,8 @@ import { measureServerOffset } from "@/lib/db/server-clock";
 import { createClient } from "@/lib/supabase/client";
 
 export const CLIP_MS = 15_000;
+// ce află fanul despre montajul AI: clipul lui e în el, montajul e gata fără el, sau a picat
+export type EditCredit = "used" | "unused" | "failed";
 const VIDEO_BPS = 2_500_000;
 
 type Drop = { dropId: string; startsAt: number };
@@ -84,26 +86,51 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
     };
   }, [stream, eventId, profileId, squadId]);
 
-  // Fluxul DROP, pasul 8: AI pune used_in_edit = true pe clipurile care au intrat în montajul final
-  const [editedDropId, setEditedDropId] = useState<string | null>(null);
+  // Fluxul DROP, pasul 8 (contracte.md, Ghid §1, 14:05): după „clip trimis” urmărim montajul drop-ului,
+  // iar la ready citim o dată clipul. AI pune used_in_edit înainte de ready, deci citirea vede valoarea finală.
+  // Postgres changes nu se reiau: citim și la SUBSCRIBED și când pagina redevine vizibilă.
+  const [credit, setCredit] = useState<{ dropId: string; result: EditCredit } | null>(null);
+  const sentDropId = phase === "sent" ? drop?.dropId : undefined;
   useEffect(() => {
-    if (!profileId) return;
+    if (!sentDropId || !profileId) return;
+    let active = true;
     const supabase = createClient();
+    const settle = async (status: string) => {
+      if (status === "failed") return active && setCredit({ dropId: sentDropId, result: "failed" });
+      if (status !== "ready") return;
+      const { data } = await supabase
+        .from("drop_clips")
+        .select("used_in_edit")
+        .eq("drop_id", sentDropId)
+        .eq("profile_id", profileId)
+        .maybeSingle();
+      if (active) setCredit({ dropId: sentDropId, result: data?.used_in_edit ? "used" : "unused" });
+    };
+    const check = () =>
+      supabase
+        .from("drop_edits")
+        .select("status")
+        .eq("drop_id", sentDropId)
+        .maybeSingle()
+        .then(({ data }) => data && settle(data.status));
     const channel = supabase
-      .channel(`clips:${profileId}`)
+      .channel(`edit:${sentDropId}`)
       .on(
         "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "drop_clips", filter: `profile_id=eq.${profileId}` },
-        ({ new: clip }) => {
-          const { drop_id, used_in_edit } = clip as { drop_id: string; used_in_edit: boolean };
-          if (used_in_edit) setEditedDropId(drop_id);
-        },
+        { event: "*", schema: "public", table: "drop_edits", filter: `drop_id=eq.${sentDropId}` },
+        ({ new: edit }) => settle((edit as { status: string }).status),
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") check();
+      });
+    const onVisible = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", onVisible);
       supabase.removeChannel(channel);
     };
-  }, [profileId]);
+  }, [sentDropId, profileId]);
 
   async function send() {
     if (!drop || !profile || !clipRef.current) return;
@@ -149,5 +176,5 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
     ? Math.max(0, Math.ceil(((phase === "countdown" ? drop.startsAt : drop.startsAt + CLIP_MS) - now) / 1000))
     : 0;
 
-  return { phase, secondsLeft, retry: send, inFinalEdit: !!drop && editedDropId === drop.dropId };
+  return { phase, secondsLeft, retry: send, credit: credit && credit.dropId === drop?.dropId ? credit.result : null };
 }

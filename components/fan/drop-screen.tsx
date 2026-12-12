@@ -3,11 +3,19 @@
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCamera } from "@/hooks/use-camera";
-import { useDrop, type DropPhase } from "@/hooks/use-drop";
+import { useDrop, type DropPhase, type EditCredit } from "@/hooks/use-drop";
 import { useFanProfile } from "@/hooks/use-join-squad";
 
 // mock: înlocuiește cu varianta lg din components/ui/button când o restilizează Design+Pitch (56 px, pastilă)
 const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
+
+// Fluxul DROP, pasul 8: creditul de sub „Clip sent”
+const CREDIT_TEXT: Record<EditCredit | "pending", string> = {
+  pending: "The AI is cutting the final edit.",
+  used: "Your clip is in the final edit.",
+  unused: "The final edit is ready.",
+  failed: "The AI edit didn't make it this time.",
+};
 
 const TITLES: Record<DropPhase, string> = {
   ready: "Get ready for the DROP",
@@ -23,7 +31,7 @@ const TITLES: Record<DropPhase, string> = {
 export function DropScreen() {
   const profile = useFanProfile();
   const camera = useCamera();
-  const { phase, secondsLeft, retry, inFinalEdit } = useDrop(camera.stream, profile);
+  const { phase, secondsLeft, retry, credit } = useDrop(camera.stream, profile);
 
   if (profile === undefined) return <main className="flex-1 bg-black" />;
 
@@ -89,7 +97,9 @@ export function DropScreen() {
       ) : phase === "sent" ? (
         <>
           <p className="text-body-lg">+10 points for {profile.squadName ?? "your squad"}.</p>
-          {inFinalEdit && <p className="text-body-lg font-bold text-lime">Your clip is in the final edit.</p>}
+          <p className={credit === "used" ? "text-body-lg font-bold text-lime" : "text-body text-snow/70"} aria-live="polite">
+            {CREDIT_TEXT[credit ?? "pending"]}
+          </p>
           <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
             See the leaderboard
           </Link>
@@ -103,7 +113,6 @@ export function DropScreen() {
         </>
       ) : phase === "ended" ? (
         <>
-          {inFinalEdit && <p className="text-body-lg font-bold text-lime">Your clip is in the final edit.</p>}
           <p className="text-body-lg">The AI is cutting tonight&apos;s clip. Keep this screen open for the next DROP.</p>
           <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
             See the leaderboard
