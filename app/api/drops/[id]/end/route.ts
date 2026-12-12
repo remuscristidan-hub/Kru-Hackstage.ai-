@@ -1,3 +1,4 @@
+import { artistPinProblem } from '@/lib/db/artist-pin'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 // POST /api/drops/[id]/end (contracte.md, Fluxul DROP, pasul 6)
@@ -43,7 +44,10 @@ async function ensureMemories(admin: Admin, dropId: string) {
   if (error) console.error('POST /api/drops/[id]/end: create_memories failed', error)
 }
 
-export async function POST(_request: Request, ctx: RouteContext<'/api/drops/[id]/end'>) {
+export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/end'>) {
+  const pinProblem = artistPinProblem(request)
+  if (pinProblem) return pinProblem
+
   const { id: dropId } = await ctx.params
   if (!UUID_RE.test(dropId)) {
     return Response.json({ error: 'Drop id must be a uuid.' }, { status: 400 })

@@ -1,3 +1,4 @@
+import { artistPinProblem } from '@/lib/db/artist-pin'
 import { DEMO_ARTIST_ID, DEMO_EVENT_ID } from '@/lib/db/demo'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -18,6 +19,9 @@ const ACTIVE_WINDOW_MS = 30_000
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function POST(request: Request) {
+  const pinProblem = artistPinProblem(request)
+  if (pinProblem) return pinProblem
+
   let eventId = DEMO_EVENT_ID
 
   const raw = await request.text()

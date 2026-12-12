@@ -1,3 +1,4 @@
+import { artistPinProblem } from '@/lib/db/artist-pin'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 // POST /api/drops/[id]/memories/unlock (contracte.md, pasul 10; doar pentru demo)
@@ -15,10 +16,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // fie deja deschis când RLS compară unlock_at cu now() din bază.
 const CLOCK_MARGIN_MS = 60_000
 
-export async function POST(_request: Request, ctx: RouteContext<'/api/drops/[id]/memories/unlock'>) {
+export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/memories/unlock'>) {
   if (process.env.KRU_DEMO_UNLOCK !== '1') {
     return Response.json({ error: 'Not found.' }, { status: 404 })
   }
+  const pinProblem = artistPinProblem(request)
+  if (pinProblem) return pinProblem
 
   const { id: dropId } = await ctx.params
   if (!UUID_RE.test(dropId)) {
