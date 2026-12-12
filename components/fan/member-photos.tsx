@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { initials } from "@/components/fan/initials";
+import { slow, staggerDelay } from "@/components/fan/motion";
 
 type Photos = { viewerHasAccount: boolean; byId: Record<string, string | null> };
 type MembersBody = { viewer_has_account: boolean; members: { profile_id: string; photo_url: string | null }[] };
@@ -48,17 +50,31 @@ export function NoPhotosHint({ photos }: { photos: Photos | null }) {
   return photos?.viewerHasAccount === false ? <p className="text-body-sm text-snow/70">Make an account to see members&apos; photos.</p> : null;
 }
 
-// rândul de membri de pe pagina squad-ului (pagina e server component; pozele vin din browser, cu sesiunea fanului)
+// un membru în rând ocupă w-14 + gap-3 (68 px); în teanc, fiecare iese 12 px de sub cel de deasupra
+const STEP = 68;
+const PEEK = 12;
+
+// rândul de membri de pe pagina squad-ului (pagina e server component; pozele vin din browser, cu sesiunea fanului).
+// La prima vedere membrii stau într-un teanc (primul deasupra) și se întind pe rând, după titlu. Fundalul black
+// al fiecăruia acoperă numele din teanc, ca înainte de hidratare textele să nu se suprapună.
+// La reduced motion, MotionRoot îi pune direct pe loc. isolate: z-index-urile nu trec peste composer-ul chatului
 export function SquadMembers({ squadId, members }: { squadId: string; members: { id: string; handle: string }[] }) {
   const { photos, onBroken } = useMemberPhotos(squadId);
   return (
     <>
-      <ul className="-mx-6 flex gap-3 overflow-x-auto px-6" aria-label="Members">
-        {members.map((m) => (
-          <li key={m.id} className="flex w-14 shrink-0 flex-col items-center gap-1">
+      <ul className="isolate -mx-6 flex gap-3 overflow-x-auto px-6" aria-label="Members">
+        {members.map((m, i) => (
+          <motion.li
+            key={m.id}
+            initial={{ x: -i * (STEP - PEEK) }}
+            animate={{ x: 0 }}
+            transition={{ ...slow, delay: 0.3 + staggerDelay(i) }}
+            style={{ zIndex: members.length - i }}
+            className="relative flex w-14 shrink-0 flex-col items-center gap-1 bg-black"
+          >
             <MemberAvatar handle={m.handle} photo={photos?.byId[m.id]} onBroken={onBroken} />
             <span className="w-full truncate text-center text-tab">{m.handle}</span>
-          </li>
+          </motion.li>
         ))}
       </ul>
       <NoPhotosHint photos={photos} />

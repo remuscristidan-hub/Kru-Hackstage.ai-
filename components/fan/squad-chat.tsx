@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { primaryButton } from "@/components/fan/fan-button";
+import { enter, exit } from "@/components/fan/motion";
 import { useFanProfile } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
@@ -31,6 +33,8 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  // doar pentru animație: aceeași eroare de lungime de două ori nu remontează <p>-ul, deci shake-ul cere cheie nouă
+  const [shake, setShake] = useState(0);
   const [sessionLost, setSessionLost] = useState(false);
   const [sending, setSending] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -40,6 +44,8 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
   // altfel cine citește mai sus e tras în jos la fiecare mesaj nou
   const stickToEnd = useRef(true);
   const isMember = profile?.squadId === squadId;
+  // motion/react oprește singur transform-urile la reduced motion, dar nu și opacitatea
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     let active = true;
@@ -96,6 +102,7 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
     if (!body || !profile || sending) return;
     if (body.length > MAX_BODY) {
       setSendError(`Keep it under ${MAX_BODY} characters.`);
+      setShake((n) => n + 1);
       return;
     }
     setSending(true);
@@ -119,7 +126,8 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
 
   return (
     <section aria-label="Squad chat" className="flex flex-col gap-3">
-      <h2 className="text-label text-snow/70 uppercase">Chat</h2>
+      {/* comutatorul Chat | Photos de deasupra spune deja unde ești */}
+      <h2 className="sr-only">Chat</h2>
 
       {messages === null ? (
         loadError ? (
@@ -137,33 +145,58 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
             <div className="h-16 w-2/5 self-end rounded-tile bg-snow/12" />
           </div>
         )
-      ) : messages.length === 0 ? (
-        <p className="text-body text-snow/70">No messages yet. Say hi to your squad.</p>
       ) : (
-        <ol className="flex flex-col gap-2">
-          {messages.map((m) => {
-            const mine = m.profile_id === profile?.profileId;
-            return (
-              <li
-                key={m.id}
-                className={`flex max-w-4/5 flex-col gap-1 rounded-tile px-4 py-3 ${mine ? "self-end bg-lime text-ink" : "self-start bg-snow/12"}`}
-              >
-                {mine ? (
-                  <span className="sr-only">You:</span>
-                ) : (
-                  <span className="text-chip font-bold">{handles[m.profile_id] ?? "Someone"}</span>
-                )}
-                <span className="text-body break-words">{m.body}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <>
+          {messages.length === 0 && (
+            <div className="flex animate-fade-in flex-col gap-1">
+              <p className="font-display text-title-sm">No messages yet.</p>
+              <p className="text-body text-snow/70">Say hi to your squad.</p>
+            </div>
+          )}
+          {/* lista se montează o dată cu prima încărcare: mesajele de atunci apar pe loc (initial={false}),
+              doar cele venite după intră animat: ale tale din dreapta, ale celorlalți din stânga.
+              Doar transform și opacitate, deci derularea la ultimul mesaj vede deja locul final */}
+          <ol aria-live="polite" aria-relevant="additions" className="flex animate-fade-in flex-col gap-1 empty:hidden">
+            <AnimatePresence initial={false}>
+              {messages.map((m, i) => {
+                const mine = m.profile_id === profile?.profileId;
+                // mesajele la rând ale aceluiași om fac un grup: numele doar pe primul, colțurile dintre ele mai mici
+                const first = messages[i - 1]?.profile_id !== m.profile_id;
+                const last = messages[i + 1]?.profile_id !== m.profile_id;
+                const handle = handles[m.profile_id] ?? "Someone";
+                const shape = mine
+                  ? `self-end origin-bottom-right bg-lime text-ink ${first ? "" : "rounded-tr-sticker"} ${last ? "" : "rounded-br-sticker"}`
+                  : `self-start origin-bottom-left bg-ink ${first ? "" : "rounded-tl-sticker"} ${last ? "" : "rounded-bl-sticker"}`;
+                return (
+                  <motion.li
+                    key={m.id}
+                    initial={reduce ? false : { opacity: 0, x: mine ? 24 : -24, y: 12, scale: 0.96 }}
+                    animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, transition: exit }}
+                    transition={enter}
+                    className={`flex max-w-4/5 flex-col gap-1 rounded-tile px-4 py-3 ${first && i > 0 ? "mt-2" : ""} ${shape}`}
+                  >
+                    {mine ? (
+                      <span className="sr-only">You:</span>
+                    ) : first ? (
+                      <span className="text-chip font-bold text-snow/70">{handle}</span>
+                    ) : (
+                      <span className="sr-only">{handle}:</span>
+                    )}
+                    <span className="text-body break-words">{m.body}</span>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ol>
+        </>
       )}
       {/* scroll-mb-40: ultimul mesaj rămâne deasupra composer-ului și a tab bar-ului */}
       <div ref={endRef} className="scroll-mb-40" />
 
       {sendError && (
-        <p role="alert" className="text-body font-semibold text-pink">
+        // se remontează la fiecare eroare: la trimitere sendError trece prin null, la lungime crește shake
+        <p key={shake} role="alert" className="animate-shake text-body font-semibold text-pink">
           {sendError}{" "}
           {sessionLost && (
             <Link href={`/join/${squadId}`} className="underline">
@@ -175,7 +208,7 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
 
       {isMember ? (
         // lipit de tab bar, pe fundal plin: mesajele nu se mai văd prin fanta de dedesubt
-        <form onSubmit={onSubmit} className="sticky bottom-tab-bar flex gap-2 bg-black py-3">
+        <form onSubmit={onSubmit} aria-busy={sending} className="sticky bottom-tab-bar flex gap-2 bg-black py-3">
           <Input
             ref={inputRef}
             name="body"
@@ -193,9 +226,21 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
             // fără asta, tap-ul pe Send ia focusul din input și iOS închide tastatura după fiecare mesaj
             onPointerDown={(e) => e.preventDefault()}
             onMouseDown={(e) => e.preventDefault()}
-            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-lime text-ink transition-transform duration-150 active:scale-90 disabled:opacity-60 motion-reduce:transition-none"
+            className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-lime text-ink transition-transform duration-150 active:scale-90 disabled:opacity-60 motion-reduce:transition-none"
           >
-            <ArrowUp size={20} aria-hidden />
+            {/* la trimitere săgeata zboară în sus, un punct bate cât răspunde baza, apoi săgeata revine de jos.
+                Doar transform: la reduced motion se schimbă pe loc */}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {sending ? (
+                <motion.span key="wait" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0, transition: exit }} transition={enter} className="flex">
+                  <span className="size-2 animate-beat rounded-full bg-ink" />
+                </motion.span>
+              ) : (
+                <motion.span key="send" initial={{ y: 20 }} animate={{ y: 0 }} exit={{ y: -20, transition: exit }} transition={enter} className="flex">
+                  <ArrowUp size={20} aria-hidden />
+                </motion.span>
+              )}
+            </AnimatePresence>
           </button>
         </form>
       ) : (
