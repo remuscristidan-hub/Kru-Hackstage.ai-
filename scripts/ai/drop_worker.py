@@ -224,6 +224,17 @@ def edit(clips: list[tuple[str, str]], track: str, beats: str, out: str, tier: s
     return res
 
 
+def parse_ts(s: str) -> datetime:
+    """timestamptz from PostgREST. It drops trailing zeros of the fraction ('51.93052'), which
+    datetime.fromisoformat on Python 3.9 rejects: pad the fraction to 6 digits first."""
+    s = s.replace("Z", "+00:00")
+    m = re.match(r"^(.*[T ]\d\d:\d\d:\d\d)\.(\d+)(.*)$", s)
+    if m:
+        s = f"{m.group(1)}.{(m.group(2) + '000000')[:6]}{m.group(3)}"
+    s = re.sub(r"([+-]\d\d)$", r"\1:00", s)                 # '+00' -> '+00:00'
+    return datetime.fromisoformat(s)
+
+
 # --------------------------------------------------------------------------- one drop
 def process(sb: SB, edit_row: dict, tier: str, keep: str | None = None) -> None:
     drop_id, edit_id = edit_row["drop_id"], edit_row["id"]
@@ -234,7 +245,7 @@ def process(sb: SB, edit_row: dict, tier: str, keep: str | None = None) -> None:
     log(f"drop {drop_id}: processing{' (dry-run: nothing is written)' if sb.dry else ''}")
     t_start = time.time()
     try:
-        queued_at = datetime.fromisoformat(edit_row["created_at"].replace("Z", "+00:00"))
+        queued_at = parse_ts(edit_row["created_at"])
         # 2. wait for the files
         while True:
             rows = sb.select("drop_clips", {"drop_id": f"eq.{drop_id}", "select": "id,storage_path,duration_ms"})
