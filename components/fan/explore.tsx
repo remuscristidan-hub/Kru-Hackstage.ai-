@@ -179,7 +179,8 @@ function PosterTile({ event: e, cover }: { event: FeedEvent; cover: NonNullable<
     <Link href={`/discover/${e.id}`} className="flex aspect-square w-full flex-col overflow-hidden bg-black">
       {/* eslint-disable-next-line @next/next/no-img-element -- imagine din public/; next/image nu aduce nimic la o singură țiglă */}
       <img src={cover.path} alt={`${e.name} poster`} className="min-h-0 w-full flex-1 object-contain" />
-      <span className="truncate px-3 py-1 text-body-sm text-snow/70">{cover.credit}</span>
+      {/* creditul se vede întreg: pe țigla mică „Imagine generată AI” nu încape pe un rând */}
+      <span className="line-clamp-2 shrink-0 px-3 py-1 text-body-sm text-snow/70">{cover.credit}</span>
     </Link>
   );
 }
