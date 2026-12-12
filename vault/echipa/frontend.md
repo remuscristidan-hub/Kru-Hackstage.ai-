@@ -44,4 +44,4 @@ Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce l
 - **Urmează:** dashboard-ul artistului (ownership mutat la Frontend în `9ca2f13`), feed-ul cu EventCard și afișele, „Leave squad” pe Me
 - **Blocat de:** —
 - **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci `app/(fan)/kru-mock.css`), Button `lg` de 56 px (acum mock în `components/fan/fan-button.ts`), TabBar, decizia pe cuvântul lime pe cardurile pink (2,9:1, sub 3:1 chiar și la 64 px)
-- **Actualizat:** 14:52
+- **Actualizat:** 14:59

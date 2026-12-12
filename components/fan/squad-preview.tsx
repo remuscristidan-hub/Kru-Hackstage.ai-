@@ -60,6 +60,8 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
       onClose={onClose}
       // pe telefon nu există Esc: un tap pe fundal închide sheet-ul
       onClick={(e) => {
+        // Enter / VoiceOver pe un buton din sheet dă un click cu coordonate 0: doar click-ul pe dialogul însuși contează
+        if (e.target !== e.currentTarget) return;
         const box = e.currentTarget.getBoundingClientRect();
         if (e.clientY < box.top || e.clientY > box.bottom || e.clientX < box.left || e.clientX > box.right) e.currentTarget.close();
       }}

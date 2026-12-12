@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { primaryButton } from "@/components/fan/fan-button";
@@ -19,8 +19,11 @@ const RLS_DENIED = "42501";
 const merge = (current: Message[] | null, incoming: Message[]) => {
   const byId = new Map((current ?? []).map((m) => [m.id, m]));
   for (const m of incoming) byId.set(m.id, m);
-  return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  // Date.parse, nu comparație de text: Postgres taie zerourile de la final („…09+00” vs „…09.5+00”)
+  return [...byId.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id));
 };
+
+const nearEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 200;
 
 // mock: înlocuiește cu ChatBubble / Composer din components/brand (Design+Pitch)
 export function SquadChat({ squadId, handles }: { squadId: string; handles: Record<string, string> }) {
@@ -30,6 +33,7 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
   const [sendError, setSendError] = useState<string | null>(null);
   const [sessionLost, setSessionLost] = useState(false);
   const [sending, setSending] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   // derulăm la ultimul mesaj doar la prima încărcare, la mesajul tău sau când ești deja jos;
@@ -37,44 +41,46 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
   const stickToEnd = useRef(true);
   const isMember = profile?.squadId === squadId;
 
-  const load = useCallback(
-    () =>
-      createClient()
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    // ultimele 50; atBottom: dacă fanul era deja jos, rămâne jos și după ce vin mesajele pierdute
+    const load = (atBottom: boolean) =>
+      supabase
         .from("messages")
         .select("id, body, profile_id, created_at")
         .eq("squad_id", squadId)
         .order("created_at", { ascending: false })
         .limit(50)
         .then(({ data, error }) => {
+          if (!active) return;
           setLoadError(!!error);
-          if (data) setMessages((current) => merge(current, data));
-        }),
-    [squadId],
-  );
-
-  useEffect(() => {
-    const supabase = createClient();
-    queueMicrotask(load);
+          if (!data) return;
+          if (atBottom) stickToEnd.current = true;
+          setMessages((current) => merge(current, data));
+        });
+    queueMicrotask(() => load(true));
     const channel = supabase
       .channel(`messages:${squadId}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages", filter: `squad_id=eq.${squadId}` },
         ({ new: msg }) => {
-          const nearEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 200;
-          stickToEnd.current = stickToEnd.current || nearEnd;
+          stickToEnd.current = stickToEnd.current || nearEnd();
           setMessages((current) => merge(current, [msg as Message]));
         },
       )
-      .subscribe();
+      // ce a venit între prima citire și abonare se recitește aici
+      .subscribe((status) => status === "SUBSCRIBED" && load(nearEnd()));
     // postgres changes nu se reiau: ce a venit cât telefonul era blocat se recitește la revenire
-    const onVisible = () => document.visibilityState === "visible" && load();
+    const onVisible = () => document.visibilityState === "visible" && load(nearEnd());
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      active = false;
       document.removeEventListener("visibilitychange", onVisible);
       supabase.removeChannel(channel);
     };
-  }, [squadId, load]);
+  }, [squadId, attempt]);
 
   useEffect(() => {
     if (!messages || !stickToEnd.current) return;
@@ -120,7 +126,7 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
             <p role="alert" className="text-body font-semibold text-pink">
               Couldn&apos;t load the chat.
             </p>
-            <button className={primaryButton} onClick={load}>
+            <button className={primaryButton} onClick={() => (setLoadError(false), setAttempt((n) => n + 1))}>
               Try again
             </button>
           </>
@@ -177,7 +183,7 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
             maxLength={MAX_BODY}
             autoComplete="off"
             enterKeyHint="send"
-            className="h-12 flex-1 rounded-full border-ink bg-snow px-4 text-base text-ink focus-visible:border-ink focus-visible:ring-ink"
+            className="h-12 flex-1 rounded-full border-ink bg-snow px-4 text-base text-ink focus-visible:border-ink focus-visible:ring-pink"
           />
           <button
             type="submit"
@@ -185,6 +191,7 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
             disabled={sending}
             // fără asta, tap-ul pe Send ia focusul din input și iOS închide tastatura după fiecare mesaj
             onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             className="flex size-12 shrink-0 items-center justify-center rounded-full bg-lime text-ink transition-transform duration-150 active:scale-90 disabled:opacity-60 motion-reduce:transition-none"
           >
             <ArrowUp size={20} aria-hidden />

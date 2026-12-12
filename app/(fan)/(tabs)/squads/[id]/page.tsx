@@ -44,7 +44,8 @@ export default async function Page({ params }: PageProps<"/squads/[id]">) {
         </ul>
       )}
 
-      <SquadChat squadId={squad.id} handles={Object.fromEntries(members.map((m) => [m.id, m.handle]))} />
+      {/* key: la trecerea directă de la un squad la altul, chatul pornește gol, nu cu mesajele celuilalt */}
+      <SquadChat key={squad.id} squadId={squad.id} handles={Object.fromEntries(members.map((m) => [m.id, m.handle]))} />
     </>
   );
 }

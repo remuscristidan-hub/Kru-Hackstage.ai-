@@ -93,10 +93,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* design-system.md, Accesibilitate: focus vizibil, contur 3 px, offset 2 px, pe orice element interactiv */
-.kru-fan :where(a, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-pink);
-  outline-offset: 2px;
+/* design-system.md, Accesibilitate: focus vizibil, contur 3 px, offset 2 px, pe orice element interactiv.
+   În @layer base, ca utilitarele (ex. inelul de focus al Input-ului) să rămână pe primul loc */
+@layer base {
+  .kru-fan :where(a, button, input, textarea, select, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid var(--color-pink);
+    outline-offset: 2px;
+  }
+  /* pe cardurile pink, un contur pink nu se vede */
+  .kru-fan .bg-pink :where(a, button, input):focus-visible {
+    outline-color: var(--color-black);
+  }
 }
 
 /* titlurile nu lasă un cuvânt singur pe rând; textul scurt nu lasă văduve */

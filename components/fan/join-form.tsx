@@ -24,7 +24,7 @@ export function JoinForm({ target }: { target: JoinTarget }) {
         Your nickname
       </label>
       <Input
-        className="h-12 rounded-input border-ink bg-snow px-4 text-base text-ink focus-visible:border-ink focus-visible:ring-ink"
+        className="h-12 rounded-input border-ink bg-snow px-4 text-base text-ink focus-visible:border-black focus-visible:ring-black"
         // key: defaultValue se aplică doar la montare, iar profilul din localStorage vine după hidratare
         key={nickname}
         defaultValue={nickname}

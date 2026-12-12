@@ -14,6 +14,8 @@ const ZONES = ["Main stage", "Second stage", "Food court", "Chill zone", "Merch"
 const zoneOf = (id: string) => [...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % ZONES.length;
 // zona aleasă rămâne la schimbarea tab-ului (doar în sesiunea browserului)
 const ZONE_KEY = "kru.zone";
+// ora ultimului SOS: pauza de 30 s rămâne și dacă fanul iese din tab și revine
+const SOS_AT_KEY = "kru.sosAt";
 // după un SOS, butonul se odihnește puțin: un tap din greșeală nu trimite zece mesaje în chat
 const SOS_COOLDOWN_MS = 30_000;
 const RLS_DENIED = "42501";
@@ -31,11 +33,13 @@ export function LiveMap() {
   useEffect(() => {
     const saved = Number(sessionStorage.getItem(ZONE_KEY));
     if (sessionStorage.getItem(ZONE_KEY) !== null && ZONES[saved]) queueMicrotask(() => setMyZone(saved));
+    if (Date.now() - Number(sessionStorage.getItem(SOS_AT_KEY)) < SOS_COOLDOWN_MS) queueMicrotask(() => setSos("sent"));
   }, []);
 
   useEffect(() => {
     if (sos !== "sent") return;
-    const id = setTimeout(() => setSos("idle"), SOS_COOLDOWN_MS);
+    const sentAt = Number(sessionStorage.getItem(SOS_AT_KEY)) || Date.now();
+    const id = setTimeout(() => setSos("idle"), Math.max(0, sentAt + SOS_COOLDOWN_MS - Date.now()));
     return () => clearTimeout(id);
   }, [sos]);
 
@@ -82,7 +86,7 @@ export function LiveMap() {
 
   // SOS cu un tap: mesajul pleacă în chatul squad-ului (RLS: doar membrii scriu acolo)
   async function sendSos() {
-    if (!profile) return;
+    if (!profile || sos === "sending" || sos === "sent") return;
     setSos("sending");
     const { error } = await createClient()
       .from("messages")
@@ -91,6 +95,7 @@ export function LiveMap() {
         profile_id: profile.profileId,
         body: myZone === null ? "SOS: I'm lost. Call me or reply here!" : `SOS: I'm lost near ${ZONES[myZone]}. Come find me!`,
       });
+    if (!error) sessionStorage.setItem(SOS_AT_KEY, String(Date.now()));
     setSos(!error ? "sent" : error.code === RLS_DENIED ? "rejoin" : "error");
   }
 
@@ -146,7 +151,8 @@ export function LiveMap() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <button onClick={sendSos} disabled={sos === "sending" || sos === "sent"} className={hotButton}>
+        {/* aria-disabled, nu disabled: butonul cu focus nu pierde focusul cât trece pauza */}
+        <button onClick={sendSos} aria-disabled={sos === "sending" || sos === "sent"} className={hotButton}>
           <Siren size={20} aria-hidden />
           {sos === "sending" ? "Sending SOS…" : sos === "sent" ? "SOS sent" : "I'm lost"}
         </button>

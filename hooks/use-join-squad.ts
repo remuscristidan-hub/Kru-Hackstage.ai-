@@ -49,7 +49,13 @@ export function useFanProfile(): FanProfile | null | undefined {
   );
   return useMemo(() => {
     if (typeof raw !== "string") return raw;
-    const profile = JSON.parse(raw) as FanProfile;
+    let profile: FanProfile;
+    try {
+      profile = JSON.parse(raw) as FanProfile;
+    } catch {
+      // un profil stricat în localStorage nu dărâmă aplicația: fanul intră din nou
+      return null;
+    }
     // profilele salvate înainte de eventId nu știu pe ce canal să asculte: fanul intră din nou
     return profile.eventId ? profile : null;
   }, [raw]);

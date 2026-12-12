@@ -4,7 +4,7 @@
 const BASE =
   "inline-flex h-14 w-full shrink-0 items-center justify-center gap-2 rounded-full px-6 text-button font-bold " +
   "transition-transform duration-150 ease-out active:scale-97 motion-reduce:transition-none motion-reduce:active:scale-100 " +
-  "disabled:pointer-events-none disabled:opacity-60";
+  "disabled:pointer-events-none disabled:opacity-60 aria-disabled:opacity-60";
 
 // primary = CTA-ul ecranului (punk/lime cu text ink); dark = pe cardurile colorate; outline = acțiunea secundară
 export const primaryButton = `${BASE} bg-lime text-ink`;

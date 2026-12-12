@@ -28,9 +28,9 @@ export function useCamera() {
       let media: MediaStream;
       try {
         media = await navigator.mediaDevices.getUserMedia({ video: VIDEO, audio: true });
-      } catch (err) {
-        // fără microfon (sau cu microfonul refuzat separat) filmăm măcar imaginea
-        if ((err as { name?: string }).name === "NotAllowedError") throw err;
+      } catch {
+        // fără microfon (sau cu microfonul refuzat separat) filmăm măcar imaginea;
+        // dacă e refuzată camera, și încercarea asta pică, iar fanul vede mesajul potrivit
         media = await navigator.mediaDevices.getUserMedia({ video: VIDEO });
       }
       setStream(media);

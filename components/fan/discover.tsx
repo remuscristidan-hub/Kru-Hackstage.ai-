@@ -61,9 +61,15 @@ function SquadDeck({ event, squad, onSkip }: { event: SwipeEvent; squad: FeedSqu
   const fling = (dir: -1 | 1) => {
     if (flinging.current || (dir === 1 && full)) return;
     flinging.current = true;
-    animate(x, dir * 600, { duration: reduceMotion ? 0 : 0.4, ease: [0.7, 0, 0.84, 0] }).then(() =>
-      dir === 1 ? router.push(`/join/${squad.id}`) : onSkip(),
-    );
+    animate(x, dir * 600, { duration: reduceMotion ? 0 : 0.4, ease: [0.7, 0, 0.84, 0] }).then(() => {
+      if (dir === -1) return onSkip();
+      router.push(`/join/${squad.id}`);
+      // dacă navigarea întârzie sau pică (offline), cardul revine în loc să lase ecranul fără niciun buton
+      setTimeout(() => {
+        flinging.current = false;
+        animate(x, 0, { duration: reduceMotion ? 0 : 0.4, ease: [0.16, 1, 0.3, 1] });
+      }, 4000);
+    });
   };
 
   return (
