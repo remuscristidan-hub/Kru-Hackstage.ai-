@@ -9,7 +9,10 @@ export function JoinForm({ target }: { target: JoinTarget }) {
   const router = useRouter();
   const { join, pending, error } = useJoinSquad(target);
   // trimis înapoi de pe /drop (sesiune expirată), fanul nu-și mai scrie numele încă o dată
-  const nickname = useFanProfile()?.nickname ?? "";
+  const current = useFanProfile();
+  const nickname = current?.nickname ?? "";
+  // un fan e într-un singur squad: îi spunem înainte că îl lasă pe cel vechi
+  const leaving = current && current.squadId !== target.squadId ? current.squadName : null;
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +50,7 @@ export function JoinForm({ target }: { target: JoinTarget }) {
           {error}
         </p>
       )}
+      {leaving && <p className="text-body font-semibold">You&apos;ll leave {leaving}.</p>}
       <button type="submit" className={primaryButton} disabled={pending}>
         {pending ? "Joining…" : "Join squad"}
       </button>

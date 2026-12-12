@@ -16,8 +16,19 @@ export function validateNickname(raw: string): string | null {
   return null;
 }
 
+// un profil stricat în localStorage sau salvat înainte de eventId (nu știe pe ce canal să asculte): fanul intră din nou
+function parseProfile(raw: string): FanProfile | null {
+  try {
+    const profile = JSON.parse(raw) as FanProfile;
+    return profile.eventId ? profile : null;
+  } catch {
+    return null;
+  }
+}
+
 // Fluxul DROP, pasul 1: sesiune anonimă, rândul din profiles (id = auth.uid()), apoi cel din squad_members
 async function joinSquad(target: JoinTarget, nickname: string): Promise<FanProfile> {
+  const previous = parseProfile(localStorage.getItem(PROFILE_KEY) ?? "");
   const supabase = createClient();
   const { data: session } = await supabase.auth.getSession();
   let user = session.session?.user;
@@ -34,6 +45,11 @@ async function joinSquad(target: JoinTarget, nickname: string): Promise<FanProfi
     .from("squad_members")
     .upsert({ squad_id: target.squadId, profile_id: user.id }, { ignoreDuplicates: true })
     .throwOnError();
+  // aplicația ține un singur squad: cel vechi nu-l mai numără printre membri. Dacă ștergerea pică, intrarea tot a reușit
+  if (previous && previous.squadId !== target.squadId) {
+    const { error } = await supabase.from("squad_members").delete().eq("squad_id", previous.squadId).eq("profile_id", user.id);
+    if (error) console.warn("leaving the previous squad failed", error);
+  }
 
   const profile: FanProfile = { ...target, profileId: user.id, nickname };
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
@@ -47,18 +63,18 @@ export function useFanProfile(): FanProfile | null | undefined {
     () => localStorage.getItem(PROFILE_KEY),
     () => undefined,
   );
-  return useMemo(() => {
-    if (typeof raw !== "string") return raw;
-    let profile: FanProfile;
-    try {
-      profile = JSON.parse(raw) as FanProfile;
-    } catch {
-      // un profil stricat în localStorage nu dărâmă aplicația: fanul intră din nou
-      return null;
-    }
-    // profilele salvate înainte de eventId nu știu pe ce canal să asculte: fanul intră din nou
-    return profile.eventId ? profile : null;
-  }, [raw]);
+  return useMemo(() => (typeof raw === "string" ? parseProfile(raw) : raw), [raw]);
+}
+
+// Me → Leave squad. RLS („leave self”) lasă fanul să-și șteargă doar rândul lui; clipurile rămân la squad
+export async function leaveSquad(profile: FanProfile) {
+  await createClient()
+    .from("squad_members")
+    .delete()
+    .eq("squad_id", profile.squadId)
+    .eq("profile_id", profile.profileId)
+    .throwOnError();
+  localStorage.removeItem(PROFILE_KEY);
 }
 
 export function useJoinSquad(target: JoinTarget) {
