@@ -32,6 +32,8 @@ Clipurile de referință sunt private (WhatsApp) și **nu intră în repo**: au 
 
 „Partea utilă” e editul propriu-zis. După el, 7 din 8 clipuri au un end card de platformă de ~2–4 s (sunet „bum” + ton care urcă), iar 24 are înainte și un logo animat al creatorului (36,0–37,8 s). Le-am scos pe toate din măsurători.
 
+Măsurătorile vin din `analyze.py` (doar ffmpeg, local): `python3 drop-editor/analyze.py <clip> <out.json>` dă tăieturile, flash-urile, tempo-ul, grila de beat, alinierea tăieturilor, loudness-ul și luminanța pe frame. Pentru un clip de referință nou îl rulezi întâi pe el, apoi verifici tempo-ul și tăieturile ca mai jos.
+
 BPM-ul l-am verificat cu un comb fit pe hi-hat-uri și kick-uri. Autocorelația greșise la patru clipuri: 160 la 21 (nu 107: o figură de bas la o optime cu punct), 97,4 la 28 (nu 120), 124 la 26 (nu 120) și 128 la 30 (nu 85,8: kick-ul sincopat la 3 optimi). La 27 era aproape (126,8, nu 130,4).
 
 **Detectorul de tăieturi ratează mult pe filmarea întunecată de camcorder:** la 27 a găsit 1 tăietură din 15, la 21 cam jumătate. Ritmurile de mai sus pentru 21 și 27 vin din numărarea cadru cu cadru.
