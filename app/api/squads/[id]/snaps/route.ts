@@ -16,7 +16,7 @@ import { accountMemberOf, fail, NO_STORE, snapPaths } from '@/lib/db/access'
 //
 // GET: pozele squad-ului, cele mai noi primele (30 pe pagină; ?before=<ISO>
 //   pentru pagina următoare). Răspunde 200 { squad_id, snaps: [{ id,
-//   profile_id, handle, avatar_color, caption, created_at, back_url,
+//   profile_id, handle, full_name, avatar_color, caption, created_at, back_url,
 //   front_url }], url_expires_in: 600 }. Linkurile sunt semnate de 10 minute,
 //   doar din căile scrise de server.
 
@@ -82,7 +82,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/squads/[id]/
 
   let query = admin
     .from('squad_snaps')
-    .select('id, profile_id, caption, created_at, back_path, front_path, profiles(handle, avatar_color)')
+    .select('id, profile_id, caption, created_at, back_path, front_path, profiles(handle, full_name, avatar_color)')
     .eq('squad_id', squadId)
     .order('created_at', { ascending: false })
     .limit(PAGE_SIZE)
@@ -114,6 +114,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/squads/[id]/
       id: row.id,
       profile_id: row.profile_id,
       handle: row.profiles?.handle ?? null,
+      full_name: row.profiles?.full_name ?? null,
       avatar_color: row.profiles?.avatar_color ?? null,
       caption: row.caption,
       created_at: row.created_at,

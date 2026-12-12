@@ -557,6 +557,7 @@ export type Database = {
           consent_at: string | null
           created_at: string
           display_name: string | null
+          full_name: string | null
           handle: string
           id: string
           parental_consent_at: string | null
@@ -570,6 +571,7 @@ export type Database = {
           consent_at?: string | null
           created_at?: string
           display_name?: string | null
+          full_name?: string | null
           handle: string
           id: string
           parental_consent_at?: string | null
@@ -582,6 +584,7 @@ export type Database = {
           consent_at?: string | null
           created_at?: string
           display_name?: string | null
+          full_name?: string | null
           handle?: string
           id?: string
           parental_consent_at?: string | null

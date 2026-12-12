@@ -1,9 +1,10 @@
 import { connection } from 'next/server'
 
+import { handleProblem } from '@/lib/db/handles'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
-// Fișierul are GET /api/me (descris lângă funcția GET) și DELETE /api/me.
+// Fișierul are GET, PATCH (descrise lângă funcțiile lor) și DELETE /api/me.
 //
 // DELETE /api/me (contracte.md, tabelul API, și Ghid §6, „Ștergerea”)
 // Primește { confirm: true }. Șterge fanul din sesiune, anonim sau cu cont:
@@ -39,7 +40,7 @@ function fail(status: number, error: string, reason?: string) {
 // GET /api/me (contracte.md, tabelul API, și Ghid §6, „Pe alt telefon”)
 // Profilul fanului din sesiune, ca telefonul să-și refacă kru.profile după
 // signInWithPassword pe alt telefon:
-//   200 { profile_id, handle, avatar_color, is_anonymous, has_account,
+//   200 { profile_id, handle, full_name, avatar_color, is_anonymous, has_account,
 //         photo_url, photo_expires_in: 600,
 //         squads: [{ squad_id, event_id, squad_name, artist_name, joined_at }],
 //         solo_events: [{ event_id, event_name, joined_at }] }
@@ -60,7 +61,7 @@ export async function GET() {
   const { data: profile, error: profileError } = await admin
     .from('profiles')
     .select(
-      'id, handle, avatar_color, consent_at, age_confirmed_at, avatar_path, squad_members(joined_at, squads(id, name, event_id, artists(name))), event_fans(event_id, joined_at, events(name))',
+      'id, handle, full_name, avatar_color, consent_at, age_confirmed_at, avatar_path, squad_members(joined_at, squads(id, name, event_id, artists(name))), event_fans(event_id, joined_at, events(name))',
     )
     .eq('id', claims.sub)
     .maybeSingle()
@@ -111,6 +112,7 @@ export async function GET() {
     {
       profile_id: profile.id,
       handle: profile.handle,
+      full_name: profile.full_name,
       avatar_color: profile.avatar_color,
       is_anonymous: isAnonymous,
       has_account: hasAccount,
@@ -119,6 +121,75 @@ export async function GET() {
       squads,
       solo_events: soloEvents,
     },
+    { status: 200, headers: NO_STORE },
+  )
+}
+
+// PATCH /api/me (contracte.md, Ghid §13): îți schimbi numele real și/sau
+// @username-ul. Merge și cu sesiunea anonimă de la pasul de cont.
+// Primește { full_name?: string, handle?: string }.
+//   200 { profile_id, handle, full_name }.
+//   400 (`invalid_body`, `full_name_invalid`: 1–40 de caractere,
+//   `handle_invalid`: 3–24 caractere, litere mici, cifre, punct, underscore,
+//   `handle_reserved`), 409 `handle_taken`, 409 `no_profile`, 401.
+// Numele real îl citește și îl scrie doar serverul (dat personal).
+export async function PATCH(request: Request) {
+  await connection()
+
+  const supabase = await createClient()
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims()
+  const uid = claimsData?.claims?.sub
+  if (claimsError || !uid) {
+    return fail(401, 'No session. Sign in first.')
+  }
+
+  let body: Record<string, unknown>
+  try {
+    const parsed: unknown = await request.json()
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('shape')
+    body = parsed as Record<string, unknown>
+  } catch {
+    return fail(400, 'Body must be valid JSON.', 'invalid_body')
+  }
+
+  const update: { full_name?: string; handle?: string } = {}
+  if (body.full_name !== undefined) {
+    if (typeof body.full_name !== 'string') return fail(400, 'full_name must be a string.', 'invalid_body')
+    const fullName = body.full_name.trim().replace(/\s+/g, ' ')
+    if (fullName.length < 1 || fullName.length > 40) {
+      return fail(400, 'Your name needs 1 to 40 characters.', 'full_name_invalid')
+    }
+    update.full_name = fullName
+  }
+  const admin = createAdminClient()
+  if (body.handle !== undefined) {
+    if (typeof body.handle !== 'string') return fail(400, 'handle must be a string.', 'invalid_body')
+    const handle = body.handle.trim().toLowerCase()
+    const problem = await handleProblem(admin, handle, uid)
+    if (problem === 'handle_taken') return fail(409, 'This username is taken.', problem)
+    if (problem === 'handle_reserved') return fail(400, 'This username is reserved.', problem)
+    if (problem === 'handle_invalid') {
+      return fail(400, 'Use 3 to 24 lowercase letters, digits, dots or underscores.', problem)
+    }
+    update.handle = handle
+  }
+  if (Object.keys(update).length === 0) return fail(400, 'Send full_name or handle.', 'invalid_body')
+
+  const { data, error } = await admin
+    .from('profiles')
+    .update(update)
+    .eq('id', uid)
+    .select('id, handle, full_name')
+  if (error) {
+    // Indexul unic pe username: cineva l-a luat între timp.
+    if (error.code === '23505') return fail(409, 'This username is taken.', 'handle_taken')
+    console.error('PATCH /api/me: update failed', error.code)
+    return fail(500, 'Could not save your profile.')
+  }
+  if (data.length === 0) return fail(409, 'Create your profile first.', 'no_profile')
+
+  return Response.json(
+    { profile_id: data[0].id, handle: data[0].handle, full_name: data[0].full_name },
     { status: 200, headers: NO_STORE },
   )
 }

@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 // GET /api/squads/[id]/members (contracte.md, tabelul API și Ghid §5)
 // Membrii unui squad, în ordinea intrării, pentru preview și pagina squad-ului:
 //   200 { squad_id, viewer_has_account, photo_expires_in: 600,
-//         members: [{ profile_id, handle, avatar_color, joined_at, photo_url }] }
+//         members: [{ profile_id, handle, full_name, avatar_color, joined_at, photo_url }] }
+// full_name (numele real) apare, ca poza, doar dacă cel care cere are cont.
 // Sesiunea e opțională. photo_url e un link semnat de 10 minute la poza din
 // bucket-ul privat avatars, doar dacă cel care cere are cont și membrul are poză;
 // altfel null. Cine n-are cont nu află cine are poză (nu există câmp has_photo).
@@ -38,7 +39,7 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/squads/[id]
 
   const { data: squad, error: squadError } = await admin
     .from('squads')
-    .select('id, squad_members(joined_at, profiles(id, handle, avatar_color, avatar_path))')
+    .select('id, squad_members(joined_at, profiles(id, handle, full_name, avatar_color, avatar_path))')
     .eq('id', squadId)
     .maybeSingle()
   if (squadError) {
@@ -82,6 +83,7 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/squads/[id]
     return {
       profile_id: profile.id,
       handle: profile.handle,
+      full_name: viewerHasAccount ? profile.full_name : null,
       avatar_color: profile.avatar_color,
       joined_at: row.joined_at,
       photo_url: path ? (urlByPath.get(path) ?? null) : null,

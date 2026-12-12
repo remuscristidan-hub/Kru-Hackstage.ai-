@@ -14,7 +14,7 @@ import { fail, friendSnapPaths, NO_STORE, PHOTO_EXPIRES_IN, requireAccount, sign
 //
 // GET (?before=<ISO> pentru pagina următoare): pozele tale și ale prietenilor
 //   tăi acceptați, cele mai noi primele, câte 30.
-//   200 { snaps: [{ id, profile_id, handle, avatar_color, caption, created_at,
+//   200 { snaps: [{ id, profile_id, handle, full_name, avatar_color, caption, created_at,
 //   back_url, front_url, mine }], url_expires_in: 600 }.
 
 const PAGE_SIZE = 30
@@ -87,7 +87,7 @@ export async function GET(request: Request) {
 
   let query = admin
     .from('friend_snaps')
-    .select('id, profile_id, caption, created_at, back_path, front_path, profiles(handle, avatar_color)')
+    .select('id, profile_id, caption, created_at, back_path, front_path, profiles(handle, full_name, avatar_color)')
     .in('profile_id', authors)
     .order('created_at', { ascending: false })
     .limit(PAGE_SIZE)
@@ -110,6 +110,7 @@ export async function GET(request: Request) {
       id: row.id,
       profile_id: row.profile_id,
       handle: row.profiles?.handle ?? null,
+      full_name: row.profiles?.full_name ?? null,
       avatar_color: row.profiles?.avatar_color ?? null,
       caption: row.caption,
       created_at: row.created_at,

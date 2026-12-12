@@ -7,7 +7,7 @@ import { fail, NO_STORE, PHOTO_EXPIRES_IN, requireAccount, signPaths, UUID_RE } 
 //
 // GET: 200 { friends: [card + since], incoming: [card + requested_at],
 //   outgoing: [card + requested_at], photo_expires_in: 600 }.
-//   card = { profile_id, handle, display_name, avatar_color, photo_url }.
+//   card = { profile_id, handle, full_name, avatar_color, photo_url }.
 //   photo_url e poza din cont, link semnat de 10 minute.
 //
 // POST { profile_id }: trimite o cerere sau o acceptă.
@@ -44,11 +44,11 @@ export async function GET() {
 
   const otherOf = (row: FriendRow) => (row.requester_id === uid ? row.addressee_id : row.requester_id)
   const ids = [...new Set(rows.map(otherOf))]
-  const profiles = new Map<string, { handle: string; display_name: string | null; avatar_color: string | null; avatar_path: string | null }>()
+  const profiles = new Map<string, { handle: string; full_name: string | null; avatar_color: string | null; avatar_path: string | null }>()
   if (ids.length > 0) {
     const { data, error: profilesError } = await admin
       .from('profiles')
-      .select('id, handle, display_name, avatar_color, avatar_path')
+      .select('id, handle, full_name, avatar_color, avatar_path')
       .in('id', ids)
     if (profilesError) {
       console.error('GET /api/friends: profiles failed', profilesError.code)
@@ -67,7 +67,7 @@ export async function GET() {
     return {
       profile_id: id,
       handle: p?.handle ?? null,
-      display_name: p?.display_name ?? null,
+      full_name: p?.full_name ?? null,
       avatar_color: p?.avatar_color ?? null,
       photo_url: p?.avatar_path ? (urls.get(p.avatar_path) ?? null) : null,
     }

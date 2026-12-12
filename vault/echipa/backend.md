@@ -92,12 +92,13 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Fani demo, harta României, INNA (16:58–17:13):** 34 de fani inventați și 15 mesaje în squad-uri (`supabase/seed_demo_fans.sql`, fără puncte); migrația `events_geo` (`events.lat`, `events.lng`, cu check-uri) cu coordonatele celor 10 evenimente în seed; …011 e INNA. Toate testate cu rollback înainte și după, aplicate după OK-ul lui Andrei, verificate în bază, advisors fără erori, tipurile regenerate.
 - **Harta festivalului (17:20–17:25):** locația lui …001 e NIBIRU (OK de la organizator); migrația `squad_meetups` e pe Supabase după OK: punctul de întâlnire pe squad, pe zone (și lat/lng pentru harta reală), scris doar de membri, în realtime. Testată cu rollback înainte și după (M1–M9), advisors fără erori, tipurile regenerate. Contractul: Ghid §10.
 - **Pozele din squad (17:37):** migrația `squad_snaps` e pe Supabase după OK (tabel, bucket privat `squad-snaps`, RLS doar pentru membrii cu cont, realtime), cu rutele rezervare/publicare/listă/ștergere și `DELETE /api/me` care le șterge. Testată cu rollback înainte și după (S1–S5), tipurile regenerate, build verde. Contractul: Ghid §11.
-- **Cont obligatoriu (pregătit, neaplicat):** migrația `accounts_required` (politici RLS restrictive: join, mesaje, punct de întâlnire, `seen_at` doar cu cont) e testată cu rollback (R1–R4); `/clips` cu `403 account_required` e scris local. Se aplică după ce intrarea cu cont a lui Dan e pe producție, cu OK-ul lui Andrei.
-- **Urmează:** contul obligatoriu (când e gata Dan), testul cap-coadă pentru poze și cont, a doua curățare (cu OK).
+- **Prieteni și nume (17:55–18:07):** migrațiile `friends` (nickname unic, cereri, feed de poze pentru prieteni, bucket privat) și `full_name` (numele real, doar server) sunt pe Supabase după OK; rutele `/api/friends/**`, `GET /api/handles`, `PATCH /api/me`. Testate cu rollback înainte și după (F1–F7, N1–N3), tipurile regenerate, build verde. Contractul: Ghid §12–§13.
+- **Pachetul pentru contul obligatoriu (pregătit, neaplicat):** `accounts_required` + formatul strict de username + numele rezervate (inclusiv variantele de artist), testat cu rollback (R1–R4, H1–H2). Se aplică cu `/clips` (`403 account_required`) după ce intrarea cu cont a lui Dan e pe producție, cu OK.
+- **Urmează:** pachetul pentru contul obligatoriu, testul cap-coadă pentru cont, poze și prieteni (cu OK), a doua curățare (cu OK).
 - **Blocat de:** —
 - **Am nevoie de la:**
   - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început: clipul mai mic, creditul, dashboard-ul, preview-ul la squad.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul organizatorului pentru INNA, păstrat în scris (confirmat de Andrei la 17:00).
-- **Actualizat:** 2026-12-12 17:37
+- **Actualizat:** 2026-12-12 18:07
