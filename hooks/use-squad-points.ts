@@ -18,7 +18,8 @@ async function fetchSquadPoints(eventId: string): Promise<SquadPoints[]> {
 // squad_points e un view, deci nu poate intra în publicația realtime: citim din nou la câteva secunde
 const POLL_MS = 5000;
 
-export function useSquadPoints(eventId: string) {
+// refreshKey: dashboard-ul îl schimbă la fiecare clip nou, ca leaderboard-ul de pe proiector să nu aștepte poll-ul
+export function useSquadPoints(eventId: string, refreshKey = 0) {
   const [rows, setRows] = useState<SquadPoints[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -43,7 +44,7 @@ export function useSquadPoints(eventId: string) {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [eventId]);
+  }, [eventId, refreshKey]);
 
   return { rows, error };
 }
