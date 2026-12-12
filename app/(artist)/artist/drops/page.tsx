@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ArtistDrops } from "@/components/artist/artist-drops";
+import { MotionRoot } from "@/components/fan/motion-root";
 import { DEMO_ARTIST_ID } from "@/lib/db/demo";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,7 +13,11 @@ export default async function Page() {
   return (
     <main className="flex flex-1 flex-col gap-6 px-10 py-7">
       <header className="flex items-center gap-4">
-        <Link href="/artist" aria-label="Back to the DROP dashboard" className="flex size-11 shrink-0 items-center justify-center rounded-full border border-pink">
+        <Link
+          href="/artist"
+          aria-label="Back to the DROP dashboard"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-pink transition-transform duration-150 ease-out active:scale-90"
+        >
           <ArrowLeft size={20} aria-hidden />
         </Link>
         <div className="flex min-w-0 flex-col">
@@ -20,7 +25,10 @@ export default async function Page() {
           <h1 className="font-display text-display-sm">Your drops</h1>
         </div>
       </header>
-      <ArtistDrops artistId={DEMO_ARTIST_ID} />
+      {/* reduced motion pentru motion/react (iconița de la Copy), ca în aplicația de fan */}
+      <MotionRoot>
+        <ArtistDrops artistId={DEMO_ARTIST_ID} />
+      </MotionRoot>
     </main>
   );
 }

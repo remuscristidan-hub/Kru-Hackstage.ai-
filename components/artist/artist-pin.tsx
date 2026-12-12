@@ -11,7 +11,7 @@ export function ArtistPin({ onSave }: { onSave: (pin: string) => void }) {
 
   return (
     <form
-      className="flex w-full flex-col gap-2"
+      className="flex w-full animate-rise flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (pin.trim()) onSave(pin.trim());

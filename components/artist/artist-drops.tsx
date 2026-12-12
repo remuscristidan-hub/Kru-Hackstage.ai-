@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download } from "lucide-react";
-import { outlineButton, primaryButton } from "@/components/fan/fan-button";
+import { CopyPost } from "@/components/artist/copy-post";
+import { outlineButton } from "@/components/fan/fan-button";
+import { staggerDelay } from "@/components/fan/motion";
 import { createClient } from "@/lib/supabase/client";
 
 // Montajele gata ale artistului (contracte.md, Ghid §14): toate DROP-urile cu video, nu doar cel de acum.
@@ -78,8 +80,8 @@ export function ArtistDrops({ artistId }: { artistId: string }) {
 
   if (failed && !montages) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p role="alert" className={ERROR}>
+      <div className="flex animate-rise flex-col items-start gap-3">
+        <p role="alert" className={`animate-shake ${ERROR}`}>
           Couldn&apos;t load your drops.
         </p>
         <button className={`${outlineButton} w-auto`} onClick={load}>
@@ -97,22 +99,31 @@ export function ArtistDrops({ artistId }: { artistId: string }) {
       </div>
     );
   }
-  if (montages.length === 0) return <p className="text-body-lg text-snow/70">No AI edits yet. They show up here after each DROP.</p>;
+  if (montages.length === 0) {
+    return (
+      <div className="flex animate-rise flex-col gap-2">
+        <p className="font-display text-title">No AI edits yet.</p>
+        <p className="text-body-lg text-snow/70">They show up here after each DROP.</p>
+      </div>
+    );
+  }
 
+  // la prima afișare cardurile se împart pe rând (stagger); un montaj nou, venit live, intră singur, primul
   return (
     <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-      {montages.map((m) => (
-        <MontageCard key={m.dropId} montage={m} />
+      {montages.map((m, i) => (
+        <MontageCard key={m.dropId} montage={m} index={i} />
       ))}
     </ul>
   );
 }
 
-function MontageCard({ montage }: { montage: Montage }) {
+function MontageCard({ montage, index }: { montage: Montage; index: number }) {
   const bucket = createClient().storage.from("drop-edits");
   const url = bucket.getPublicUrl(montage.videoPath).data.publicUrl;
   const downloadUrl = bucket.getPublicUrl(montage.videoPath, { download: "kru-drop.mp4" }).data.publicUrl;
-  const [copied, setCopied] = useState<boolean | null>(null);
+  // întârzierea de la primul render: când lista se recitește, un card mutat nu-și reia intrarea
+  const [delay] = useState(() => staggerDelay(index) * 1000);
   const when = montage.startsAt
     ? new Date(montage.startsAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Bucharest" })
     : null;
@@ -127,49 +138,41 @@ function MontageCard({ montage }: { montage: Montage }) {
       ]
     : [];
 
-  useEffect(() => {
-    if (copied === null) return;
-    const id = setTimeout(() => setCopied(null), 2000);
-    return () => clearTimeout(id);
-  }, [copied]);
-
-  const copy = () =>
-    navigator.clipboard.writeText(montage.text).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    );
-
   return (
-    <li className="flex flex-col gap-4 rounded-card border border-pink p-6">
+    <li style={{ animationDelay: `${delay}ms` }} className="flex animate-deal flex-col gap-4 rounded-card border border-pink p-6">
       <div className="relative">
         {/* montajul AI iese 1080×1920 (scripts/ai/kru_edit.py) */}
         <video src={url} controls playsInline preload="metadata" className="aspect-9/16 w-full rounded-tile bg-ink object-cover" />
-        {/* Art. 9.2: conținutul generat de AI are eticheta „AI edit” */}
-        <span className="absolute top-3 left-3 -rotate-4 rounded-sticker bg-lime px-3 py-1.5 text-chip font-bold text-ink">AI edit</span>
+        {/* Art. 9.2: conținutul generat de AI are eticheta „AI edit”; se lipește după ce cardul a ajuns pe loc */}
+        <span
+          style={{ animationDelay: `${delay + 250}ms` }}
+          className="absolute top-3 left-3 -rotate-4 animate-stamp rounded-sticker bg-lime px-3 py-1.5 text-chip font-bold text-ink"
+        >
+          AI edit
+        </span>
       </div>
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-title-sm">{montage.event}</h2>
         {when && <p className="text-body text-snow/70">DROP · {when}</p>}
-        {facts.length > 0 && <p className="text-body text-snow/70">{facts.join(" · ")}</p>}
       </div>
+      {facts.length > 0 && (
+        <ul aria-label="DROP summary" className="flex flex-wrap gap-2">
+          {facts.map((fact) => (
+            <li key={fact} className="rounded-full border border-snow/20 px-3 py-1.5 text-chip tabular-nums">
+              {fact}
+            </li>
+          ))}
+        </ul>
+      )}
       {montage.text && (
         <div className="flex flex-col gap-2">
           {/* Art. 9.2: și textul e scris de AI */}
-          <span className="self-start rounded-sticker bg-lime px-3 py-1.5 text-chip font-bold text-ink">AI text</span>
+          <span className="-rotate-4 self-start rounded-sticker bg-lime px-3 py-1.5 text-chip font-bold text-ink">AI text</span>
           <p className="text-body-lg break-words">{montage.text}</p>
         </div>
       )}
       <div className="mt-auto flex flex-col gap-3">
-        {montage.text && (
-          <button type="button" onClick={copy} className={primaryButton}>
-            {copied ? "Copied" : "Copy post text"}
-          </button>
-        )}
-        {copied === false && (
-          <p role="alert" className={ERROR}>
-            Couldn&apos;t copy. Select the text above.
-          </p>
-        )}
+        {montage.text && <CopyPost text={montage.text} />}
         <a href={downloadUrl} download="kru-drop.mp4" className={outlineButton}>
           <Download size={20} aria-hidden />
           Download
