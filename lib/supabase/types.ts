@@ -306,6 +306,76 @@ export type Database = {
         }
         Relationships: []
       }
+      memories: {
+        Row: {
+          clip_id: string
+          created_at: string
+          drop_id: string
+          event_id: string
+          id: string
+          profile_id: string
+          seen_at: string | null
+          unlock_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          clip_id: string
+          created_at?: string
+          drop_id: string
+          event_id: string
+          id?: string
+          profile_id: string
+          seen_at?: string | null
+          unlock_at: string
+        }
+        Update: {
+          clip_id?: string
+          created_at?: string
+          drop_id?: string
+          event_id?: string
+          id?: string
+          profile_id?: string
+          seen_at?: string | null
+          unlock_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memories_clip_id_fkey"
+            columns: ["clip_id"]
+            isOneToOne: true
+            referencedRelation: "drop_clips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memories_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drop_stats"
+            referencedColumns: ["drop_id"]
+          },
+          {
+            foreignKeyName: "memories_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memories_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memories_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           body: string
@@ -355,29 +425,41 @@ export type Database = {
       }
       profiles: {
         Row: {
+          age_confirmed_at: string | null
           avatar_color: string | null
+          avatar_path: string | null
           city: string | null
+          consent_at: string | null
           created_at: string
           display_name: string | null
           handle: string
           id: string
+          parental_consent_at: string | null
         }
         ComputedFields: never
         Insert: {
+          age_confirmed_at?: string | null
           avatar_color?: string | null
+          avatar_path?: string | null
           city?: string | null
+          consent_at?: string | null
           created_at?: string
           display_name?: string | null
           handle: string
           id: string
+          parental_consent_at?: string | null
         }
         Update: {
+          age_confirmed_at?: string | null
           avatar_color?: string | null
+          avatar_path?: string | null
           city?: string | null
+          consent_at?: string | null
           created_at?: string
           display_name?: string | null
           handle?: string
           id?: string
+          parental_consent_at?: string | null
         }
         Relationships: []
       }
@@ -548,7 +630,8 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      create_memories: { Args: { p_drop_id: string }; Returns: number }
+      email_taken: { Args: { p_email: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
