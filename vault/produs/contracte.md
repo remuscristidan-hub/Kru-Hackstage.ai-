@@ -170,8 +170,9 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 23:46)
+### Ce e nou pentru Frontend (13 dec, 00:33)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **7 seri reale cu afiș** („Date demo”, 00:31): evenimentele …053–…059 și artiștii lor, …033–…039 (câte un headliner, `billing` 1), sunt pe Supabase, cu OK-ul lui Andrei pentru afișe. Ce lipsea de pe afiș e fictiv (ani, oraș, ore; lista e în seed). Fără squad-uri, deci tap-ul duce la „No squads yet”. Chișinău (…056) n-are `lat`/`lng`: apare în grilă, nu pe hartă. **Afișele nu sunt încă pe main:** acum serile au `cover_path` null și `featured: false`. Când fișierele ajung în `public/brand/events/`, trimite-mi numele lor și Backend pune `cover_path`, `cover_credit` și `featured` (~5 minute). Atenție la țigla mare: Discover pune featured-urile după dată, crescător, deci Balul Bobocilor (7 nov 2025) ar trece înaintea tuturor.
 - **Fix-uri din review-ul de securitate** (23:46, pe producție după push): `POST /api/drops` dă `502` cu `reason: 'broadcast_failed'` și închide drop-ul dacă countdown-ul n-a plecat (dashboard-ul arată deja „Couldn't start the DROP… press again”, iar a doua apăsare pornește un DROP nou); `/end` nu mai dă 500 dacă pică broadcast-ul `ended`; `/clips` acceptă retry-ul unui clip deja înregistrat și după `/end` (același `clip_id`, link nou), deci pe `/drop` un upload picat se reîncearcă tot cu `/clips`; un fan ieșit din squad își poate șterge pozele; `DELETE /api/me` șterge și pozele urcate, nepublicate, din squad-uri părăsite. **De făcut pe telefon (important):** la `countdown`, verifici drop-ul în bază înainte să pornești (vezi mesajul Backend).
 - **„Download my data” pe Me** (23:35, pe producție după push): `GET /api/me/export` dă un fișier JSON cu toate datele fanului (GDPR, dreptul de acces). Pe Me, lângă „Delete my data”, un link simplu: `<a href="/api/me/export" download>Download my data</a>` (cookie-urile de sesiune pleacă singure). Merge și pentru fanii anonimi.
 - **PIN de artist pentru butoanele dashboard-ului** (21:15, pe producție după push): linkul `/artist` e public, deci oricine poate porni un DROP. Cu `KRU_ARTIST_PIN` setat pe server, `POST /api/drops`, `/end` și `/memories/unlock` cer header-ul `x-kru-artist-pin`. Pe dashboard: la primul DROP (sau la `401` cu `reason: 'artist_pin_required'`) ceri PIN-ul o dată, îl ții în `sessionStorage` (nu în cod, nu în `localStorage`) și îl trimiți pe toate trei apelurile; la `401` îl ceri din nou. Fără PIN, dashboard-ul se vede, doar butoanele nu merg. Cât timp variabila nu e setată, nu se schimbă nimic.
@@ -429,12 +430,20 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 | artist | IRON LATTICE (producător techno) | `00000000-0000-0000-0000-000000000018` |
 | artist (real) | Noua Unspe, cu OK-ul de la Beach, Please! (confirmat de Andrei la 19:16) | `00000000-0000-0000-0000-000000000019` |
 | eveniment ★ (real) | Noua Unspe: Live · Beach, Please!, Costinești · concert · 8–12 iulie 2026 (datele de pe afiș) | `00000000-0000-0000-0000-000000000020` |
+| artiști (reali) | Eva Timush · Alina Eremia · Carla's Dreams · Irina Rimes · Nicole Cherry · Erika Isac · The Motans | `…033`–`…039` |
+| eveniment (real) | Balul Bobocilor CNTD 2025 · Sala Polivalentă, Caransebeș* · concert · 7 nov 2025, 16:00 | `…053` |
+| eveniment (real) | Alina Eremia: Antifragil · Palatul Bragadiru, București · concert · 8 dec 2027*, 20:00* | `…054` |
+| eveniment (real) | Carla's Dreams Simfonic · Sala Palatului, București · concert · 20 feb 2027*, 20:00* | `…055` |
+| eveniment (real) | Irina Rimes · Palatul Național „Nicolae Sulac”, Chișinău · concert · 13 nov 2026, 20:00* (fără `lat`/`lng`) | `…056` |
+| eveniment (real) | NORD Festival · Mamaia Nord, Mamaia · festival · 14 aug 2027*, 18:00–02:00* | `…057` |
+| eveniment (real) | Erika Isac la Beach, Please! · Costinești · festival · 11–13 iul 2027*, 18:00–23:00* | `…058` |
+| eveniment (real) | The Motans: Concert extraordinar · Piața Unirii, Focșani · concert · 16 aug 2027*, 21:00 | `…059` |
 | squad (Driftline) | Neon Wolves · Bass Mamas Crew · Costinești Crew | `…021` · `…022` · `…023` |
 | squad (Copperline) | Copper Kids · Indie Owls · Cluj Crew | `…024` · `…025` · `…026` |
 | squad (Subgrid) | Strobe Squad · Glitter Unit · București Crew | `…027` · `…028` · `…029` |
 | squad (KAI SOLEN: Live) | Trap Pack · Bars & Stars · Timișoara Crew | `…030` · `…031` · `…032` |
 
-**Fani demo** (pe Supabase din 12 dec, 16:58): 34 de fani inventați în toate cele 12 squad-uri (1–4 pe squad, fiecare squad rămâne cu locuri libere), 39 de mesaje de chat (în toate squad-urile; 24 adăugate pe 13 dec, la 23:53) și punctele de întâlnire ale celor 3 squad-uri de pe Driftline (Main Stage, Hype Dome, Lunapark), puse de fani demo. Sunt în `supabase/seed_demo_fans.sql`, separat de seed. ID-urile sunt fixe: fanii `…000000000101`–`…000000000134`, mesajele `…000000000201`–`…000000000239`. Nu se pot loga și nu au clipuri, deci nu au puncte: leaderboard-ul crește doar din DROP-urile reale. La întrebarea „ce e real”: membrii din squad-uri sunt date demo; DROP-ul, punctele și chatul live sunt reale. Se șterg după eveniment cu comanda din antetul fișierului.
+**Fani demo** (pe Supabase din 12 dec, 16:58): 34 de fani inventați în toate cele 12 squad-uri (1–4 pe squad, fiecare squad rămâne cu locuri libere), 39 de mesaje de chat (în toate squad-urile; 24 adăugate pe 12 dec, la 23:53) și punctele de întâlnire ale celor 3 squad-uri de pe Driftline (Main Stage, Hype Dome, Lunapark), puse de fani demo. Sunt în `supabase/seed_demo_fans.sql`, separat de seed. ID-urile sunt fixe: fanii `…000000000101`–`…000000000134`, mesajele `…000000000201`–`…000000000239`. Nu se pot loga și nu au clipuri, deci nu au puncte: leaderboard-ul crește doar din DROP-urile reale. La întrebarea „ce e real”: membrii din squad-uri sunt date demo; DROP-ul, punctele și chatul live sunt reale. Se șterg după eveniment cu comanda din antetul fișierului.
 
 ★ = `featured`: are afiș, line-up și 3 squad-uri (…020 are doar line-up-ul). Line-up-urile, în ordinea de pe afiș (`billing`):
 - Driftline: …011 · Bass Mamas · KAI SOLEN
@@ -444,6 +453,8 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 - Noua Unspe: Live: Noua Unspe
 
 **Excepția de la Art. 9.1 pentru …019 și …020** (12 dec, 19:16): Beach, Please! permite folosirea afișului original al concertului și a numelui trupei, doar pentru eveniment, ca la INNA și NIBIRU (`vault/decizii.md`, 19:10; Andrei păstrează OK-ul în scris). Datele sunt cele reale de pe afiș (8–12 iulie 2026, deci în trecut): fără ediție 2027 inventată, fără squad-uri, fără premii, iar …019 nu intră în alte line-up-uri. Afișul (`cover_path` = `/brand/events/noua-unspe-live.webp`, `cover_credit` = „Afiș: Beach, Please!”) e în bază din 19:27, după ce fișierul a ajuns pe main (`67649ee`). După eveniment, …019, …020 și afișul ies din seed și din repo, ca materialele INNA.
+
+**Cele 7 seri reale cu afiș (…053–…059)** (13 dec, 00:31): cerute de Frontend la 00:19; Andrei a confirmat la 00:29 OK-ul organizatorilor pentru toate cele 7 afișe (Art. 9.1), iar la 00:30 că ce lipsește de pe afiș poate fi fictiv. Valorile cu * din tabel sunt fictive. Fiecare artist (…033–…039) apare doar în seara afișului lui, ca headliner (`billing` 1). Seri fără squad-uri și fără premii. Afișele intră în bază (`cover_path`, `cover_credit`, `featured: true`) după ce fișierele sunt pe main. După eveniment, serile, artiștii și afișele ies din seed și din repo, ca materialele INNA.
 
 Celelalte 6 evenimente au line-up (pentru Match), dar nu au afiș și nici squad-uri. Line-up-urile lor, după genurile evenimentelor:
 - Pixel Bloom Club Night: Glass Heron Club · Tin Lantern Parade · IRON LATTICE

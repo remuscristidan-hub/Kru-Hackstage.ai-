@@ -6,7 +6,8 @@
 -- afiș) și câte 3 squad-uri. Celelalte 6 au line-up (pentru Match), dar nu au
 -- afiș și nici squad-uri. Evenimentul …004 e concert. 8 artiști inventați, plus
 -- INNA pe …011. La final: un eveniment real (…020, Noua Unspe la Beach, Please!),
--- cu OK, featured, fără squad-uri.
+-- cu OK, featured, fără squad-uri, apoi 7 seri reale cu afiș (…053–…059, artiștii
+-- …033–…039), cu OK, fără squad-uri, cu datele care lipsesc de pe afiș fictive.
 --
 -- NUMELE ȘI IMAGINILE SUNT PROVIZORII. Le dau alții (nu Backend), nu știm
 -- când. Sunt inventate (Art. 9.1). Când vin cele finale:
@@ -265,5 +266,80 @@ on conflict (id) do update set
 insert into public.event_artists (event_id, artist_id, billing)
 values
   ('00000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000019', 1)
+on conflict (event_id, artist_id) do update set
+  billing = excluded.billing;
+
+-- 7 seri reale cu afiș, cerute de Frontend (13 dec, 00:19). Andrei a confirmat la 00:29
+-- OK-ul organizatorilor pentru toate cele 7 afișe (Art. 9.1), iar la 00:30 că ce lipsește
+-- de pe afiș poate fi fictiv. Fiecare artist apare doar în seara afișului lui (billing 1).
+-- Fără squad-uri și fără premii, ca la …020.
+-- De pe afiș: numele, locul, ziua și luna (plus anul la …053 și …056, ora la …053 și …059).
+-- FICTIVE (lipsesc de pe afiș): anul 2027 la …054, …055, …057, …058, …059; orașul la …053
+-- (Caransebeș); ora 20:00 la concertele fără oră, ca la …004; orele festivalurilor, ca la …020.
+-- Fus orar: România și Moldova UTC+2 iarna, UTC+3 vara.
+-- lat/lng: locul serii, ca pin-urile să nu se suprapună cu cele vechi. Chișinău e în afara
+-- României (check-ul events_geo_romania), deci null: apare în grilă, nu pe hartă.
+-- cover_path și cover_credit se pun împreună, după ce afișele sunt pe main; până atunci
+-- null, iar featured rămâne false (fără țiglă mare fără imagine).
+insert into public.artists (id, name, handle)
+values
+  ('00000000-0000-0000-0000-000000000033', 'Eva Timush', 'evatimush'),
+  ('00000000-0000-0000-0000-000000000034', 'Alina Eremia', 'alinaeremia'),
+  ('00000000-0000-0000-0000-000000000035', 'Carla''s Dreams', 'carlasdreams'),
+  ('00000000-0000-0000-0000-000000000036', 'Irina Rimes', 'irinarimes'),
+  ('00000000-0000-0000-0000-000000000037', 'Nicole Cherry', 'nicolecherry'),
+  ('00000000-0000-0000-0000-000000000038', 'Erika Isac', 'erikaisac'),
+  ('00000000-0000-0000-0000-000000000039', 'The Motans', 'themotans')
+on conflict (id) do update set
+  name   = excluded.name,
+  handle = excluded.handle;
+
+insert into public.events (id, name, venue, city, starts_at, ends_at, kind, genres, featured,
+                           cover_path, cover_credit, lat, lng)
+values
+  -- 7 nov 2025, 16:00 (UTC+2) → 19:00
+  ('00000000-0000-0000-0000-000000000053', 'Balul Bobocilor CNTD 2025', 'Sala Polivalentă', 'Caransebeș',
+   '2025-11-07 14:00:00+00', '2025-11-07 17:00:00+00', 'concert', array['pop'], false, null, null, 45.4146, 22.2197),
+  -- 8 dec 2027, 20:00 (UTC+2) → 23:00
+  ('00000000-0000-0000-0000-000000000054', 'Alina Eremia: Antifragil', 'Palatul Bragadiru', 'București',
+   '2027-12-08 18:00:00+00', '2027-12-08 21:00:00+00', 'concert', array['pop'], false, null, null, 44.4167, 26.0889),
+  -- 20 feb 2027, 20:00 (UTC+2) → 23:00
+  ('00000000-0000-0000-0000-000000000055', 'Carla''s Dreams Simfonic', 'Sala Palatului', 'București',
+   '2027-02-20 18:00:00+00', '2027-02-20 21:00:00+00', 'concert', array['pop'], false, null, null, 44.4391, 26.0962),
+  -- 13 nov 2026, 20:00 (UTC+2) → 23:00
+  ('00000000-0000-0000-0000-000000000056', 'Irina Rimes', 'Palatul Național „Nicolae Sulac”', 'Chișinău',
+   '2026-11-13 18:00:00+00', '2026-11-13 21:00:00+00', 'concert', array['pop'], false, null, null, null, null),
+  -- 14 aug 2027, 18:00 (UTC+3) → 02:00
+  ('00000000-0000-0000-0000-000000000057', 'NORD Festival', 'Mamaia Nord', 'Mamaia',
+   '2027-08-14 15:00:00+00', '2027-08-14 23:00:00+00', 'festival', array['pop', 'dance'], false, null, null, 44.2705, 28.6195),
+  -- 11 iul 2027, 18:00 (UTC+3) → 13 iul, 23:00
+  ('00000000-0000-0000-0000-000000000058', 'Erika Isac la Beach, Please!', 'Beach, Please!', 'Costinești',
+   '2027-07-11 15:00:00+00', '2027-07-13 20:00:00+00', 'festival', array['pop', 'hip-hop'], false, null, null, 43.9500, 28.6372),
+  -- 16 aug 2027, 21:00 (UTC+3) → 00:00
+  ('00000000-0000-0000-0000-000000000059', 'The Motans: Concert extraordinar', 'Piața Unirii', 'Focșani',
+   '2027-08-16 18:00:00+00', '2027-08-16 21:00:00+00', 'concert', array['pop'], false, null, null, 45.6966, 27.1838)
+on conflict (id) do update set
+  name         = excluded.name,
+  venue        = excluded.venue,
+  city         = excluded.city,
+  starts_at    = excluded.starts_at,
+  ends_at      = excluded.ends_at,
+  kind         = excluded.kind,
+  genres       = excluded.genres,
+  featured     = excluded.featured,
+  cover_path   = excluded.cover_path,
+  cover_credit = excluded.cover_credit,
+  lat          = excluded.lat,
+  lng          = excluded.lng;
+
+insert into public.event_artists (event_id, artist_id, billing)
+values
+  ('00000000-0000-0000-0000-000000000053', '00000000-0000-0000-0000-000000000033', 1),
+  ('00000000-0000-0000-0000-000000000054', '00000000-0000-0000-0000-000000000034', 1),
+  ('00000000-0000-0000-0000-000000000055', '00000000-0000-0000-0000-000000000035', 1),
+  ('00000000-0000-0000-0000-000000000056', '00000000-0000-0000-0000-000000000036', 1),
+  ('00000000-0000-0000-0000-000000000057', '00000000-0000-0000-0000-000000000037', 1),
+  ('00000000-0000-0000-0000-000000000058', '00000000-0000-0000-0000-000000000038', 1),
+  ('00000000-0000-0000-0000-000000000059', '00000000-0000-0000-0000-000000000039', 1)
 on conflict (event_id, artist_id) do update set
   billing = excluded.billing;
