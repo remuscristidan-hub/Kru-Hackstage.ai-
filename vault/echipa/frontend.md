@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** —
-- **Urmează:** —
+- **Acum:** scaffold gata (`fe: scaffold`, build trece); push pe `main` și legarea la Vercel
+- **Urmează:** shell-ul `app/(fan)/layout.tsx`, apoi Join (`/join/[squadId]`) și Drop Moment, pe ID-urile fixe din contracte
 - **Blocat de:** —
-- **Am nevoie de la:** —
-- **Actualizat:** —
+- **Am nevoie de la:** Backend: proiectul Supabase cu sign-in anonim activat, cheile pe Vercel, `POST /api/drops/[id]/clips` până pe la 12:00. Design+Pitch: tokens în `globals.css` și TabBar
+- **Actualizat:** 10:29
