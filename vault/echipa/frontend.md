@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** creditul și după închiderea paginii (Ghid §1, 14:35): pe Me fiecare clip arată statusul montajului (în montaj / gata / a picat / se taie), iar `/drop` ține minte ultimul drop în `localStorage` și arată „Last DROP: …” la redeschidere. Gata pe main: Live/SOS (05)
+- **Acum:** Match (01) fără Spotify real: `/match` cu artiștii din DB (chips), potrivirea cu evenimentele din line-up-uri (`event_artists`) în %, link spre Discover-ul evenimentului; alegerile stau în `localStorage`. Link „Taste match” în Discover. Gata pe main: creditul pe Me și la redeschiderea `/drop`
 - **Urmează:** dashboard-ul artistului (după acordul echipei pe ownership), feed-ul cu EventCard, Squad + chat (03). Gata pe `/drop`: starea `ended` și „Join again” la 401/403
 - **Blocat de:** —
 - **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`), Button `lg` de 56 px, TabBar
-- **Actualizat:** 14:33
+- **Actualizat:** 14:38

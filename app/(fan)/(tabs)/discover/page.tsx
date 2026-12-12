@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { FeedEvent } from "@/components/fan/event-card";
 import { EventFeed } from "@/components/fan/event-feed";
 import { formatEventDate } from "@/components/fan/event-date";
@@ -31,6 +32,9 @@ export default async function Page() {
         <h1 className="font-display text-display-sm">
           Find your <span className="text-lime">squad</span> before the drop.
         </h1>
+        <Link href="/match" className="self-start rounded-full border border-pink px-4 py-2 text-chip font-semibold">
+          Taste match: pick your artists
+        </Link>
       </header>
       {error ? (
         <p role="alert" className="text-body font-semibold text-pink">
