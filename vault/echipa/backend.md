@@ -72,12 +72,13 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Acum:** schema v0 și feed-ul de evenimente sunt pe Supabase: tabelele, RLS-ul, realtime, cele 3 bucket-uri și datele demo (10 evenimente, 3 artiști, 12 squad-uri). Testate pe roluri și cu advisors. Vezi [[contracte]].
 - **Pe main:** `lib/supabase/types.ts` (tipurile DB), `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server, cu sesiunea fanului), `lib/supabase/admin.ts` (cheia secretă, doar în rutele API) și `lib/db/demo.ts` (ID-urile demo). Variabilele Supabase sunt pe Vercel.
 - **Pe producție:** toate trei rutele fluxului de aur: `POST /api/drops` (drop + `countdown`), `POST /api/drops/[id]/clips` (clip + signed upload URL) și `POST /api/drops/[id]/end` (`ended` + `drop_edits` `queued`). Testate; vezi [[contracte]].
-- **Gata local:** `GET /api/time` și `lib/db/server-clock.ts` (`measureServerOffset()`, `serverNow()`), pentru ceasul comun al telefoanelor. Testate, inclusiv cu un telefon cu ceasul dat înainte.
-- **Urmează:** Checkpoint 1 împreună cu Frontend, apoi curățarea datelor de test înainte de demo. Leaderboard-ul (`squad_points`) și chatul (`messages`) sunt deja în schemă.
+- **Tot pe producție:** `GET /api/time` și `lib/db/server-clock.ts` (`measureServerOffset()`, `serverNow()`), pentru ceasul comun.
+- **Date de test șterse (12:22):** cei 6 utilizatori anonimi, cu profilurile, membership-urile și clipurile lor, plus cele 8 drop-uri. Leaderboard-ul e la 0, iar seed-ul e intact. Fișierele din Storage au rămas (CLAUDE.md interzice ștergerile din Storage); nu le mai citește nimic. **Telefoanele de test:** ștergeți datele site-ului pentru kru-xi.vercel.app (sau intrați în incognito) și refaceți join-ul.
+- **Urmează:** testul cu 2 telefoane pentru Checkpoint 1, apoi a doua curățare, înainte de demo. Leaderboard-ul (`squad_points`) și chatul (`messages`) sunt deja în schemă.
 - **Blocat de:** —
 - **Am nevoie de la:**
   - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**: `/drop` pentru Checkpoint 1, dashboard-ul (trece la tine după schimbarea de ownership) și feed-ul.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine.
   - **AI:** rândurile `queued` din `drop_edits`.
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 12:17
+- **Actualizat:** 2026-12-12 12:22
