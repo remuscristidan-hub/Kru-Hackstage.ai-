@@ -6,7 +6,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // ca `curl -X POST .../api/drops` să meargă). Creează drop-ul `live` cu
 // starts_at = ora serverului + 5 s și trimite pe canalul drop:{event_id}
 // broadcast-ul `countdown` cu { type, drop_id, starts_at }, fără subscribe.
-// Răspunde 201 { drop_id, starts_at }.
+// artist_id = headliner-ul evenimentului (billing 1), sau artistul demo dacă
+// evenimentul n-are line-up. Răspunde 201 { drop_id, starts_at }.
 
 // 5 s, nu 3: la testul din 12 dec (13:38) broadcast-ul a ajuns cu doar 1,6 s
 // înainte de start. Un telefon care îl primește după starts_at filmează decalat.
@@ -39,16 +40,32 @@ export async function POST(request: Request) {
   const supabase = createAdminClient()
 
   // Dublu-click: dacă e deja un drop în desfășurare pe eveniment, nu pornim altul.
+  // În paralel: headliner-ul evenimentului (billing 1), artistul drop-ului. De el
+  // depind caption-ul montajului (worker-ul citește drops.artists) și lista din
+  // /artist/drops. Un eveniment fără line-up rămâne pe artistul demo.
   const activeSince = new Date(Date.now() - ACTIVE_WINDOW_MS).toISOString()
-  const { data: active, error: activeError } = await supabase
-    .from('drops')
-    .select('id, starts_at')
-    .eq('event_id', eventId)
-    .eq('status', 'live')
-    .gt('starts_at', activeSince)
-    .order('starts_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const [{ data: active, error: activeError }, { data: headliner, error: headlinerError }] = await Promise.all([
+    supabase
+      .from('drops')
+      .select('id, starts_at')
+      .eq('event_id', eventId)
+      .eq('status', 'live')
+      .gt('starts_at', activeSince)
+      .order('starts_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('event_artists')
+      .select('artist_id')
+      .eq('event_id', eventId)
+      .order('billing', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ])
+  if (headlinerError) {
+    console.error('POST /api/drops: headliner lookup failed, using the demo artist', headlinerError.code)
+  }
+  const artistId = headliner?.artist_id ?? DEMO_ARTIST_ID
 
   if (activeError) {
     console.error('POST /api/drops: active drop lookup failed', activeError)
@@ -69,7 +86,7 @@ export async function POST(request: Request) {
   const startsAt = new Date(Date.now() + COUNTDOWN_MS).toISOString()
   const { data: drop, error: insertError } = await supabase
     .from('drops')
-    .insert({ event_id: eventId, artist_id: DEMO_ARTIST_ID, status: 'live', starts_at: startsAt })
+    .insert({ event_id: eventId, artist_id: artistId, status: 'live', starts_at: startsAt })
     .select('id')
     .single()
 
