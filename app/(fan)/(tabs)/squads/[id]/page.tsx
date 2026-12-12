@@ -1,11 +1,15 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Camera, MessageCircle } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { initials } from "@/components/fan/initials";
 import { SquadChat } from "@/components/fan/squad-chat";
+import { SnapFeed } from "@/components/fan/snaps";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function Page({ params }: PageProps<"/squads/[id]">) {
+export default async function Page({ params, searchParams }: PageProps<"/squads/[id]">) {
   const { id } = await params;
+  const photos = (await searchParams).view === "photos";
   const supabase = await createClient();
   // un ID care nu e uuid dă eroare de la Postgres, deci tot 404
   const { data: squad } = await supabase
@@ -44,8 +48,29 @@ export default async function Page({ params }: PageProps<"/squads/[id]">) {
         </ul>
       )}
 
-      {/* key: la trecerea directă de la un squad la altul, chatul pornește gol, nu cu mesajele celuilalt */}
-      <SquadChat key={squad.id} squadId={squad.id} handles={Object.fromEntries(members.map((m) => [m.id, m.handle]))} />
+      <nav aria-label="View" className="flex gap-2">
+        {[
+          { href: `/squads/${squad.id}` as const, label: "Chat", Icon: MessageCircle, on: !photos },
+          { href: `/squads/${squad.id}?view=photos` as const, label: "Photos", Icon: Camera, on: photos },
+        ].map(({ href, label, Icon, on }) => (
+          <Link
+            key={label}
+            href={href}
+            aria-current={on ? "page" : undefined}
+            className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-chip ${on ? "bg-lime text-ink" : "border border-pink"}`}
+          >
+            <Icon size={16} aria-hidden />
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      {/* key: la trecerea directă de la un squad la altul, chatul și pozele pornesc goale, nu cu ale celuilalt */}
+      {photos ? (
+        <SnapFeed key={squad.id} source={{ kind: "squad", squadId: squad.id }} />
+      ) : (
+        <SquadChat key={squad.id} squadId={squad.id} handles={Object.fromEntries(members.map((m) => [m.id, m.handle]))} />
+      )}
     </>
   );
 }

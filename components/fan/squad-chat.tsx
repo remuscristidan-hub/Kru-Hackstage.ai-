@@ -61,7 +61,8 @@ export function SquadChat({ squadId, handles }: { squadId: string; handles: Reco
         });
     queueMicrotask(() => load(true));
     const channel = supabase
-      .channel(`messages:${squadId}`)
+      // nume unic la fiecare montare: comutatorul Chat | Photos remontează chatul înainte ca removeChannel (asincron) să termine
+      .channel(`messages:${squadId}:${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages", filter: `squad_id=eq.${squadId}` },

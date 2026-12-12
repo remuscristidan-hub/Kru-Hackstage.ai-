@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 
@@ -120,14 +120,41 @@ export function readProfile(): FanProfile | null {
   return parseProfile(localStorage.getItem(PROFILE_KEY) ?? "");
 }
 
+// ecranele deschise (Me, /drop) văd pe loc profilul nou, de exemplu username-ul schimbat pe Me
+const PROFILE_CHANGED = "kru:profile";
+function subscribeProfile(onChange: () => void) {
+  window.addEventListener(PROFILE_CHANGED, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(PROFILE_CHANGED, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
 export function saveProfile(profile: FanProfile) {
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  window.dispatchEvent(new Event(PROFILE_CHANGED));
+}
+
+// id-ul din sesiune: îl are și fanul cu cont care n-a intrat încă în niciun squad (fără kru.profile)
+export function useMyId(): string | null {
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => active && setId(data.session?.user.id ?? null));
+    return () => {
+      active = false;
+    };
+  }, []);
+  return id;
 }
 
 // undefined = încă nu știm (randare pe server), null = fanul n-a intrat în niciun squad
 export function useFanProfile(): FanProfile | null | undefined {
   const raw = useSyncExternalStore(
-    () => () => {},
+    subscribeProfile,
     () => localStorage.getItem(PROFILE_KEY),
     () => undefined,
   );
@@ -149,6 +176,7 @@ export async function leaveSquad(profile: FanProfile) {
   const { error } = await leaveCurrent(createClient(), profile, profile.profileId);
   if (error) throw error;
   localStorage.removeItem(PROFILE_KEY);
+  window.dispatchEvent(new Event(PROFILE_CHANGED));
 }
 
 export function useJoinSquad(target: JoinTarget) {

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { hotButton, outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { formatEventDate } from "@/components/fan/event-date";
 import { MyMemories } from "@/components/fan/my-memories";
+import { EditProfile } from "@/components/fan/edit-profile";
 import { POINTS_PER_CLIP } from "@/components/fan/duel";
 import { initials } from "@/components/fan/initials";
 import { deleteMyData, myPhoto } from "@/hooks/use-account";
@@ -134,6 +136,11 @@ export function MyProfile() {
           )}
         </div>
       </header>
+
+      <Link href="/friends" className={outlineButton}>
+        <Users size={20} aria-hidden /> Friends
+      </Link>
+      <EditProfile />
 
       <MyMemories />
 
