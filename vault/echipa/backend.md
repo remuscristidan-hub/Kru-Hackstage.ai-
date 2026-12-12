@@ -71,8 +71,9 @@ Reguli pentru toate:
 Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
 - **Acum:** schema v0 și feed-ul de evenimente sunt pe Supabase: tabelele, RLS-ul, realtime, cele 3 bucket-uri și datele demo (10 evenimente, 3 artiști, 12 squad-uri). Testate pe roluri și cu advisors. Vezi [[contracte]].
 - **Pe main:** `lib/supabase/types.ts` (tipurile DB), `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server, cu sesiunea fanului), `lib/supabase/admin.ts` (cheia secretă, doar în rutele API) și `lib/db/demo.ts` (ID-urile demo). Variabilele Supabase sunt pe Vercel.
-- **Gata local:** `POST /api/drops` creează drop-ul și trimite `countdown` pe `drop:{event_id}`. E testată cu un abonat pe canal; detaliile sunt în [[contracte]], la API și Realtime.
-- **Urmează:** `POST /api/drops/[id]/clips`, apoi `/end`.
+- **Pe producție:** `POST /api/drops`: drop-ul plus `countdown` pe `drop:{event_id}`. Testată pe kru-xi.vercel.app.
+- **Gata local:** `POST /api/drops/[id]/clips`: clipul în `drop_clips` plus signed upload URL. Testată cap-coadă, cu fan anonim, upload și retry. Detaliile sunt în [[contracte]], la API și Storage.
+- **Urmează:** `POST /api/drops/[id]/end`.
 - **Blocat de:** —
-- **Am nevoie de la:** cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul, ID-urile rămân. Frontend: nume de evenimente sau artiști scrise de mână în cod nu; le citești din DB după ID.
-- **Actualizat:** 2026-12-12 11:35
+- **Am nevoie de la:** Frontend: `/drop` legat la canal (countdown) și la `/clips` + `uploadToSignedUrl`, pentru Checkpoint 1. Cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul.
+- **Actualizat:** 2026-12-12 11:45

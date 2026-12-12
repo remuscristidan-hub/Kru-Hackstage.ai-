@@ -55,7 +55,7 @@ Frontend citește `events` direct cu clientul Supabase. Filtre:
 Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path` e null, cardul arată varianta fără imagine.
 
 ## Storage
-- `drop-clips/{drop_id}/{profile_id}.{webm|mp4}`: clipurile fanilor. Bucket privat, maximum 50 MB, `video/webm` sau `video/mp4`. Fanul urcă doar prin signed upload URL. La `uploadToSignedUrl` se trimite `contentType: 'video/webm'` (sau `'video/mp4'`) fără `;codecs=...`, altfel Storage poate refuza fișierul.
+- `drop-clips/{drop_id}/{profile_id}.{webm|mp4}`: clipurile fanilor. Bucket privat, maximum 50 MB, `video/webm` sau `video/mp4`. Fanul urcă doar prin signed upload URL. La `uploadToSignedUrl` se trimite `contentType: 'video/webm'` sau `'video/mp4'`. Tipul cu `;codecs=...` de la MediaRecorder e acceptat și el (testat: se salvează ca `video/webm`).
 - `drop-edits/{drop_id}.mp4`: video-ul final. Bucket public, maximum 50 MB (limita globală pe planul Free), `video/mp4`.
 - `drop-assets/track.mp3`: piesa de sub video. O urcă AI. Bucket privat, maximum 20 MB, `audio/mpeg`.
 
@@ -68,7 +68,7 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 | Rută | Cine o face | Primește | Răspunde |
 |---|---|---|---|
 | `POST /api/drops` | Backend | `{ event_id }`, opțional: fără body se folosește evenimentul demo | `201 { drop_id, starts_at }`. `409 { error, drop_id, starts_at }` dacă pe eveniment rulează deja un drop din ultimele 30 s (dublu-click). `404` dacă evenimentul nu există. *Gata* |
-| `POST /api/drops/[id]/clips` | Backend | `{ squad_id, ext, duration_ms }` | `{ clip_id, path, token }` |
+| `POST /api/drops/[id]/clips` | Backend | `{ squad_id, ext, duration_ms }`, cu `ext` = `'webm'` / `'mp4'`. Fanul vine din sesiunea lui, nu din body: `fetch` din browser pe același domeniu, iar cookie-urile de sesiune pleacă singure | `201 { clip_id, path, token }`, apoi `supabase.storage.from('drop-clips').uploadToSignedUrl(path, token, blob, { contentType })`. Un retry întoarce același `clip_id` și suprascrie fișierul. `401` fără sesiune, `403` dacă fanul nu e în squad, `404` drop inexistent, `409` drop terminat. *Gata* |
 | `POST /api/drops/[id]/end` | Backend | nimic | `{ drop_edit_id }` |
 | `POST /api/ai/drop-edit` | AI | `{ drop_id }` | `{ status }` |
 | `POST /api/ai/caption` | AI | `{ drop_id }` | `{ caption, hashtags }` |
