@@ -5,8 +5,6 @@
       "Edit(/app/globals.css)",
       "Edit(/components/ui/**)",
       "Edit(/components/brand/**)",
-      "Edit(/components/artist/**)",
-      "Edit(/app/(artist)/**)",
       "Edit(/public/brand/**)",
       "Edit(/pitch/**)",
       "Edit(/README.md)",
