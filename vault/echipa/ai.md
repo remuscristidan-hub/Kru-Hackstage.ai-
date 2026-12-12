@@ -33,8 +33,8 @@ Scrii decizia în [[decizii]] și o anunți în chat.
 
 ## Status live
 Doar AI editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** editorul rulează local: `scripts/ai/kru_edit.py` (5 stiluri) și `scripts/ai/pass_the_mic.py` (muzica se oprește, fanii cântă). Încă nelegat la Supabase
-- **Urmează:** worker-ul care ia rândurile `queued` din `drop_edits` → `processing` → `ready`; caption-uri
-- **Blocat de:** decizia worker pe laptop vs rută pe Vercel; piesa oficială (de cerut organizatorilor un track Global Records)
-- **Am nevoie de la:** Backend: `SUPABASE_SECRET_KEY` pentru worker (în `.env.local`, nu în chat)
-- **Actualizat:** 12:30
+- **Acum:** worker-ul e gata și testat local: `python3 scripts/ai/drop_worker.py` (Supabase) sau `--local DIR` (test). Montajul pe beat, în buclă, 13–15 s, doar piesa ca audio; scrie `used_in_edit`, apoi `ready` cu `video_path`, `caption`, `hashtags`. `/api/ai/drop-edit` răspunde doar cu statusul
+- **Urmează:** primul drop real pe producție (calibrarea pragurilor), piesa oficială (prepare_track.py o normalizează și îi face grila)
+- **Blocat de:** piesa oficială (de cerut organizatorilor un track Global Records)
+- **Am nevoie de la:** Backend: `SUPABASE_SECRET_KEY` în `.env.local` pe laptopul AI (nu în chat). Design+Pitch: `ai-edit.png` (acum e un mock: chip negru, text alb)
+- **Actualizat:** 14:47
