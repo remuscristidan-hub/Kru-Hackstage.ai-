@@ -1,12 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { Heart, Send, Users } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ArrowRight, ArrowUpRight, Share } from "lucide-react";
 import { kindLabel } from "@/components/fan/event-date";
-import { initials } from "@/components/fan/initials";
 
 export type FeedEvent = {
   id: string;
@@ -14,23 +11,23 @@ export type FeedEvent = {
   venue: string;
   city: string;
   kind: string;
-  featured: boolean;
   date: string;
-  coverPath: string | null;
+  day: string;
+  month: string;
   squads: number;
+  spotsLeft: number;
   lineup: { id: string; name: string; headliner: boolean }[];
 };
 
-const ICON_BUTTON =
-  "flex size-11 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 motion-reduce:transition-none";
+// Line-up-ul tipărit ca pe un afiș de festival: mărimea scade odată cu billing-ul (contracte.md, Ghid §3)
+const BILLING = ["font-display text-display-md", "font-display text-title", "font-display text-title-sm"];
 
-// Postarea e a evenimentului, nu a artistului: un artist real n-ar posta nimic în aplicația noastră (contracte.md, Ghid §3).
-// Creditul afișului (cover_credit) și pozele artiștilor (photo_path) vin după migrația Backend.
-export function EventCard({ event, liked, onLike }: { event: FeedEvent; liked: boolean; onLike: () => void }) {
+// Biletul unei seri cu squad-uri: afișul sus, cotorul perforat jos e intrarea (spre squad-uri)
+export function EventTicket({ event, hero }: { event: FeedEvent; hero: boolean }) {
   const [copied, setCopied] = useState(false);
-  const headliner = event.lineup.find((a) => a.headliner) ?? event.lineup[0];
-  const others = event.lineup.filter((a) => a !== headliner).map((a) => a.name);
   const href = `/discover/${event.id}` as const;
+  // pe pink totul e text black opac (design-system: fără text mic transparent pe roșu/pink)
+  const muted = hero ? "text-black" : "text-snow/70";
 
   async function share() {
     const url = `${location.origin}${href}`;
@@ -41,81 +38,106 @@ export function EventCard({ event, liked, onLike }: { event: FeedEvent; liked: b
   }
 
   return (
-    <article aria-labelledby={`post-${event.id}`} className="flex flex-col gap-3">
-      <header className="flex items-center gap-3">
-        <Avatar className="size-10 ring-2 ring-pink ring-offset-2 ring-offset-black">
-          <AvatarFallback className="bg-snow font-bold text-ink">
-            {/* mărimea pe span: tailwind-merge ar lua text-tab drept culoare și ar șterge text-ink */}
-            <span className="text-tab">{initials(event.name)}</span>
-          </AvatarFallback>
-        </Avatar>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h2 id={`post-${event.id}`} className="truncate text-body font-bold">
+    <article
+      aria-labelledby={`event-${event.id}`}
+      className={`relative flex flex-col overflow-hidden rounded-card transition-transform duration-150 active:scale-99 motion-reduce:transition-none ${
+        hero ? "bg-pink text-black" : "bg-ink text-snow"
+      }`}
+    >
+      <div className="flex flex-col gap-5 p-5">
+        <p className={`flex justify-between gap-3 text-label uppercase ${muted}`}>
+          <span>
+            {event.date} · {kindLabel(event.kind)}
+          </span>
+          <span className="truncate">{event.city}</span>
+        </p>
+        <ol aria-label="Line-up" className="flex flex-col gap-1 uppercase">
+          {event.lineup.map((artist, i) => (
+            <li
+              key={artist.id}
+              className={`break-words ${BILLING[Math.min(i, BILLING.length - 1)]} ${
+                i === 0 ? (hero ? "" : "text-lime") : i > 1 ? muted : ""
+              }`}
+            >
+              {artist.name}
+            </li>
+          ))}
+        </ol>
+        <div className="flex flex-col">
+          <h3 id={`event-${event.id}`} className="text-body-lg font-bold">
             {event.name}
-          </h2>
-          <p className="truncate text-body-sm text-snow/70">
-            {event.venue} · {event.city}
-          </p>
+          </h3>
+          <p className={`text-body-sm font-semibold ${muted}`}>{event.venue}</p>
         </div>
-        {event.featured && (
-          <span className="shrink-0 -rotate-4 rounded-sticker bg-lime px-3 py-1.5 text-chip font-bold text-ink">FEATURED</span>
-        )}
-      </header>
-
-      {/* afișul pe toată lățimea, ca o postare; fără afiș, unul făcut din tokens */}
-      <Link href={href} aria-label={`See squads for ${event.name}`} className="relative -mx-6 block aspect-4/5 overflow-hidden bg-ink">
-        {event.coverPath ? (
-          <Image src={event.coverPath} alt="" fill sizes="(max-width: 560px) 100vw, 560px" className="object-cover" />
-        ) : (
-          <div aria-hidden className="flex size-full flex-col justify-between p-6">
-            <p className="text-label text-snow/70 uppercase">{kindLabel(event.kind)}</p>
-            <div className="flex flex-col gap-4">
-              <p className="font-display text-display-md break-words uppercase">{event.name}</p>
-              {headliner && (
-                <div className="flex flex-col gap-1">
-                  <p className="font-display text-title text-lime uppercase">{headliner.name}</p>
-                  {others.length > 0 && <p className="text-body-lg text-snow/70">{others.join(" · ")}</p>}
-                </div>
-              )}
-            </div>
-            <p className="flex justify-between gap-4 text-label uppercase">
-              <span>{event.date}</span>
-              <span className="truncate">{event.city}</span>
-            </p>
-          </div>
-        )}
-      </Link>
-
-      <div className="-my-1 -ml-2.5 flex items-center">
-        <button className={ICON_BUTTON} onClick={onLike} aria-pressed={liked} aria-label={`Like ${event.name}`}>
-          <Heart size={26} aria-hidden className={liked ? "fill-pink text-pink" : undefined} />
-        </button>
-        <Link href={href} className={ICON_BUTTON} aria-label={`Squads for ${event.name}`}>
-          <Users size={26} aria-hidden />
-        </Link>
-        <button className={ICON_BUTTON} onClick={share} aria-label={`Share ${event.name}`}>
-          <Send size={24} aria-hidden />
-        </button>
-        <span role="status" className="text-body-sm text-snow/70">
-          {copied ? "Link copied" : ""}
-        </span>
       </div>
 
-      <p className="text-body font-bold">{event.squads === 0 ? "No squads yet" : `${event.squads} squads looking for fans`}</p>
-      {headliner && (
-        <p className="text-body">
-          <span className="font-bold">Headliner {headliner.name}</span>
-          {others.length > 0 && <span className="text-snow/70"> with {others.join(", ")}</span>}
-        </p>
-      )}
-      {event.squads > 0 && (
-        <Link href={href} className="-my-3 inline-flex min-h-11 items-center self-start text-body text-snow/70">
-          View all {event.squads} squads
+      {/* perforația: două scobituri în culoarea paginii și o linie punctată */}
+      <div aria-hidden className="relative h-6">
+        <span className="absolute top-0 -left-3 size-6 rounded-full bg-black" />
+        <span className={`absolute inset-x-5 top-3 border-t-2 border-dashed ${hero ? "border-black/40" : "border-snow/20"}`} />
+        <span className="absolute top-0 -right-3 size-6 rounded-full bg-black" />
+      </div>
+
+      <div className="flex items-center gap-2 py-2 pr-2 pl-5">
+        {/* after:inset-0 face tot biletul apăsabil, cu un singur link pentru cititorul de ecran */}
+        <Link
+          href={href}
+          className="flex min-h-12 flex-1 items-center justify-between gap-3 after:absolute after:inset-0 after:rounded-card"
+        >
+          <span className="flex flex-col">
+            <span className="font-display text-title-sm tabular-nums">
+              {event.squads} {event.squads === 1 ? "squad" : "squads"}
+            </span>
+            <span className={`text-body-sm font-semibold ${muted}`}>
+              {event.spotsLeft > 0 ? `${event.spotsLeft} spots left` : "All squads full"}
+            </span>
+          </span>
+          <span className="sr-only">Find your squad for {event.name}</span>
+          <span
+            aria-hidden
+            className={`flex size-11 shrink-0 items-center justify-center rounded-full ${hero ? "bg-black text-pink" : "bg-lime text-ink"}`}
+          >
+            <ArrowRight size={22} />
+          </span>
         </Link>
-      )}
-      <p className="text-label text-snow/70 uppercase">
-        {event.date} · {kindLabel(event.kind)}
-      </p>
+        <button
+          onClick={share}
+          aria-label={`Share ${event.name}`}
+          className={`relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full border ${hero ? "border-black" : "border-snow/20"}`}
+        >
+          <Share size={20} aria-hidden />
+        </button>
+      </div>
+      <span role="status" className="sr-only">
+        {copied ? "Link copied" : ""}
+      </span>
     </article>
+  );
+}
+
+// Serile fără squad-uri: un rând de program, cu data în stânga
+export function EventRow({ event }: { event: FeedEvent }) {
+  const headliner = event.lineup.find((a) => a.headliner) ?? event.lineup[0];
+  const others = event.lineup.filter((a) => a !== headliner);
+  return (
+    <Link href={`/discover/${event.id}`} className="flex items-center gap-4 rounded-tile py-2">
+      <span className="flex w-14 shrink-0 flex-col items-center rounded-tile border border-pink py-2">
+        <span className="font-display text-title-sm tabular-nums">{event.day}</span>
+        <span className="text-label uppercase">{event.month}</span>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-body font-bold">{event.name}</span>
+        {headliner && (
+          <span className="truncate text-body-sm">
+            <span className="font-semibold text-lime uppercase">{headliner.name}</span>
+            {others.length > 0 && <span className="text-snow/70"> · {others.map((a) => a.name).join(" · ")}</span>}
+          </span>
+        )}
+        <span className="truncate text-body-sm text-snow/70">
+          {event.city} · {kindLabel(event.kind)}
+        </span>
+      </span>
+      <ArrowUpRight size={20} aria-hidden className="shrink-0 text-snow/70" />
+    </Link>
   );
 }

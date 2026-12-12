@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** contul de după DROP pe `/account` (Ghid §6): acord, data nașterii (bifa părintelui la 14–15), poza cu camera frontală, email și parolă, apoi sign-in; „Sign in” pentru alt telefon; pe Me, „Keep your memories” și „Delete my data”. Feed-ul Discover ca pe Instagram, în altă sesiune. Gata pe main: dashboard-ul `/artist`, membrii pe cardul de swipe, Leave squad
+- **Acum:** contul de după DROP pe `/account` (Ghid §6): acord, data nașterii (bifa părintelui la 14–15), poza cu camera frontală, email și parolă, apoi sign-in; „Sign in” pentru alt telefon; pe Me, „Keep your memories” și „Delete my data”. Discover cu bilete: line-up-ul ca pe afiș (mărimea după billing), cotorul cu squad-uri și locuri libere; serile fără squad-uri ca program. Gata pe main: dashboard-ul `/artist`, membrii pe cardul de swipe, Leave squad
 - **Urmează:** testul contului când apar rutele `/api/me/photo`, `/api/me/account`, `GET /api/me`, `DELETE /api/me`; Memories pe Me (§8); pozele membrilor din `GET /api/squads/[id]/members` (§5); testul dashboard-ului cu un DROP real
 - **Blocat de:** rutele de cont (Backend, ~21:00): ecranele merg până la primul apel
 - **Am nevoie de la:** Backend: rutele de cont și curățarea datelor de test înainte de demo. Design+Pitch: textele de acord (acum provizorii, în engleză) și o pagină de termeni, pe care nu o avem. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci `app/(fan)/kru-mock.css`), Button `lg` de 56 px (acum mock în `components/fan/fan-button.ts`), TabBar, decizia pe cuvântul lime pe cardurile pink (2,9:1, sub 3:1 chiar și la 64 px)
-- **Actualizat:** 15:42
+- **Actualizat:** 16:00

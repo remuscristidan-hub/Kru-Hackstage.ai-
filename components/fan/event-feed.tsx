@@ -1,84 +1,68 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { EventCard, type FeedEvent } from "@/components/fan/event-card";
-import { primaryButton } from "@/components/fan/fan-button";
+import { useState } from "react";
+import { EventRow, EventTicket, type FeedEvent } from "@/components/fan/event-card";
 
-// like-urile stau doar pe telefon: nu există tabel pentru ele, deci nici numere inventate
-const LIKES_KEY = "kru.likes";
-const listeners = new Set<() => void>();
-
-function useLikes() {
-  const raw = useSyncExternalStore(
-    (cb) => (listeners.add(cb), () => listeners.delete(cb)),
-    () => localStorage.getItem(LIKES_KEY) ?? "[]",
-    () => "[]",
-  );
-  const likes = useMemo<string[]>(() => {
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return [];
-    }
-  }, [raw]);
-  function toggle(id: string) {
-    localStorage.setItem(LIKES_KEY, JSON.stringify(likes.includes(id) ? likes.filter((l) => l !== id) : [...likes, id]));
-    listeners.forEach((l) => l());
-  }
-  return { likes, toggle };
-}
-
+// Discover: serile cu squad-uri sunt bilete (afișul de line-up + cotorul spre squad-uri),
+// celelalte un program compact. Filtrul de oraș e scos din date (contracte.md, Ghid §3)
 export function EventFeed({ events }: { events: FeedEvent[] }) {
   const cities = [...new Set(events.map((e) => e.city))].sort((a, b) => a.localeCompare(b, "ro"));
   const [city, setCity] = useState<string | null>(null);
-  const { likes, toggle } = useLikes();
   const shown = city ? events.filter((e) => e.city === city) : events;
+  const forming = shown.filter((e) => e.squads > 0);
+  const later = shown.filter((e) => e.squads === 0);
+
+  if (events.length === 0) {
+    return <p className="font-display text-title-sm">Nothing on the calendar yet.</p>;
+  }
 
   return (
     <>
-      {/* filtrul de oraș, ca rândul de story-uri: în cerc, câte evenimente are orașul */}
-      <div className="-mx-6 flex gap-4 overflow-x-auto px-6 py-1" role="group" aria-label="Filter by city">
-        {[null, ...cities].map((c) => {
-          const selected = c === city;
-          const count = c ? events.filter((e) => e.city === c).length : events.length;
-          return (
-            <button
-              key={c ?? "all"}
-              aria-pressed={selected}
-              aria-label={`${c ?? "All cities"}, ${count} events`}
-              onClick={() => setCity(c)}
-              className="flex w-16 shrink-0 flex-col items-center gap-1"
-            >
-              <span
-                className={`flex size-16 items-center justify-center rounded-full font-display text-title tabular-nums ring-2 ring-offset-2 ring-offset-black ${
-                  selected ? "bg-lime text-ink ring-lime" : "bg-ink text-snow ring-pink"
-                }`}
-              >
-                {count}
-              </span>
-              <span className="w-full truncate text-center text-tab">{c ?? "All"}</span>
-            </button>
-          );
-        })}
+      <div className="-mx-6 flex gap-2 overflow-x-auto px-6 py-1" role="group" aria-label="Filter by city">
+        {[null, ...cities].map((c) => (
+          <button
+            key={c ?? "all"}
+            aria-pressed={c === city}
+            onClick={() => setCity(c)}
+            className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-chip ${
+              c === city ? "bg-lime text-ink" : "border border-pink"
+            }`}
+          >
+            {c ?? "All cities"}
+          </button>
+        ))}
       </div>
-      {shown.length === 0 && (
-        <section className="flex flex-col gap-3 rounded-card border border-pink p-5">
-          <p className="text-label text-snow/70 uppercase">No events</p>
-          <p className="font-display text-title-sm">Nothing on the calendar here yet.</p>
-          {city && (
-            <button className={primaryButton} onClick={() => setCity(null)}>
-              Show all cities
-            </button>
-          )}
+
+      {forming.length > 0 && (
+        <section aria-labelledby="squads-forming" className="flex flex-col gap-3">
+          <h2 id="squads-forming" className="text-label text-snow/70 uppercase">
+            Squads forming
+          </h2>
+          <ul className="flex flex-col gap-4">
+            {forming.map((e, i) => (
+              <li key={e.id}>
+                {/* un singur card erou pe ecran: cel mai apropiat */}
+                <EventTicket event={e} hero={i === 0} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
-      <ul className="flex flex-col gap-10">
-        {shown.map((e) => (
-          <li key={e.id}>
-            <EventCard event={e} liked={likes.includes(e.id)} onLike={() => toggle(e.id)} />
-          </li>
-        ))}
-      </ul>
+
+      {later.length > 0 && (
+        <section aria-labelledby="more-nights" className="flex flex-col gap-1">
+          <h2 id="more-nights" className="text-label text-snow/70 uppercase">
+            More nights · no squads yet
+          </h2>
+          <ul className="flex flex-col divide-y divide-snow/12">
+            {later.map((e) => (
+              <li key={e.id}>
+                <EventRow event={e} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
