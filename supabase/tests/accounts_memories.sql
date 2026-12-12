@@ -84,7 +84,7 @@ set lock_timeout = '5s';
   v_n := public.create_memories('dddddddd-0000-4000-8000-000000000001'); if v_n <> 2 then raise exception 'FAIL T5 created %', v_n; end if;
   v_n := public.create_memories('dddddddd-0000-4000-8000-000000000001'); if v_n <> 0 then raise exception 'FAIL T5 not idempotent'; end if;
   v_n := public.create_memories('dddddddd-0000-4000-8000-000000000002'); if v_n <> 0 then raise exception 'FAIL T5 live drop'; end if;
-  if exists (select 1 from public.memories m join public.drops d on d.id = m.drop_id where m.unlock_at <> d.starts_at + interval '21 days') then raise exception 'FAIL T5 unlock_at'; end if;
+  if exists (select 1 from public.memories m join public.drops d on d.id = m.drop_id where m.drop_id in ('dddddddd-0000-4000-8000-000000000001','dddddddd-0000-4000-8000-000000000002') and m.unlock_at <> d.starts_at + interval '21 days') then raise exception 'FAIL T5 unlock_at'; end if;
   if not public.email_taken('  FAN-B@kru.test ') or public.email_taken('nobody@kru.test') then raise exception 'FAIL T5 email_taken'; end if;
   -- ruta de deblocare și /api/me/photo scriu cu service_role
   update public.profiles set consent_at = now(), age_confirmed_at = now(), parental_consent_at = null where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

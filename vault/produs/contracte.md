@@ -17,11 +17,11 @@ Contractele sunt singurul loc unde se întâlnesc bucățile fiecăruia. După c
 ## Fluxul DROP, pas cu pas
 Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract.
 
-1. **Join** (Frontend → Backend). Fanul scanează QR-ul și ajunge pe `/join/[squadId]`. Aplicația face sign-in anonim în Supabase, fanul își scrie un nickname, apoi se creează rândul din `profiles` (id = `auth.uid()`) și cel din `squad_members`. Fanul ajunge pe `/drop`. Fanul rămâne anonim. Contul vine după DROP (pasul 9), peste aceeași sesiune, deci `auth.uid()` și `profile_id` nu se schimbă. Join-ul rămâne exact cum e: `upsert` pe `profiles` cu `{ id, handle, display_name }`, apoi rândul din `squad_members`.
-2. **Gata de filmat** (Frontend). Pe `/drop` fanul dă voie la cameră și intră în Presence pe canalul `drop:{event_id}`, cu `{ profile_id, squad_id }`. Dashboard-ul numără prezențele: ăsta e KPI-ul „fans ready to film”. Un fan care nu e pe `/drop` cu camera pornită nu filmează nimic.
+1. **Join** (Frontend → Backend). Fanul scanează QR-ul și ajunge pe `/join/[squadId]`. Aplicația face sign-in anonim în Supabase, fanul își scrie un nickname, apoi se creează rândul din `profiles` (id = `auth.uid()`) și cel din `squad_members`. Fanul ajunge pe `/drop`. Fanul rămâne anonim. Contul vine după DROP (pasul 9), peste aceeași sesiune, deci `auth.uid()` și `profile_id` nu se schimbă. Join-ul rămâne exact cum e: `upsert` pe `profiles` cu `{ id, handle, display_name }`, apoi rândul din `squad_members`. **Solo** (fără squad, din 12 dec, 15:55): fanul intră la eveniment, nu într-un squad: același `upsert` pe `profiles`, apoi rândul lui din `event_fans` (`event_id`, `profile_id`), fără `squad_members`. Un fan e ori solo, ori într-un squad (Ghid §9).
+2. **Gata de filmat** (Frontend). Pe `/drop` fanul dă voie la cameră și intră în Presence pe canalul `drop:{event_id}`, cu `{ profile_id, squad_id }` (`squad_id: null` pentru un fan solo). Dashboard-ul numără prezențele: ăsta e KPI-ul „fans ready to film”. Un fan care nu e pe `/drop` cu camera pornită nu filmează nimic.
 3. **DROP** (Design+Pitch → Backend). Butonul de pe dashboard cheamă `POST /api/drops`. Ruta creează rândul din `drops` (`live`) și trimite pe canal `{ type: "countdown", drop_id, starts_at }`, cu `starts_at` = ora serverului + 5 s (3 s până la 12 dec, 14:15; la test broadcast-ul ajunsese doar cu 1,6 s înainte).
 4. **Filmare** (Frontend). Fiecare telefon numără până la `starts_at` și filmează 15 s.
-5. **Upload** (Frontend → Backend). Telefonul cheamă `POST /api/drops/[id]/clips`. Ruta creează rândul din `drop_clips` și răspunde cu un signed upload URL (`path`, `token`). Telefonul urcă fișierul cu `uploadToSignedUrl(path, token, file)` și arată „clip trimis”. Dashboard-ul primește rândul nou din `drop_clips` și crește contorul de clipuri de pe proiector.
+5. **Upload** (Frontend → Backend). Telefonul cheamă `POST /api/drops/[id]/clips` (cu `squad_id` sau, solo, cu `squad_id: null`). Ruta creează rândul din `drop_clips` și răspunde cu un signed upload URL (`path`, `token`). Telefonul urcă fișierul cu `uploadToSignedUrl(path, token, file)` și arată „clip trimis”. Dashboard-ul primește rândul nou din `drop_clips` și crește contorul de clipuri de pe proiector.
 6. **Sfârșit** (Design+Pitch → Backend → AI). La `starts_at + 30 s`, dashboard-ul cheamă `POST /api/drops/[id]/end`. Ruta pune `drops.status = ended`, trimite `{ type: "ended", drop_id }` și creează rândul din `drop_edits` cu `queued`. Apoi dashboard-ul cheamă `POST /api/ai/drop-edit`. Dacă AI a ales la spike worker-ul local, worker-ul ia singur rândurile `queued` și apelul ăsta nu mai e nevoie. `/end` oprește doar clipurile noi: un telefon care are deja signed upload URL-ul își termină upload-ul și după `ended`. Măsurat la testul din 12 dec, 13:38: un clip de 12 MB a ajuns în Storage la `starts_at + 40 s`, deci după `/end`. Tot `/end` creează memories: câte un rând în `memories` pentru fiecare clip din `drop_clips` al drop-ului, cu `unlock_at = drops.starts_at + 21 de zile`. Un al doilea apel adaugă doar ce lipsește. Dacă pasul ăsta pică, `/end` răspunde la fel. *Gata* (testat pe producție, 12 dec, 15:34).
 7. **Tăiere** (AI). Pune `processing` și așteaptă fișierele: pentru fiecare rând din `drop_clips` al drop-ului trebuie să existe fișierul de la `storage_path`. Verifici la ~2 s, cel mult 60 s de la `queued`, apoi folosești doar clipurile care chiar există în `drop-clips/{drop_id}/`. Ordinea la final:
    - urci `drop-edits/{drop_id}.mp4`;
@@ -64,16 +64,18 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 | `squad_members` | squad_id, profile_id, joined_at | cheie primară compusă |
 | `messages` | id, squad_id, profile_id, body, created_at | chat. body are 1–500 caractere |
 | `drops` | id, event_id, artist_id, status (`armed` / `live` / `ended`), starts_at, created_at | starts_at e null doar cât drop-ul e `armed` |
-| `drop_clips` | id, drop_id, squad_id, profile_id, storage_path, duration_ms, ai_score, used_in_edit, created_at | un clip de fan. Unic pe (drop_id, profile_id): retry-ul e upsert. `used_in_edit` (implicit `false`) îl pune AI pe `true` când clipul intră în montajul final |
+| `drop_clips` | id, drop_id, squad_id, profile_id, storage_path, duration_ms, ai_score, used_in_edit, created_at | un clip de fan. `squad_id` e `null` la un fan solo (punctele lui merg în `solo_points`). Unic pe (drop_id, profile_id): retry-ul e upsert. `used_in_edit` (implicit `false`) îl pune AI pe `true` când clipul intră în montajul final |
 | `drop_edits` | id, drop_id, status (`queued` / `processing` / `ready` / `failed`), video_path, caption, hashtags `text[]`, ready_at, created_at, updated_at | rezultatul AI. Ăsta e „Drop clip”-ul din UI; `drop_clips` are doar clipurile brute ale fanilor. Unul singur per drop (drop_id unic). `hashtags` sunt fără „#” (îl pune UI-ul), implicit `{}`. `updated_at` și `ready_at` se pun singure: `ready_at` = ultima trecere pe `ready` (AI nu-l trimite) |
-| `squad_points` | squad_id, event_id, points | view: 10 puncte pentru fiecare clip din `drop_clips` |
-| `drop_stats` | drop_id, event_id, clips, fans, squads, cities, edit_status, ready_at, seconds_to_ready | view: rezumatul unui drop, pentru dashboard. `fans` = `clips` (un fan are un singur clip pe drop). `cities` numără doar profilurile cu `city` completat; join-ul nu-l cere acum, deci e 0 și îl arăți doar dacă e > 0. `seconds_to_ready` = de la `starts_at` până la `ready_at` (DROP, filmare, așteptarea de 30 s și AI), doar când `edit_status = 'ready'`; timpul doar al AI-ului e `ready_at − created_at` din `drop_edits` |
+| `squad_points` | squad_id, event_id, points | view: 10 puncte pentru fiecare clip din `drop_clips` cu squad; clipurile solo nu intră |
+| `event_fans` | event_id, profile_id, joined_at | fanii care participă **singuri** la un eveniment (fără squad). Cheie primară compusă. Fanul intră și iese doar el. `POST /api/drops/[id]/clips` cere rândul ăsta pentru un clip solo |
+| `solo_points` | event_id, profile_id, handle, avatar_color, points | view: clasamentul solo, 10 puncte pentru fiecare clip fără squad, pe evenimentul drop-ului. Apar și fanii din `event_fans` care n-au filmat încă (0 puncte), iar punctele câștigate rămân și dacă fanul iese de la eveniment |
+| `drop_stats` | drop_id, event_id, clips, fans, squads, cities, edit_status, ready_at, seconds_to_ready, solo_fans | view: rezumatul unui drop, pentru dashboard. `solo_fans` = câți fani au filmat singuri; `squads` numără doar squad-urile. `fans` = `clips` (un fan are un singur clip pe drop). `cities` numără doar profilurile cu `city` completat; join-ul nu-l cere acum, deci e 0 și îl arăți doar dacă e > 0. `seconds_to_ready` = de la `starts_at` până la `ready_at` (DROP, filmare, așteptarea de 30 s și AI), doar când `edit_status = 'ready'`; timpul doar al AI-ului e `ready_at − created_at` din `drop_edits` |
 | `rewards` | id, event_id, rank (1–3), kind (`meet_greet` / `backstage` / `merch` / `shoutout`), title, created_at | premiile din Battles: câte 3 pe fiecare eveniment cu design. `rank` 1 = premiul squad-ului de pe primul loc în `squad_points`; un singur premiu pe loc. Titlurile nu conțin nume de artiști (Art. 9.1) |
 | `memories` | id, profile_id, event_id, drop_id, clip_id, unlock_at, seen_at, created_at | clipul fanului dintr-un drop, ca amintire. Unic pe (profile_id, drop_id) și pe clip_id. Îl creează `/end`, cu `unlock_at = drops.starts_at + 21 de zile` (nu `events.ends_at`: evenimentele demo sunt în 2027). Fanul vede doar rândurile lui deja deblocate și schimbă doar `seen_at`. Merge și pentru fanii anonimi. Nu e în realtime |
 
 Cine scrie ce (RLS): toată lumea citește tot, cu două excepții: din `profiles` se citesc doar coloanele publice, iar `memories` le vede fiecare fan doar pe ale lui, deblocate. Fanul are rolul `authenticated`, fie că e anonim, fie că are cont. El:
 - își creează și își schimbă doar profilul lui, și doar `handle`, `display_name`, `city` și `avatar_color`;
-- intră și iese doar el din squad;
+- intră și iese doar el din squad și din `event_fans` (solo);
 - scrie mesaje doar în squad-urile în care e membru;
 - pune `seen_at` doar pe memories lui deblocate.
 `events`, `event_artists`, `artists`, `squads`, `drops`, `drop_clips`, `drop_edits`, `rewards`, `memories` și coloanele contului din `profiles` le scrie doar serverul, cu `SUPABASE_SECRET_KEY`.
@@ -109,7 +111,7 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 - UPDATE pe `drop_clips`, filtrat pe `profile_id` → telefonul fanului (creditul de la pasul 8): `.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'drop_clips', filter: 'profile_id=eq.' + profileId }, ({ new: clip }) => ...)`. `clip.used_in_edit` e `true` când clipul a intrat în montaj. Testat pe 12 dec, 13:40: UPDATE-ul filtrat pe `profile_id` ajunge la un client abonat, la fel ca UPDATE-urile pe `drop_edits` (`processing`, apoi `ready` cu `ready_at` și `hashtags`). Două reguli:
   - Fiecare abonare postgres_changes are canalul ei (ex. `credit:` + dropId); nu pui niciodată postgres_changes pe `drop:{event_id}`, unde stau countdown-ul și presence.
   - Postgres changes nu se reiau: un telefon care nu era abonat în momentul update-ului nu-l mai primește. La `SUBSCRIBED` și la revenirea în aplicație (`visibilitychange`) citești o dată rândul.
-- Realtime nu merge pe view-uri (`squad_points`, `drop_stats`): le recitești la INSERT în `drop_clips` și la UPDATE în `drop_edits`.
+- Realtime nu merge pe view-uri (`squad_points`, `solo_points`, `drop_stats`): le recitești la INSERT în `drop_clips` și la UPDATE în `drop_edits`.
 - `memories` nu e în `supabase_realtime`: un rând care se deblochează odată cu timpul nu scrie nimic, deci nu vine niciun eveniment. Ecranul Me recitește `GET /api/me/memories` la deschidere și la `visibilitychange`.
 - Pe canalul `drop:{event_id}` apare broadcast-ul `memories`, doar la deblocarea de demo: `.on('broadcast', { event: 'memories' }, ({ payload }) => ...)`, cu payload `{ type: 'memories', drop_id }`. Telefonul care îl prinde recitește memories.
 
@@ -117,7 +119,7 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 | Rută | Cine o face | Primește | Răspunde |
 |---|---|---|---|
 | `POST /api/drops` | Backend | `{ event_id }`, opțional: fără body se folosește evenimentul demo | `201 { drop_id, starts_at }`. `409 { error, drop_id, starts_at }` dacă pe eveniment rulează deja un drop din ultimele 30 s (dublu-click). `404` dacă evenimentul nu există. *Gata* |
-| `POST /api/drops/[id]/clips` | Backend | `{ squad_id, ext, duration_ms }`, cu `ext` = `'webm'` / `'mp4'`. Fanul vine din sesiunea lui, nu din body: `fetch` din browser pe același domeniu, iar cookie-urile de sesiune pleacă singure | `201 { clip_id, path, token }`, apoi `supabase.storage.from('drop-clips').uploadToSignedUrl(path, token, blob, { contentType })`. Un retry întoarce același `clip_id` și suprascrie fișierul. `401` fără sesiune, `403` dacă fanul nu e în squad, `404` drop inexistent, `409` drop terminat. *Gata* |
+| `POST /api/drops/[id]/clips` | Backend | `{ squad_id, ext, duration_ms }`, cu `ext` = `'webm'` / `'mp4'` și `squad_id` = squad-ul fanului sau `null` pentru un fan solo. Fanul vine din sesiunea lui, nu din body: `fetch` din browser pe același domeniu, iar cookie-urile de sesiune pleacă singure | `201 { clip_id, path, token }`, apoi `supabase.storage.from('drop-clips').uploadToSignedUrl(path, token, blob, { contentType })`. Un retry întoarce același `clip_id` și suprascrie fișierul. `401` fără sesiune, `403` dacă fanul nu e în squad, `403` cu `reason: 'wrong_event'` dacă squad-ul e la alt eveniment, `403` cu `reason: 'not_at_event'` dacă un fan solo nu e în `event_fans` la evenimentul drop-ului, `404` drop inexistent, `409` drop terminat. *Gata* (solo din 12 dec, 15:55) |
 | `POST /api/drops/[id]/end` | Backend | nimic | `201 { drop_edit_id }`: drop-ul trece pe `ended`, pleacă `ended` pe canal și se creează rândul `queued` din `drop_edits`. Se poate apela de mai multe ori: un al doilea apel întoarce `200` cu același `drop_edit_id`. `404` drop inexistent, `409` drop care nu e live. *Gata*. Creează și memories, câte unul pentru fiecare clip, blocate până la `starts_at + 21 de zile`; un al doilea apel le completează pe cele care lipsesc; dacă pasul ăsta pică, răspunsul e același. *Gata* |
 | `POST /api/ai/drop-edit` | AI | `{ drop_id }` | `{ status }` |
 | `POST /api/ai/caption` | AI | `{ drop_id }` | `{ caption, hashtags }` |
@@ -143,8 +145,9 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 15:19)
+### Ce e nou pentru Frontend (12 dec, 15:52)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **DROP solo, fără squad** (§9, 15:52): `event_fans`, `squad_id: null` la `/clips`, clasamentul `solo_points` și `drop_stats.solo_fans` sunt pe Supabase. Ce ai cu squad-uri merge la fel; în plus, `/clips` refuză un squad de la alt eveniment (`403 wrong_event`).
 - **Atenție, migrația `accounts_memories` e pe Supabase (15:18):** din `profiles` citești doar coloane explicite; `select('*')` și `profiles(*)` dau eroare `42501`. Select-urile de acum (`profiles(id, handle)`, `profiles(id, handle, avatar_color)`) și join-ul merg la fel (testat).
 - **Cont cu poză și vârstă 14+** (§6) și **Memories** (§8): contractul e scris, iar Memories e *Gata* pe producție (15:37; testat cap-coadă cu un telefon: DROP, `/end`, memory blocat, deblocare, clipul se redă). Contul e *În lucru*, pe la ~21:00; până atunci lucrezi pe mock după exemplele de aici.
 - **Pozele în preview** (§5): `GET /api/squads/[id]/members` (*În lucru*).
@@ -268,6 +271,25 @@ Pașii sunt la „Fluxul DROP” (pasul 9), iar rutele și erorile la „API”.
 - Fără push și fără realtime: card sau banner când deschizi aplicația.
 - Merge și pentru fanii anonimi. Contul face memory-ul să reziste: pe alt telefon sau după ce Safari șterge sesiunea.
 - **Demo:** pe dashboard, după „Ready to post”, butonul „⏩ 21 de zile” cheamă `POST /api/drops/${dropId}/memories/unlock`. La `404` flag-ul e oprit și ascunzi butonul. Pe `/drop`, după `ended`, poți asculta broadcast-ul `memories` și arăta „Memory deblocat”, cu link spre Me.
+
+### 9. DROP solo, fără squad (pe Supabase din 12 dec, 15:55)
+Cerut de Andrei: la DROP participi și singur, cu puncte și cu un clasament separat de cel al squad-urilor.
+- **Join solo:** un buton „Join solo” pe pagina evenimentului (și, dacă vrei, un QR per eveniment pe o rută a ta, de exemplu `/join/event/[eventId]`).
+  - Ca join-ul de acum: `signInAnonymously()` dacă n-ai sesiune, apoi `profiles.upsert({ id, handle, display_name })`.
+  - În loc de `squad_members`: `supabase.from('event_fans').upsert({ event_id: eventId, profile_id: user.id }, { ignoreDuplicates: true })`.
+  - Un fan e ori solo, ori într-un squad. La join solo ieși din squad-ul vechi, ca acum. La join într-un squad poți șterge rândul din `event_fans` pentru eveniment; punctele solo câștigate rămân în clasament.
+  - `kru.profile` are `squadId: null` (și `squadName: null`), plus `eventId`.
+- **`/drop` pentru un fan solo:**
+  - același canal, `drop:${eventId}`; presence: `track({ profile_id, squad_id: null })`;
+  - `POST /api/drops/${dropId}/clips` cu `{ squad_id: null, ext, duration_ms }`;
+  - `403` cu `reason: 'not_at_event'` (nu e înscris la eveniment) sau `reason: 'wrong_event'` (squad-ul lui e la alt eveniment): trimiți fanul la join, ca la 403 de acum;
+  - creditul: „+10 for you” în loc de „+10 pentru squad”. Memories și creditul de montaj merg la fel.
+- **Două clasamente pe eveniment:**
+  - squad-uri, ca acum: `squad_points`;
+  - solo: `supabase.from('solo_points').select('profile_id, handle, avatar_color, points').eq('event_id', eventId).order('points', { ascending: false })`. Apar și fanii înscriși cu 0 puncte;
+  - realtime nu merge pe view-uri: le recitești la fiecare INSERT din `drop_clips`.
+- **Dashboard:** `drop_stats.solo_fans`, de exemplu „3 squads · 2 solo” în rezumat. „Fans ready to film” numără deja și fanii solo (presence). Pe proiector poți pune ambele clasamente.
+- **Doar pentru squad-uri:** chatul, Battles și premiile (`rewards`). Un fan solo nu are chat. Pe Me ascunzi secțiunile de squad, iar „Leave” devine `supabase.from('event_fans').delete().eq('event_id', eventId).eq('profile_id', profileId)`.
 
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:

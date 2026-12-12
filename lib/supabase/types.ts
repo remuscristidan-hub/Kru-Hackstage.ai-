@@ -69,7 +69,7 @@ export type Database = {
           duration_ms: number | null
           id: string
           profile_id: string
-          squad_id: string
+          squad_id: string | null
           storage_path: string
           used_in_edit: boolean
         }
@@ -81,7 +81,7 @@ export type Database = {
           duration_ms?: number | null
           id?: string
           profile_id: string
-          squad_id: string
+          squad_id?: string | null
           storage_path: string
           used_in_edit?: boolean
         }
@@ -92,7 +92,7 @@ export type Database = {
           duration_ms?: number | null
           id?: string
           profile_id?: string
-          squad_id?: string
+          squad_id?: string | null
           storage_path?: string
           used_in_edit?: boolean
         }
@@ -259,6 +259,40 @@ export type Database = {
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_fans: {
+        Row: {
+          event_id: string
+          joined_at: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          joined_at?: string
+          profile_id: string
+        }
+        Update: {
+          event_id?: string
+          joined_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_fans_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_fans_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -598,6 +632,7 @@ export type Database = {
           fans: number | null
           ready_at: string | null
           seconds_to_ready: number | null
+          solo_fans: number | null
           squads: number | null
         }
         ComputedFields: never
@@ -610,6 +645,17 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      solo_points: {
+        Row: {
+          avatar_color: string | null
+          event_id: string | null
+          handle: string | null
+          points: number | null
+          profile_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       squad_points: {
         Row: {

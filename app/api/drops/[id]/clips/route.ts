@@ -4,6 +4,10 @@ import { createClient } from '@/lib/supabase/server'
 // POST /api/drops/[id]/clips (contracte.md, Fluxul DROP, pasul 5)
 // Primește { squad_id, ext, duration_ms }. Fanul (profile_id) vine din sesiunea
 // lui anonimă (cookie-uri, JWT verificat), niciodată din body.
+// squad_id = squad-ul fanului, care trebuie să fie la evenimentul drop-ului;
+// punctele merg la squad. squad_id null (sau lipsă) = fanul filmează singur:
+// trebuie să fie în event_fans pentru evenimentul drop-ului, iar punctele merg
+// în solo_points.
 // Face upsert în drop_clips pe (drop_id, profile_id), ca retry-ul să nu dubleze
 // clipul, și răspunde 201 { clip_id, path, token }. Telefonul urcă apoi fișierul
 // cu supabase.storage.from('drop-clips').uploadToSignedUrl(path, token, file,
@@ -35,10 +39,12 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
     return Response.json({ error: 'Body must be valid JSON.' }, { status: 400 })
   }
 
-  const squadId = body?.squad_id
-  if (typeof squadId !== 'string' || !UUID_RE.test(squadId)) {
-    return Response.json({ error: 'squad_id must be a uuid.' }, { status: 400 })
+  // null sau lipsă = solo; altfel trebuie să fie un uuid
+  const rawSquadId = body?.squad_id
+  if (rawSquadId !== undefined && rawSquadId !== null && (typeof rawSquadId !== 'string' || !UUID_RE.test(rawSquadId))) {
+    return Response.json({ error: 'squad_id must be a uuid or null.' }, { status: 400 })
   }
+  const squadId = typeof rawSquadId === 'string' ? rawSquadId : null
   const ext = body?.ext
   if (typeof ext !== 'string' || !EXTENSIONS.includes(ext as Extension)) {
     return Response.json({ error: "ext must be 'webm' or 'mp4'." }, { status: 400 })
@@ -59,7 +65,7 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
 
   const { data: drop, error: dropError } = await admin
     .from('drops')
-    .select('id, status')
+    .select('id, status, event_id')
     .eq('id', dropId)
     .maybeSingle()
   if (dropError) {
@@ -73,19 +79,43 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
     return Response.json({ error: 'This drop is not live anymore.' }, { status: 409 })
   }
 
-  // Punctele merg la squad, deci fanul trebuie să fie membru în squad-ul trimis.
-  const { data: membership, error: membershipError } = await admin
-    .from('squad_members')
-    .select('squad_id')
-    .eq('squad_id', squadId)
-    .eq('profile_id', profileId)
-    .maybeSingle()
-  if (membershipError) {
-    console.error('POST /api/drops/[id]/clips: membership lookup failed', membershipError)
-    return Response.json({ error: 'Could not register the clip.' }, { status: 500 })
-  }
-  if (!membership) {
-    return Response.json({ error: 'You are not a member of this squad.' }, { status: 403 })
+  if (squadId) {
+    // Punctele merg la squad, deci fanul trebuie să fie membru în squad-ul trimis,
+    // iar squad-ul trebuie să fie la evenimentul drop-ului.
+    const { data: membership, error: membershipError } = await admin
+      .from('squad_members')
+      .select('squad_id, squads!inner(event_id)')
+      .eq('squad_id', squadId)
+      .eq('profile_id', profileId)
+      .maybeSingle()
+    if (membershipError) {
+      console.error('POST /api/drops/[id]/clips: membership lookup failed', membershipError)
+      return Response.json({ error: 'Could not register the clip.' }, { status: 500 })
+    }
+    if (!membership) {
+      return Response.json({ error: 'You are not a member of this squad.' }, { status: 403 })
+    }
+    if (membership.squads.event_id !== drop.event_id) {
+      return Response.json({ error: 'This squad is not at this event.', reason: 'wrong_event' }, { status: 403 })
+    }
+  } else {
+    // Solo: fanul trebuie să fie înscris la evenimentul drop-ului.
+    const { data: fan, error: fanError } = await admin
+      .from('event_fans')
+      .select('event_id')
+      .eq('event_id', drop.event_id)
+      .eq('profile_id', profileId)
+      .maybeSingle()
+    if (fanError) {
+      console.error('POST /api/drops/[id]/clips: event_fans lookup failed', fanError)
+      return Response.json({ error: 'Could not register the clip.' }, { status: 500 })
+    }
+    if (!fan) {
+      return Response.json(
+        { error: 'Join this event or a squad first.', reason: 'not_at_event' },
+        { status: 403 },
+      )
+    }
   }
 
   const path = `${dropId}/${profileId}.${ext}`

@@ -86,6 +86,7 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Conturi și Memories, partea de date (15:18):** migrația `accounts_memories` e pe Supabase, după OK-ul lui Andrei: coloanele contului în `profiles`, grant-uri pe coloane (fanii nu-și mai pot pune singuri vârsta, acordul sau poza; `select('*')` pe `profiles` dă `42501`), bucket-ul privat `avatars`, `memories` cu RLS, `create_memories` și `email_taken`. Testată cu rollback înainte și după (T1–T12, inclusiv upsert-ul de la join), advisors fără erori, tipurile regenerate. Contractul are pașii 9–10, rutele *În lucru* și Ghid §5, §6, §8.
 - **Join după migrație (15:22):** Andrei a intrat de pe telefon, în incognito, în Strobe Squad: profilul anonim și rândul din `squad_members` s-au creat. Grant-urile pe coloane nu strică fluxul de aur.
 - **Memories pe producție (15:34, testat cap-coadă):** DROP pe Subgrid cu telefonul lui Andrei → clipul (mp4, 4,6 MB) în bază și în Storage → `/end` 201, apoi 200 la repetare → un singur memory, deschis la `starts_at + 21 de zile` → fanul vede 0 (blocat) → deblocarea pentru demo (rulată local, cu flag) `unlocked: 1`, apoi `0` → fanul vede memory-ul, iar linkul semnat dă `video/mp4`. Observat: upload-ul clipului a durat ~40 s (Wi-Fi), dar memory-ul se leagă de rând, nu de fișier.
+- **DROP solo (15:52):** migrația `solo_fans` e pe Supabase după OK-ul lui Andrei: `drop_clips.squad_id` opțional, `event_fans`, view-ul `solo_points` și `drop_stats.solo_fans`. `/clips` acceptă `squad_id: null` pentru fanii din `event_fans` și refuză un squad de la alt eveniment. Testată cu rollback înainte și după (S1–S8, plus T1–T12 de la conturi), advisors fără erori, tipurile regenerate. Contractul: Ghid §9.
 - **Urmează:** membrii cu poze (`GET /api/squads/[id]/members`), poza + vârsta (`POST /api/me/photo`), contul (`POST /api/me/account`) și `DELETE /api/me` (~21:00). Apoi a doua curățare, înainte de demo (acum și userii de test …9fc9b860 și „mod” …da31b5, plus drop-urile `70419bb8…` și `787e6208…`).
 - **Blocat de:** —
 - **Am nevoie de la:**
@@ -93,4 +94,4 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 15:37
+- **Actualizat:** 2026-12-12 15:52
