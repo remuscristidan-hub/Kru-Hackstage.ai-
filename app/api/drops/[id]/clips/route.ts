@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
@@ -17,6 +18,25 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const EXTENSIONS = ['webm', 'mp4'] as const
 type Extension = (typeof EXTENSIONS)[number]
 const MAX_DURATION_MS = 60_000
+
+type Admin = ReturnType<typeof createAdminClient>
+
+// Cursa cu /end: statusul s-a citit `live`, dar /end a terminat drop-ul (și a făcut
+// memories) înainte ca acest clip să fie salvat. Clipul are punctele, deci trebuie
+// să primească și memory-ul (contracte.md, pasul 10). create_memories e idempotentă
+// și lucrează doar pe drop-uri `ended`. Rulează după răspuns (after), ca să nu
+// întârzie upload-ul; dacă pică, memory-ul se completează la /end repetat sau la
+// deblocarea de demo, ca până acum.
+async function ensureMemoriesIfEnded(admin: Admin, dropId: string) {
+  const { data, error } = await admin.from('drops').select('status').eq('id', dropId).maybeSingle()
+  if (error) {
+    console.error('POST /api/drops/[id]/clips: status re-check failed', error)
+    return
+  }
+  if (data?.status !== 'ended') return
+  const { error: memoriesError } = await admin.rpc('create_memories', { p_drop_id: dropId })
+  if (memoriesError) console.error('POST /api/drops/[id]/clips: create_memories failed', memoriesError)
+}
 
 export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/clips'>) {
   const { id: dropId } = await ctx.params
@@ -104,6 +124,8 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
           console.error('POST /api/drops/[id]/clips: signed upload URL failed', signError)
           return Response.json({ error: 'Could not prepare the upload.' }, { status: 500 })
         }
+        // Un clip salvat în cursa cu /end poate fi fără memory: retry-ul îl completează.
+        after(() => ensureMemoriesIfEnded(admin, dropId))
         return Response.json({ clip_id: existing.id, path: signed.path, token: signed.token }, { status: 201 })
       }
     }
@@ -163,6 +185,7 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
     console.error('POST /api/drops/[id]/clips: upsert failed', clipError)
     return Response.json({ error: 'Could not register the clip.' }, { status: 500 })
   }
+  after(() => ensureMemoriesIfEnded(admin, dropId))
 
   // upsert: true, ca un retry să poată suprascrie fișierul deja urcat.
   const { data: signed, error: signError } = await admin.storage
