@@ -81,7 +81,7 @@ export function Leaderboard({ eventId }: { eventId: string }) {
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-bold">{name}</span>
                   <span className="text-body-sm text-snow/70">
-                    {row.points / 10} clips{mine ? " · Your squad" : ""}
+                    {row.points / 10} {row.points === 10 ? "clip" : "clips"}{mine ? " · Your squad" : ""}
                   </span>
                 </div>
                 <span className="font-display text-title-sm">{row.points}</span>
