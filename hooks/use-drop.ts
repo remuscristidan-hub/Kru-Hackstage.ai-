@@ -24,12 +24,19 @@ const UPLOAD_TIMEOUT_MS = 90_000;
 // Credem doar rândul din drops: statusul cerut, evenimentul nostru și starts_at din bază, nu din payload
 export async function confirmDrop(dropId: unknown, eventId: string, status: "live" | "ended") {
   if (typeof dropId !== "string") return null;
-  const { data } = await createClient()
-    .from("drops")
-    .select("id, status, event_id, starts_at")
-    .eq("id", dropId)
-    .maybeSingle();
-  return data?.status === status && data.event_id === eventId ? data.starts_at : null;
+  // pe Wi-Fi-ul sălii o citire pierdută ar însemna un telefon care nu filmează: reîncercăm de două ori.
+  // 22P02 = id care nu e uuid (trimis din consolă): nu se reîncearcă
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await createClient()
+      .from("drops")
+      .select("id, status, event_id, starts_at")
+      .eq("id", dropId)
+      .maybeSingle();
+    if (!error) return data?.status === status && data.event_id === eventId ? data.starts_at : null;
+    if (error.code === "22P02") return null;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  return null;
 }
 
 type Drop = { dropId: string; startsAt: number };
