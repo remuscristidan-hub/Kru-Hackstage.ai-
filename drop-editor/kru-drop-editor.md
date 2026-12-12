@@ -87,6 +87,38 @@ General rules:
 - **Keep real camera flashes** found in the clips at a cut; never fake them.
 - **Do not use:** person cut-outs, datamosh, per-cut tint changes, lens-flare assets, slow motion outside the final hold, punch-ins outside the drop.
 
+## Chosen recipe: 3-2-1 DROP (default since 12 Dec)
+
+The team picked this one out of 8 test edits. Use it unless the user asks for the generic plan above. On screen, the app's countdown runs beat by beat, then the drop lands on a real flash from the room. Reasons and measurements: `GHID-EDITARE.md` §8.1.
+
+- **Where the track starts:** one bar before a drop (bass up by 6 dB or more), so the drop lands on beat 4: 2.67 s at 90 BPM.
+- **Length:** 5 bars. At 90 BPM a beat is 20 frames and a 16th is 5 frames; at another tempo keep the beats and recompute the frames.
+
+| Beat | Frames | Shot | Effects |
+|---|---|---|---|
+| 0 | 20 | `bw` shot | `countdown_chip` "3", rotated −4° |
+| 1 | 20 | another `bw` shot | `countdown_chip` "2", +3° |
+| 2 | 20 | another `bw` shot | `countdown_chip` "1", −5° |
+| 3 | 17 + 3 | `stutter5` loop, then 3 frames of `black` | `bw`; the DROP sticker, −5° |
+| 4 (drop) | 20 | a shot with one real flash from the room (only one in the beat) | colour returns; `punch` |
+| 5 | 1 + 1 + 1, then 3 × 5 + 2 | micro-burst `negative`, `mirror`, `kaleido`; then a rapid run of phones, 3 frames each | — |
+| 6–10 | 20 each | 1-beat shots | — |
+| 11 (snare) | 1 + 19 | `bright_insert`, then a steady shot | — |
+| 12 | 1, 1, 2, 3, 1, 4, 8 | `freeze` burst | frames of close brightness |
+| 13 | 20 | 1-beat shot | — |
+| 14 | 32 | steady hold | — |
+| 15.6 | 8 | `two_up`: the artist on top, a phone filming at the bottom | — |
+| 16 | 1 + 1 + 1, then 57 | micro-burst `mirror`, `kaleido`, plain; then a hold | — |
+| 19 | 20 | the kru wordmark on black | squash 3 frames, overshoot 2 |
+
+**Flash limit on club footage.** Every test edit failed `flashcheck.py` on its first render. Pick shots this way:
+- **Strobe lights** change on every beat, so for holds and 1-beat shots use steady stretches: over 0.7 s, no luma change of 12 levels or more, and at most 15 levels between the brightest and the darkest frame.
+- **The drop shot** has one flash, not two.
+- **The `stutter5` chunk** has its 5 frames within 15 luma levels. Never loop a dark frame.
+- **Freeze-burst frames** stay within ±20 average luma. Drop the black frame when its neighbours are bright.
+- **Never put two bright events next to each other:** a real flash, a `bright_insert` or a `white` frame.
+- **`whiteout_strobe`** gets only 2 frames.
+
 ## Effect recipes
 
 All verified on ffmpeg 9.1. They go in the per-shot chain after the scale/crop to 1080×1920 and `fps=30`, where `t` is the time inside the shot. The Homebrew ffmpeg on Dan's Mac has no `drawtext` (no freetype): render any text as a PNG with PIL and `overlay` it, like `montage.label_png`.
@@ -116,6 +148,9 @@ All verified on ffmpeg 9.1. They go in the per-shot chain after the scale/crop t
 | `two_up` | 7–8 frames on the half-beat before an accent; two phones, same moment | `[a]scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960[a1];[b]scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960[b1];[a1][b1]vstack` | 7–8 |
 | `bw` / `bw_to_color` | build shots / the shot that lands on the drop | `hue=s=0` / `hue=s='if(lt(t\,X)\,0\,1)'` | — |
 | `punch_in` | a downbeat shot | `crop=iw/1.15:ih/1.15,scale=1080:1920` (decaying version: `zoompan` as in `styles._seg_filter`) | — |
+| `punch` | the drop shot (3-2-1 DROP) | `scale=w='2*trunc(1080*(1+0.14*exp(-n*0.22))/2)':h=-2:eval=frame,crop=1080:1920` | whole shot |
+| `stutter5` | the last beat before the drop (3-2-1 DROP); no grey frame | `trim=end_frame=5,loop=loop=K:size=5:start=0,setpts=N/30/TB`, `K` = frames/5 | 5-frame cycle |
+| `countdown_chip` / DROP sticker | a `bw` shot | a PNG chip (`punk` fill, `ink` digit, Bricolage, pill radius) as a 2nd input: `[1:v]format=rgba,scale=330:-1,rotate=R*PI/180:c=none:ow=rotw(iw):oh=roth(ih)[st];[shot][st]overlay=(W-w)/2:(H-h)/2:shortest=1` (DROP sticker: width 640) | whole shot |
 | `fade_out` | the last beat, only for a non-looping export | `fade=t=out:st=X:d=B` and `afade=t=out:st=X:d=B` | 1 beat |
 
 Do not use: contrast in `eq` for flashes (it darkens dark club footage instead of brightening it), `drawtext` (missing here), a global LUT or a black lift (§5 of the guide).

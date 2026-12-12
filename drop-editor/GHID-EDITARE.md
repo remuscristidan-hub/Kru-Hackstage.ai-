@@ -307,6 +307,43 @@ Cu puține clipuri:
 
 Același clip nu apare de două ori la rând.
 
+### 8.1 Varianta aleasă: „3·2·1 DROP” (12 dec)
+
+Dan a ales-o dintre 8 montaje de test, făcute pe filmări din club și pe Regina (90 BPM). Ideea: pe ecran apare numărătoarea din aplicație, beat cu beat, iar drop-ul vine pe un flash real din sală.
+
+- **Unde pornește piesa:** cu o bară înainte de un drop (basul crește cu ≥ 6 dB). Drop-ul cade pe beat-ul 4, adică la 2,67 s la 90 BPM.
+- **Lungimea:** 5 bare = 13,33 s. La 90 BPM, un beat = 20 de frame-uri, iar o șaisprezecime = 5.
+- **La alt tempo** păstrezi beat-urile și recalculezi frame-urile.
+
+| Beat | Timp | Frame-uri | Ce | Efecte |
+|---|---|---|---|---|
+| 0 | 0,00 | 20 | cadru alb-negru | chip „3”, rotit −4° |
+| 1 | 0,67 | 20 | alt cadru alb-negru | chip „2”, rotit +3° |
+| 2 | 1,33 | 20 | alt cadru alb-negru | chip „1”, rotit −5° |
+| 3 | 2,00 | 17 + 3 | buclă de stutter pe o șaisprezecime (5 frame-uri), apoi 3 frame-uri negre | alb-negru; stickerul DROP, rotit −5° |
+| 4 (drop) | 2,67 | 20 | un cadru cu un flash real din sală, unul singur în beat | culoarea revine; `punch` (zoom de 1,14×, care se stinge) |
+| 5 | 3,33 | 1 + 1 + 1, apoi 3 × 5 + 2 | micro-rafală (negativ, oglindă, caleidoscop), apoi rafala de telefoane, câte 3 frame-uri | — |
+| 6–10 | 4,00–7,33 | câte 20 | cadre de 1 beat: mâini, telefoane, scena | — |
+| 11 (snare) | 7,33 | 1 + 19 | un frame luminos din alt telefon, apoi un cadru stabil | `bright_insert` |
+| 12 | 8,00 | 1, 1, 2, 3, 1, 4, 8 | rafală de fotografii (cadre înghețate) | luminozități apropiate |
+| 13 | 8,67 | 20 | cadru de 1 beat | — |
+| 14 | 9,33 | 32 | hold pe un cadru stabil | — |
+| 15,6 | 10,40 | 8 | artistul sus, un telefon care filmează jos | `two_up` |
+| 16 (final) | 10,67 | 1 + 1 + 1, apoi 57 | micro-rafală (oglindă, caleidoscop, simplu), apoi hold | — |
+| 19 | 12,67 | 20 | wordmark-ul „kru.” pe negru | squash 3 frame-uri, overshoot 2 |
+
+**Chip-urile 3·2·1:** fundal `punk`, cifra `ink`, Bricolage, cu radius de pastilă. Au ~330 px lățime pe cadrul de 1080 și sunt centrate. Le randezi ca PNG (ffmpeg-ul de aici nu are `drawtext`) și le pui cu `overlay`, ca stickerul DROP. Nu pui cifra lime direct pe imagine: zonele deschise din cadru o fac ilizibilă (1,2:1, vezi design system).
+
+**Ce am învățat la randare.** Pe testul din 12 dec, toate cele 8 montaje au picat întâi limita de flash-uri (§7). Regulile de mai jos le-au adus sub limită:
+- **Stroboscopul din club** schimbă lumina pe fiecare beat. Pentru hold-uri și cadrele de 1 beat alegi bucăți stabile: pe 0,7 s, nicio schimbare de ≥ 12 niveluri de luminanță și o diferență de cel mult 15 între cel mai luminos și cel mai întunecat frame.
+- **Pe drop:** un cadru cu un singur flash. Unul cu două flash-uri în același beat dă singur 4 schimbări.
+- **Bucla de stutter:** fără frame-ul gri din referință. Cele 5 frame-uri din buclă trebuie să aibă luminanțe apropiate (diferență de cel mult 15): un frame întunecat repetat în buclă devine stroboscop.
+- **Rafala de fotografii:** cadre cu luminanța medie apropiată (în ±20). Frame-ul negru din mijloc rămâne doar dacă vecinii lui nu sunt luminoși.
+- **Două explozii de lumină** (flash real, insert luminos, un cadru alb) nu stau una lângă alta.
+- **White-out-ul:** doar 2 frame-uri, nu alternanța de 6 din §4.2.
+
+Rezultatul final: 3 flash-uri/s în cea mai rea secundă (la limită), −13,5 LUFS, 16 MB. Kick-urile cad la 0–13 ms după tăieturi; doar unul cade cu 27 ms înaintea tăieturii.
+
 ## 9. Ce propunem pentru pipeline-ul AI (`scripts/ai/`)
 
 Zona e a owner-ului AI: Dan îi trimite propunerea în chatul echipei, iar AI decide ce intră.
