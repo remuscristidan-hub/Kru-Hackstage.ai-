@@ -31,6 +31,11 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
   if (claimsError || !profileId) {
     return Response.json({ error: 'No session. Join a squad first.' }, { status: 401 })
   }
+  // Aplicația merge doar cu cont (migrația accounts_required): o sesiune anonimă
+  // e doar pasul temporar cât fanul își face contul.
+  if (claimsData.claims.is_anonymous !== false) {
+    return Response.json({ error: 'Create your account first.', reason: 'account_required' }, { status: 403 })
+  }
 
   let body: { squad_id?: unknown; ext?: unknown; duration_ms?: unknown } | null
   try {

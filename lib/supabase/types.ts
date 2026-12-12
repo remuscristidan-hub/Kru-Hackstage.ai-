@@ -882,6 +882,7 @@ export type Database = {
       create_memories: { Args: { p_drop_id: string }; Returns: number }
       email_taken: { Args: { p_email: string }; Returns: boolean }
       handle_available: { Args: { p_handle: string }; Returns: boolean }
+      jwt_is_account: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
