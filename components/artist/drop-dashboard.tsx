@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Film } from "lucide-react";
 import { DropButton } from "@/components/artist/drop-button";
 import { DropStage } from "@/components/artist/drop-stage";
 import { initials } from "@/components/fan/initials";
@@ -42,6 +44,16 @@ export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: st
           {eventLabel && <span className="truncate text-label text-snow/70 uppercase">{eventLabel}</span>}
         </div>
         <div className="flex shrink-0 items-center gap-3">
+          {/* tab nou: dashboard-ul (și un DROP în curs) rămâne deschis pe proiector */}
+          <Link
+            href="/artist/drops"
+            target="_blank"
+            rel="noopener"
+            className="flex min-h-11 items-center gap-2 rounded-full border border-pink px-4 text-chip"
+          >
+            <Film size={16} aria-hidden />
+            Your drops
+          </Link>
           {live && (
             // mock: înlocuiește cu components/brand/LiveBadge
             <span className="flex items-center gap-2 rounded-full bg-pink px-3.5 py-2 text-chip font-bold text-black">
