@@ -13,7 +13,7 @@ Ce fișiere sunt ale tale și ce nu atingi: [[ownership]].
 1. Creezi proiectul Supabase (regiune EU) și pornești **Anonymous sign-ins** din setările de Auth. Ridici limita de sign-in-uri anonime (implicit 30 pe oră de pe același IP, iar telefoanele juriului vor fi pe Wi-Fi-ul sălii). Trimiți URL-ul și cheile echipei pe privat, cu numele din [[contracte]]. După `[FE] scaffold pe main` le pui pe Vercel (ești membru în echipa Vercel), **înainte** să dai push la clienții Supabase, altfel build-ul de pe `main` pică.
 2. Migrația v0 din [[contracte]]: tabelele, view-ul `squad_points`, RLS simplu, `drop_edits` și `messages` în publicația `supabase_realtime`. Bucket-urile `drop-clips`, `drop-edits` și `drop-assets`.
 3. Seed cu datele demo și ID-urile fixe din [[contracte]], plus `lib/db/demo.ts` cu aceleași ID-uri ca și constante.
-4. **10:30** Contractele se îngheață. Generezi tipurile: `supabase link`, apoi `supabase gen types typescript --linked > lib/supabase/types.ts`.
+4. **10:30** Contractele se îngheață. Generezi tipurile: `supabase link <ref>` (o dată), apoi `supabase gen types typescript --remote > lib/supabase/types.ts`. CLI 3.x lucrează local implicit: pentru proiectul comun pui `--remote`, iar `--linked` nu mai există.
 5. Clienții Supabase (browser și server) în `lib/supabase/`, ca ceilalți să-i poată importa, și `.env.example` (după claim). Anunți `[BE] schema v0 + clienți pe main`.
 
 ## Backlog, în ordine
@@ -35,8 +35,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** pregătire. Organizația Supabase „Kru team” și proiectul „Kru” (EU) sunt create; invitațiile v-au fost trimise.
-- **Urmează:** sâmbătă 10:00, schema v0, bucket-urile și datele demo din [[contracte]].
-- **Blocat de:** —
-- **Am nevoie de la:** toți: acceptați invitația Supabase. Frontend: o părere la 10:30 despre `GET /api/time` ([[contracte]], „Ceasul comun”).
-- **Actualizat:** 2026-12-11 10:58
+- **Acum:** schema v0 și feed-ul de evenimente sunt pe Supabase: tabelele, RLS-ul, realtime, cele 3 bucket-uri și datele demo (10 evenimente, 3 artiști, 12 squad-uri). Testate pe roluri și cu advisors. Vezi [[contracte]].
+- **Urmează:** după `[FE] scaffold pe main`: tipurile în `lib/supabase/types.ts`, clienții Supabase, `lib/db/demo.ts`, apoi `POST /api/drops`.
+- **Blocat de:** scaffold-ul Frontend (pentru tipuri și clienți).
+- **Am nevoie de la:** cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul, ID-urile rămân. Frontend: nume de evenimente sau artiști scrise de mână în cod nu; le citești din DB după ID.
+- **Actualizat:** 2026-12-12 10:38
