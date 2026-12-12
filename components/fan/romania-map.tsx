@@ -41,8 +41,8 @@ const VB_W = (EAST - WEST) * KX * UNIT;
 const VB_H = (NORTH - SOUTH) * UNIT;
 const project = (lat: number, lng: number) => [(lng - WEST) * KX * UNIT, (NORTH - lat) * UNIT] as const;
 const OUTLINE = `M${BORDER.map(([lng, lat]) => project(lat, lng).map((n) => n.toFixed(1)).join(" ")).join(" L")} Z`;
-// serile din același oraș stau una lângă alta: pe toată lățimea (≥ 360 px), 46 de unități înseamnă ≥ 48 px între pin-uri
-const SPREAD = 46;
+// serile din același oraș stau una lângă alta: pe toată lățimea, 44 de unități înseamnă ≥ 45 px între pin-uri la 360 px
+const SPREAD = 44;
 
 export function RomaniaMap({ events }: { events: FeedEvent[] }) {
   const placed = events.filter((e) => CITY_COORDS[e.city]);
@@ -50,7 +50,8 @@ export function RomaniaMap({ events }: { events: FeedEvent[] }) {
   const byCity = Map.groupBy(placed, (e) => e.city);
   const cities = [...byCity].map(([city, list]) => {
     const [x, y] = project(...CITY_COORDS[city]);
-    return { city, x, y, list };
+    // primul pin stă pe oraș, celelalte spre est (la vest de Cluj e Oradea); x = mijlocul grupului, pentru etichetă
+    return { city, x: x + ((list.length - 1) / 2) * SPREAD, y, list };
   });
 
   return (
