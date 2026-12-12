@@ -7,13 +7,13 @@ import { createClient } from '@/lib/supabase/server'
 //
 // DELETE /api/me (contracte.md, tabelul API, și Ghid §6, „Ștergerea”)
 // Primește { confirm: true }. Șterge fanul din sesiune, anonim sau cu cont:
-//   200 { deleted: true, clips_removed, photo_removed, montages_kept }
+//   200 { deleted: true, clips_removed, photo_removed, snaps_removed, montages_kept }
 // Ordinea contează: căile clipurilor se citesc ÎNAINTE ca ștergerea userului să
 // șteargă în cascadă singurele rânduri care le conțin.
 // 1. Clipurile fanului din drop-clips (și ambele extensii pe fiecare drop: un
 //    retry cu altă extensie lasă un fișier nelistat).
 // 2. Poza din avatars (și dacă avatar_path e null: poate rămâne de la un flux
-//    neterminat).
+//    neterminat) și pozele din squad (squad-snaps), publicate sau doar urcate.
 // 3. Userul din Auth, hard delete. Cascada: profiles, squad_members, event_fans,
 //    messages, drop_clips, memories.
 // 4. Cookie-urile de sesiune se șterg în același răspuns.
@@ -185,6 +185,45 @@ export async function DELETE(request: Request) {
     return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
   }
 
+  // 2b. Pozele din squad (squad-snaps), publicate sau doar urcate: căile din
+  // rânduri, plus tot ce e în folderul fanului din fiecare squad al lui.
+  const [{ data: snapRows, error: snapsError }, { data: memberships, error: membershipsError }] = await Promise.all([
+    admin.from('squad_snaps').select('squad_id, back_path, front_path').eq('profile_id', uid),
+    admin.from('squad_members').select('squad_id').eq('profile_id', uid),
+  ])
+  if (snapsError || membershipsError) {
+    console.error('DELETE /api/me: snap lookup failed', snapsError?.code, membershipsError?.code)
+    return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
+  }
+  const snapFiles = new Set<string>()
+  for (const snap of snapRows) {
+    snapFiles.add(snap.back_path)
+    if (snap.front_path) snapFiles.add(snap.front_path)
+  }
+  const snapSquads = new Set([...snapRows.map((snap) => snap.squad_id), ...memberships.map((m) => m.squad_id)])
+  for (const squadId of snapSquads) {
+    const { data: files, error: listError } = await admin.storage
+      .from('squad-snaps')
+      .list(`${squadId}/${uid}`, { limit: REMOVE_CHUNK })
+    if (listError) {
+      console.error('DELETE /api/me: snap listing failed', listError.message)
+      return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
+    }
+    for (const file of files) snapFiles.add(`${squadId}/${uid}/${file.name}`)
+  }
+  const allSnapFiles = [...snapFiles]
+  let snapsRemoved = 0
+  for (let start = 0; start < allSnapFiles.length; start += REMOVE_CHUNK) {
+    const { data: removed, error: removeError } = await admin.storage
+      .from('squad-snaps')
+      .remove(allSnapFiles.slice(start, start + REMOVE_CHUNK))
+    if (removeError) {
+      console.error('DELETE /api/me: snap removal failed', removeError.message)
+      return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
+    }
+    snapsRemoved += removed.length
+  }
+
   // 3. Userul (hard delete: un soft delete n-ar șterge nimic în cascadă).
   const { error: deleteError } = await admin.auth.admin.deleteUser(uid)
   if (deleteError && deleteError.code !== 'user_not_found' && deleteError.status !== 404) {
@@ -205,6 +244,7 @@ export async function DELETE(request: Request) {
       deleted: true,
       clips_removed: clipsRemoved,
       photo_removed: photoRemoved.length > 0,
+      snaps_removed: snapsRemoved,
       montages_kept: montagesKept,
     },
     { status: 200, headers: NO_STORE },

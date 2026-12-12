@@ -645,6 +645,59 @@ export type Database = {
           },
         ]
       }
+      squad_snaps: {
+        Row: {
+          back_path: string
+          caption: string | null
+          created_at: string
+          front_path: string | null
+          id: string
+          profile_id: string
+          squad_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          back_path: string
+          caption?: string | null
+          created_at?: string
+          front_path?: string | null
+          id: string
+          profile_id: string
+          squad_id: string
+        }
+        Update: {
+          back_path?: string
+          caption?: string | null
+          created_at?: string
+          front_path?: string | null
+          id?: string
+          profile_id?: string
+          squad_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "squad_snaps_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "squad_snaps_squad_id_fkey"
+            columns: ["squad_id"]
+            isOneToOne: false
+            referencedRelation: "squad_points"
+            referencedColumns: ["squad_id"]
+          },
+          {
+            foreignKeyName: "squad_snaps_squad_id_fkey"
+            columns: ["squad_id"]
+            isOneToOne: false
+            referencedRelation: "squads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       squads: {
         Row: {
           artist_id: string | null

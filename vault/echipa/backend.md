@@ -91,11 +91,13 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Creditele imaginilor (16:35):** migrația `image_credits` e pe Supabase după OK-ul lui Andrei: `events.cover_credit`, `artists.photo_path` și `artists.photo_credit`, cu check-uri (căi doar `/brand/events/...` și `/brand/artists/...`, imaginea și creditul împreună, creditul 1–80 de caractere). Testată cu rollback înainte și după (I1–I4), advisors fără erori, tipurile regenerate. Valorile sunt null până pune Design imaginile; Backend le leagă în seed.
 - **Fani demo, harta României, INNA (16:58–17:13):** 34 de fani inventați și 15 mesaje în squad-uri (`supabase/seed_demo_fans.sql`, fără puncte); migrația `events_geo` (`events.lat`, `events.lng`, cu check-uri) cu coordonatele celor 10 evenimente în seed; …011 e INNA. Toate testate cu rollback înainte și după, aplicate după OK-ul lui Andrei, verificate în bază, advisors fără erori, tipurile regenerate.
 - **Harta festivalului (17:20–17:25):** locația lui …001 e NIBIRU (OK de la organizator); migrația `squad_meetups` e pe Supabase după OK: punctul de întâlnire pe squad, pe zone (și lat/lng pentru harta reală), scris doar de membri, în realtime. Testată cu rollback înainte și după (M1–M9), advisors fără erori, tipurile regenerate. Contractul: Ghid §10.
-- **Urmează:** pozele în squad, în stilul BeReal (poză cu camera din spate + selfie, oricând, fără timer, văzute doar de membrii squad-ului), apoi a doua curățare (cu OK).
+- **Pozele din squad (17:37):** migrația `squad_snaps` e pe Supabase după OK (tabel, bucket privat `squad-snaps`, RLS doar pentru membrii cu cont, realtime), cu rutele rezervare/publicare/listă/ștergere și `DELETE /api/me` care le șterge. Testată cu rollback înainte și după (S1–S5), tipurile regenerate, build verde. Contractul: Ghid §11.
+- **Cont obligatoriu (pregătit, neaplicat):** migrația `accounts_required` (politici RLS restrictive: join, mesaje, punct de întâlnire, `seen_at` doar cu cont) e testată cu rollback (R1–R4); `/clips` cu `403 account_required` e scris local. Se aplică după ce intrarea cu cont a lui Dan e pe producție, cu OK-ul lui Andrei.
+- **Urmează:** contul obligatoriu (când e gata Dan), testul cap-coadă pentru poze și cont, a doua curățare (cu OK).
 - **Blocat de:** —
 - **Am nevoie de la:**
   - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început: clipul mai mic, creditul, dashboard-ul, preview-ul la squad.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul organizatorului pentru INNA, păstrat în scris (confirmat de Andrei la 17:00).
-- **Actualizat:** 2026-12-12 17:25
+- **Actualizat:** 2026-12-12 17:37
