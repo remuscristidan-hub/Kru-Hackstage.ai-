@@ -14,7 +14,8 @@ export const DEMO_EVENT_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(id)
 /** Cele 4 evenimente cu design (`featured`): line-up și câte 3 squad-uri. */
 export const DEMO_FEATURED_EVENT_IDS = [1, 2, 3, 4].map(id)
 
-export const DEMO_ARTIST_IDS = [11, 12, 13].map(id)
+/** Toți cei 8 artiști inventați: …011–…013 sunt pe afișele celor 4 evenimente featured, …014–…018 doar în line-up-urile celorlalte 6 (pentru Match). */
+export const DEMO_ARTIST_IDS = [11, 12, 13, 14, 15, 16, 17, 18].map(id)
 
 /** Squad-urile fiecărui eveniment featured, după ID-ul evenimentului. */
 export const DEMO_SQUAD_IDS_BY_EVENT: Record<string, string[]> = {

@@ -99,10 +99,11 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 14:40)
+### Ce e nou pentru Frontend (12 dec, 15:10)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Match și feed-ul, cu mai mulți artiști** („Date demo”, 15:10): în bază sunt acum 8 artiști inventați, iar toate cele 10 evenimente au line-up. Match și EventCard le citesc singure, fără schimbare de cod. Cele 6 evenimente fără afiș au acum line-up pe card, dar tot fără squad-uri.
 - **Premiile din Battles** (§7, 14:40): tabelul `rewards` e pe Supabase, cu câte 3 premii pe fiecare eveniment cu design.
-- **Creditul și după ce închizi pagina** (§1, 14:35): la testul cu 3 telefoane, fanii au închis `/drop` după „Clip sent” și nu au mai văzut creditul. Arată-l și pe Me, pe fiecare clip, și la redeschiderea `/drop`.
+- **Creditul și după ce închizi pagina** (§1, 14:35): la testul cu 3 telefoane, fanii au închis `/drop` după „Clip sent” și nu au mai văzut creditul. Arată-l și pe Me, pe fiecare clip, și la redeschiderea `/drop`. *Făcut în `1add5ec`.*
 - **Creditul, revizuit** (§1, 14:05): pe lângă UPDATE-ul pe clipul tău, urmărești montajul (`drop_edits` pe `drop_id`, canal separat) și la `ready` îți citești clipul o dată. Așa acoperi și „Montajul e gata” (clip nefolosit), `failed` și telefonul care nu era abonat în momentul update-ului. *Făcut în `ff2600c`.*
 - **Dashboard, precizări** (§2, pașii 6 și 8): textul de postat cu hashtag-uri, `cities` doar dacă e > 0, `seconds_to_ready` doar la `ready`.
 - **Clip mai mic** (§1): 720p și `videoBitsPerSecond: 2_500_000`. La testul de la 13:38, un clip de 15 s a avut 12 MB și a ajuns în Storage după `/end`. *Făcut în `881346a`.*
@@ -212,6 +213,11 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 | artist (pe dashboard) | LYSA VORN (pop); devine INNA după OK-ul scris al organizatorului | `00000000-0000-0000-0000-000000000011` |
 | artist | Bass Mamas (duo DJ) | `00000000-0000-0000-0000-000000000012` |
 | artist | KAI SOLEN (hip-hop) | `00000000-0000-0000-0000-000000000013` |
+| artist | Velvet Quarry (duo disco/house) | `00000000-0000-0000-0000-000000000014` |
+| artist | Tin Lantern Parade (trupă indie rock) | `00000000-0000-0000-0000-000000000015` |
+| artist | Glass Heron Club (duo synth-pop) | `00000000-0000-0000-0000-000000000016` |
+| artist | NIGHT LEDGER (DJ techno/house) | `00000000-0000-0000-0000-000000000017` |
+| artist | IRON LATTICE (producător techno) | `00000000-0000-0000-0000-000000000018` |
 | squad (Driftline) | Neon Wolves · Bass Mamas Crew · Costinești Crew | `…021` · `…022` · `…023` |
 | squad (Copperline) | Copper Kids · Indie Owls · Cluj Crew | `…024` · `…025` · `…026` |
 | squad (Subgrid) | Strobe Squad · Glitter Unit · București Crew | `…027` · `…028` · `…029` |
@@ -223,6 +229,14 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 - Subgrid: Bass Mamas · KAI SOLEN
 - KAI SOLEN: Live: KAI SOLEN · Bass Mamas
 
-Celelalte 6 evenimente apar doar în feed, fără line-up și fără squad-uri. Toate ID-urile au forma `00000000-0000-0000-0000-0000000000NN`.
+Celelalte 6 evenimente au line-up (pentru Match), dar nu au afiș și nici squad-uri. Line-up-urile lor, după genurile evenimentelor:
+- Pixel Bloom Club Night: Glass Heron Club · Tin Lantern Parade · IRON LATTICE
+- Greenvale Weekender 2027: Tin Lantern Parade · Glass Heron Club
+- Glowmark District: Velvet Quarry · NIGHT LEDGER · Bass Mamas
+- Neon Criș Fest 2027: Velvet Quarry · Glass Heron Club · KAI SOLEN
+- Lowlight Sessions: IRON LATTICE · NIGHT LEDGER
+- Driftline Winter Session: Bass Mamas · Velvet Quarry · NIGHT LEDGER
+
+Artiștii …014–…018 sunt inventați și verificați pe 12 dec cu o căutare web: niciunul nu există și niciunul nu e aproape de un artist real din același gen (Art. 9.1). …011 (va fi INNA) nu apare în line-up-urile celor 6: un artist real nu e pus la evenimente inventate. Toate ID-urile au forma `00000000-0000-0000-0000-0000000000NN`.
 
 Piesa e liberă de drepturi sau generată și o trecem în README. Dacă organizatorii ne dau voie să folosim nume reale, schimbăm doar seed-ul.

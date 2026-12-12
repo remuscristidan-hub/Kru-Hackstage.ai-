@@ -3,7 +3,8 @@
 -- Fără profiles și messages: le creează fanii la join.
 --
 -- 10 evenimente în feed. Primele 4 (featured) au afiș, line-up (ca pe afiș)
--- și câte 3 squad-uri. Celelalte 6 apar doar în feed. Evenimentul …004 e concert.
+-- și câte 3 squad-uri. Celelalte 6 au line-up (pentru Match), dar nu au afiș
+-- și nici squad-uri. Evenimentul …004 e concert. 8 artiști, toți inventați.
 --
 -- NUMELE ȘI IMAGINILE SUNT PROVIZORII. Le dau alții (nu Backend), nu știm
 -- când. Sunt inventate (Art. 9.1). Când vin cele finale:
@@ -87,6 +88,49 @@ where (event_id, artist_id) in (
   ('00000000-0000-0000-0000-000000000003'::uuid, '00000000-0000-0000-0000-000000000011'::uuid),
   ('00000000-0000-0000-0000-000000000004'::uuid, '00000000-0000-0000-0000-000000000011'::uuid)
 );
+
+-- Încă 5 artiști și line-up pentru celelalte 6 evenimente, ca Match (/match) să aibă
+-- ce potrivi. Numele sunt inventate și verificate pe 12 dec cu o căutare web: niciunul
+-- nu există și niciunul nu e aproape de un artist real din același gen (Art. 9.1).
+-- …011 (va fi INNA) nu intră în line-up-uri noi: un artist real nu apare la
+-- evenimente inventate. Line-up-urile urmează genurile evenimentelor.
+insert into public.artists (id, name, handle)
+values
+  ('00000000-0000-0000-0000-000000000014', 'Velvet Quarry',      'velvetquarry'),     -- duo disco/house
+  ('00000000-0000-0000-0000-000000000015', 'Tin Lantern Parade', 'tinlanternparade'), -- trupă indie rock
+  ('00000000-0000-0000-0000-000000000016', 'Glass Heron Club',   'glassheronclub'),   -- duo synth-pop
+  ('00000000-0000-0000-0000-000000000017', 'NIGHT LEDGER',       'nightledger'),      -- DJ techno/house
+  ('00000000-0000-0000-0000-000000000018', 'IRON LATTICE',       'ironlattice')       -- producător techno
+on conflict (id) do update set
+  name   = excluded.name,
+  handle = excluded.handle;
+
+insert into public.event_artists (event_id, artist_id, billing)
+values
+  -- Pixel Bloom Club Night (indie, electronic): Glass Heron Club · Tin Lantern Parade · IRON LATTICE
+  ('00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000016', 1),
+  ('00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000015', 2),
+  ('00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000018', 3),
+  -- Greenvale Weekender 2027 (indie, rock, pop): Tin Lantern Parade · Glass Heron Club
+  ('00000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000015', 1),
+  ('00000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000016', 2),
+  -- Glowmark District (house, disco): Velvet Quarry · NIGHT LEDGER · Bass Mamas
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000014', 1),
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000017', 2),
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000012', 3),
+  -- Neon Criș Fest 2027 (pop, dance): Velvet Quarry · Glass Heron Club · KAI SOLEN
+  ('00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000014', 1),
+  ('00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000016', 2),
+  ('00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000013', 3),
+  -- Lowlight Sessions (techno): IRON LATTICE · NIGHT LEDGER
+  ('00000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000018', 1),
+  ('00000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000017', 2),
+  -- Driftline Winter Session (pop, house): Bass Mamas · Velvet Quarry · NIGHT LEDGER
+  ('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000012', 1),
+  ('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000014', 2),
+  ('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000017', 3)
+on conflict (event_id, artist_id) do update set
+  billing = excluded.billing;
 
 -- Câte 3 squad-uri pe fiecare eveniment cu design.
 insert into public.squads (id, event_id, artist_id, name, max_members, vibe_tags)
