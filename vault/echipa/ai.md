@@ -1,11 +1,11 @@
 ---
 rol: AI
-nume: ___
+nume: Ianuș
 tags: [membru]
 ---
-# AI: ___
+# AI: Ianuș
 
-Tu (Claude) lucrezi cu ___, care are rolul **AI** în echipa kru. Deții partea care face din clipurile fanilor un **Drop clip**: alegerea momentelor, tăierea video, caption-urile.
+Tu (Claude) lucrezi cu Ianuș, care are rolul **AI** în echipa kru. Deții partea care face din clipurile fanilor un **Drop clip**: alegerea momentelor, tăierea video, caption-urile.
 
 Ce fișiere sunt ale tale și ce nu atingi: [[ownership]].
 
@@ -33,8 +33,8 @@ Scrii decizia în [[decizii]] și o anunți în chat.
 
 ## Status live
 Doar AI editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** —
-- **Urmează:** —
-- **Blocat de:** —
-- **Am nevoie de la:** —
-- **Actualizat:** —
+- **Acum:** editorul rulează local: `scripts/ai/kru_edit.py` (5 stiluri) și `scripts/ai/pass_the_mic.py` (muzica se oprește, fanii cântă). Încă nelegat la Supabase
+- **Urmează:** worker-ul care ia rândurile `queued` din `drop_edits` → `processing` → `ready`; caption-uri
+- **Blocat de:** decizia worker pe laptop vs rută pe Vercel; piesa oficială (de cerut organizatorilor un track Global Records)
+- **Am nevoie de la:** Backend: `SUPABASE_SECRET_KEY` pentru worker (în `.env.local`, nu în chat)
+- **Actualizat:** 12:30

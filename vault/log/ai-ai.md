@@ -10,3 +10,7 @@ Aici intră două lucruri: AI-ul folosit ca să scriem cod **și** AI-ul folosit
 
 | Ora | Tool / model | Ce a generat sau asistat | Fișiere |
 |---|---|---|---|
+| 10:25 | Higgsfield: Seedance 2.5 (video), ElevenLabs Music v2.5 | 7 clipuri de test cu fani fictivi (5 s, 9:16) și o piesă generată de 30 s, doar pentru testarea editorului. Nu sunt în repo și nu intră în demo | — |
+| 11:00 | Claude (Opus 5.5) | editorul automat: analiza clipurilor (OpenCV: detecție de fețe → cameră față/spate, claritate, mișcare, lumină → `ai_score`), analiza piesei (tempo, beat, refren) și 5 stiluri de montaj: crowd_cut, dual_cam, singalong_grid, angles, crowd_takeover; watermark pe planul free | `scripts/ai/kru_edit.py` |
+| 12:30 | Claude (Opus 5.5) | „Pass the Mic”: sincronizarea clipurilor după sunet (corelație încrucișată cu piesa, cu încredere per clip și rezervă pe cel mai bun clip), detectarea momentului în care se oprește muzica, montaj de 15 s: piesa → vocile fanilor → piesa | `scripts/ai/pass_the_mic.py` |
+| 12:30 | — (componente open source) | OpenCV (Apache 2.0) și modelul Haar `haarcascade_frontalface_default.xml` (licența Intel/OpenCV, BSD), ffmpeg (LGPL/GPL), numpy (BSD), fontul Bricolage Grotesque (OFL) | `scripts/ai/assets/` |
