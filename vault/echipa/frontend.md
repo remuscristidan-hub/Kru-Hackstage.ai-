@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** Match (01) fără Spotify real: `/match` cu artiștii din DB (chips), potrivirea cu evenimentele din line-up-uri (`event_artists`) în %, link spre Discover-ul evenimentului; alegerile stau în `localStorage`. Link „Taste match” în Discover. Gata pe main: creditul pe Me și la redeschiderea `/drop`
-- **Urmează:** dashboard-ul artistului (după acordul echipei pe ownership), feed-ul cu EventCard, Squad + chat (03). Gata pe `/drop`: starea `ended` și „Join again” la 401/403
+- **Acum:** trecere de polish pe toată aplicația de fan, din perspectiva fanului: `/drop` mai robust (canal pierdut → „Reconnect”, camera oprită de sistem, timeout la upload, retry fără clipul drop-ului trecut, clip pierdut la 409), loading / error / not-found pe tema aplicației, Hype cu provocarea DROP și drumul spre Battles, chat care nu mai trage în jos și ține tastatura, SOS fără zonă ghicită și cu pauză de 30 s, contrast (text `black` pe pink), focus vizibil, tab bar cu safe area. Gata pe main: Match
+- **Urmează:** dashboard-ul artistului (ownership mutat la Frontend în `9ca2f13`), feed-ul cu EventCard și afișele, „Leave squad” pe Me
 - **Blocat de:** —
-- **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`), Button `lg` de 56 px, TabBar
-- **Actualizat:** 14:38
+- **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci `app/(fan)/kru-mock.css`), Button `lg` de 56 px (acum mock în `components/fan/fan-button.ts`), TabBar, decizia pe cuvântul lime pe cardurile pink (2,9:1, sub 3:1 chiar și la 64 px)
+- **Actualizat:** 14:52

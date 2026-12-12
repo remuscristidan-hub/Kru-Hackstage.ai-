@@ -34,10 +34,14 @@ export function useSquadPoints(eventId: string) {
         () => active && setError(true),
       );
     load();
-    const id = setInterval(load, POLL_MS);
+    // cu telefonul în buzunar nu consumăm baterie și date la festival; la revenire citim imediat
+    const id = setInterval(() => document.visibilityState === "visible" && load(), POLL_MS);
+    const onVisible = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
       clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [eventId]);
 

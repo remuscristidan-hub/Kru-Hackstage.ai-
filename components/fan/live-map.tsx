@@ -4,26 +4,45 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Siren } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { buttonVariants } from "@/components/ui/button";
+import { hotButton, outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { initials } from "@/components/fan/initials";
 import { useFanProfile } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
-// mock: înlocuiește cu varianta lg din components/ui/button când o restilizează Design+Pitch (56 px, pastilă)
-const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
-
 // mock: zonele și pozițiile sunt fictive. mvp-si-demo.md: Live merge pe date mock, fără GPS real
 const ZONES = ["Main stage", "Second stage", "Food court", "Chill zone", "Merch", "Entrance"];
 const zoneOf = (id: string) => [...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % ZONES.length;
+// zona aleasă rămâne la schimbarea tab-ului (doar în sesiunea browserului)
+const ZONE_KEY = "kru.zone";
+// după un SOS, butonul se odihnește puțin: un tap din greșeală nu trimite zece mesaje în chat
+const SOS_COOLDOWN_MS = 30_000;
+const RLS_DENIED = "42501";
 
 type Member = { id: string; handle: string };
 
 export function LiveMap() {
   const profile = useFanProfile();
   const [members, setMembers] = useState<Member[] | null>(null);
+  const [membersError, setMembersError] = useState(false);
   const [myZone, setMyZone] = useState<number | null>(null);
-  const [sos, setSos] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [sos, setSos] = useState<"idle" | "sending" | "sent" | "error" | "rejoin">("idle");
   const squadId = profile?.squadId;
+
+  useEffect(() => {
+    const saved = Number(sessionStorage.getItem(ZONE_KEY));
+    if (sessionStorage.getItem(ZONE_KEY) !== null && ZONES[saved]) queueMicrotask(() => setMyZone(saved));
+  }, []);
+
+  useEffect(() => {
+    if (sos !== "sent") return;
+    const id = setTimeout(() => setSos("idle"), SOS_COOLDOWN_MS);
+    return () => clearTimeout(id);
+  }, [sos]);
+
+  function pickZone(i: number) {
+    setMyZone(i);
+    sessionStorage.setItem(ZONE_KEY, String(i));
+  }
 
   useEffect(() => {
     if (!squadId) return;
@@ -33,7 +52,11 @@ export function LiveMap() {
       .select("joined_at, profiles(id, handle)")
       .eq("squad_id", squadId)
       .order("joined_at")
-      .then(({ data }) => active && setMembers((data ?? []).map((m) => m.profiles)));
+      .then(({ data, error }) => {
+        if (!active) return;
+        setMembersError(!!error);
+        setMembers((data ?? []).map((m) => m.profiles));
+      });
     return () => {
       active = false;
     };
@@ -46,14 +69,15 @@ export function LiveMap() {
       <section className="flex flex-col gap-3 rounded-card border border-pink p-5">
         <p className="text-label text-snow/70 uppercase">No squad yet</p>
         <p className="font-display text-title-sm">Join a squad to see your crew on the map.</p>
-        <Link href="/discover" className={buttonVariants({ size: "lg", className: BUTTON })}>
+        <Link href="/discover" className={primaryButton}>
           Find a squad
         </Link>
       </section>
     );
   }
 
-  const here = myZone ?? zoneOf(profile.profileId);
+  // până nu alege fanul, nu-l punem nicăieri: o zonă ghicită ar fi o minciună pe hartă și în SOS
+  const here = myZone;
   const others = (members ?? []).filter((m) => m.id !== profile.profileId);
 
   // SOS cu un tap: mesajul pleacă în chatul squad-ului (RLS: doar membrii scriu acolo)
@@ -65,9 +89,9 @@ export function LiveMap() {
       .insert({
         squad_id: profile.squadId,
         profile_id: profile.profileId,
-        body: `SOS: I'm lost near ${ZONES[here]}. Come find me!`,
+        body: myZone === null ? "SOS: I'm lost. Call me or reply here!" : `SOS: I'm lost near ${ZONES[myZone]}. Come find me!`,
       });
-    setSos(error ? "error" : "sent");
+    setSos(!error ? "sent" : error.code === RLS_DENIED ? "rejoin" : "error");
   }
 
   return (
@@ -86,9 +110,9 @@ export function LiveMap() {
             return (
               <li key={zone}>
                 <button
-                  onClick={() => setMyZone(i)}
+                  onClick={() => pickZone(i)}
                   aria-pressed={mine}
-                  aria-label={`${zone}${mine ? ", you are here" : ""}${crew.length ? `, ${crew.map((m) => m.handle).join(", ")}` : ""}`}
+                  aria-label={`${zone}${crew.length ? `, ${crew.map((m) => m.handle).join(", ")}` : ""}`}
                   className={`flex min-h-24 w-full flex-col justify-between gap-2 rounded-zone p-3 text-left ${mine ? "border border-lime bg-black" : "bg-snow/12"}`}
                 >
                   <span className="text-chip font-semibold">{zone}</span>
@@ -113,32 +137,40 @@ export function LiveMap() {
             );
           })}
         </ul>
+        {membersError && (
+          <p role="alert" className="text-body font-semibold text-pink">
+            Couldn&apos;t load your crew. Their spots show up when the connection is back.
+          </p>
+        )}
         <p className="text-body-sm text-snow/70">Demo map: spots are illustrative, not live GPS.</p>
       </section>
 
       <section className="flex flex-col gap-2">
-        <button
-          onClick={sendSos}
-          disabled={sos === "sending"}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-pink px-6 text-button font-bold text-ink disabled:opacity-60"
-        >
+        <button onClick={sendSos} disabled={sos === "sending" || sos === "sent"} className={hotButton}>
           <Siren size={20} aria-hidden />
-          {sos === "sending" ? "Sending SOS…" : "I'm lost"}
+          {sos === "sending" ? "Sending SOS…" : sos === "sent" ? "SOS sent" : "I'm lost"}
         </button>
-        <p aria-live="polite" className={sos === "error" ? "text-body font-semibold text-pink" : "text-body text-snow/70"}>
-          {sos === "sent" ? (
-            <>
-              SOS sent to {profile.squadName}.{" "}
-              <Link href={`/squads/${profile.squadId}`} className="underline">
-                Open chat
-              </Link>
-            </>
-          ) : sos === "error" ? (
-            "SOS not sent. Try again."
-          ) : (
-            `One tap tells your squad you're near ${ZONES[here]}.`
-          )}
+        <p role="status" className={sos === "error" || sos === "rejoin" ? "text-body font-semibold text-pink" : "text-body text-snow/70"}>
+          {sos === "sent"
+            ? `${profile.squadName ?? "Your squad"} got your SOS in the chat.`
+            : sos === "error"
+              ? "SOS not sent. Check your connection and tap again."
+              : sos === "rejoin"
+                ? "SOS not sent: your session ran out. Join again, then tap again."
+                : myZone === null
+                  ? "One tap tells your squad you're lost. Tap your spot on the map first so they know where."
+                  : `One tap tells your squad you're near ${ZONES[myZone]}.`}
         </p>
+        {sos === "sent" && (
+          <Link href={`/squads/${profile.squadId}`} className={outlineButton}>
+            Open chat
+          </Link>
+        )}
+        {sos === "rejoin" && (
+          <Link href={`/join/${profile.squadId}`} className={primaryButton}>
+            Join again
+          </Link>
+        )}
       </section>
     </>
   );

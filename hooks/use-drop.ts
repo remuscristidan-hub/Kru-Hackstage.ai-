@@ -14,9 +14,19 @@ export const creditOf = (status: string | undefined, usedInEdit: boolean): EditC
 // ultimul drop în care fanul a trimis clipul: creditul se vede și după ce închide și redeschide /drop
 const LAST_DROP_KEY = "kru.lastDrop";
 const VIDEO_BPS = 2_500_000;
+// fără limită, un Wi-Fi blocat ținea fanul pe „Sending your clip” la nesfârșit; după timeout apare „Try again”
+const CLIPS_TIMEOUT_MS = 20_000;
+// 12 MB au urcat în ~24 s la testul din 12 dec, 13:38; 5 MB la 2,5 Mbps ar trebui să încapă lejer
+const UPLOAD_TIMEOUT_MS = 90_000;
 
 type Drop = { dropId: string; startsAt: number };
-export type DropPhase = "ready" | "countdown" | "recording" | "uploading" | "sent" | "error" | "rejoin" | "ended";
+// missed: filmarea a picat sau drop-ul s-a închis (409) înainte să ajungă clipul; nu mai are ce reîncerca
+export type DropPhase = "ready" | "countdown" | "recording" | "uploading" | "sent" | "error" | "rejoin" | "ended" | "missed";
+// starea canalului drop:{event_id}: fără el, telefonul nu aude countdown-ul
+export type DropLink = "connecting" | "live" | "lost";
+
+const withTimeout = <T,>(promise: PromiseLike<T>, ms: number) =>
+  Promise.race([promise, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
 
 // iOS Safari scoate mp4, Chrome webm. Contractul le acceptă pe amândouă.
 function pickFormat() {
@@ -46,12 +56,17 @@ async function uploadClip(dropId: string, squadId: string, clip: Blob, ext: stri
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ squad_id: squadId, ext, duration_ms: durationMs }),
+    signal: AbortSignal.timeout(CLIPS_TIMEOUT_MS),
   });
   if (!res.ok) throw Object.assign(new Error(`clips ${res.status}`), { status: res.status });
   const { path, token } = (await res.json()) as { path: string; token: string };
-  const { error } = await createClient()
-    .storage.from("drop-clips")
-    .uploadToSignedUrl(path, token, clip, { contentType: ext === "mp4" ? "video/mp4" : "video/webm" });
+  // shortcut: upload-ul abandonat continuă în fundal; un retry face upsert pe același clip, deci nu strică nimic
+  const { error } = await withTimeout(
+    createClient()
+      .storage.from("drop-clips")
+      .uploadToSignedUrl(path, token, clip, { contentType: ext === "mp4" ? "video/mp4" : "video/webm" }),
+    UPLOAD_TIMEOUT_MS,
+  );
   if (error) throw error;
 }
 
@@ -65,10 +80,14 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
   const eventId = profile?.eventId;
   // ceasul comun: ora serverului minus ora telefonului; 0 dacă /api/time nu răspunde
   const offsetRef = useRef(0);
+  const [link, setLink] = useState<DropLink>("connecting");
+  // „Reconnect” și revenirea în aplicație cu canalul pierdut refac abonarea de la zero
+  const [channelKey, setChannelKey] = useState(0);
 
   // Fluxul DROP, pașii 2 și 4: presence („fans ready to film”) doar cu camera pornită, apoi countdown-ul de pe canal
   useEffect(() => {
     if (!stream || !eventId) return;
+    let active = true;
     measureServerOffset().then((offset) => (offsetRef.current = offset));
     const supabase = createClient();
     const channel = supabase
@@ -78,18 +97,30 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
         setDrop((current) => (current?.dropId === drop_id ? current : { dropId: drop_id, startsAt: Date.parse(starts_at) - offsetRef.current }));
         setNow(Date.now());
         setPhase("countdown");
+        // fanul se uită la scenă, nu la telefon (iOS Safari nu are vibrate, deci acolo nu se întâmplă nimic)
+        navigator.vibrate?.([200, 100, 200]);
       })
       .on("broadcast", { event: "ended" }, () =>
         // cine a trimis deja clipul rămâne pe „Clip sent”; restul văd finalul
-        setPhase((current) => (current === "uploading" || current === "sent" ? current : "ended")),
+        setPhase((current) => (current === "uploading" || current === "sent" || current === "missed" ? current : "ended")),
       )
       .subscribe((status) => {
+        // după cleanup, removeChannel trimite CLOSED: nu-l arătăm ca pierdere
+        if (!active) return;
+        // la fiecare reabonare (și după ce telefonul s-a trezit) presence se trimite din nou
         if (status === "SUBSCRIBED") channel.track({ profile_id: profileId, squad_id: squadId });
+        setLink(status === "SUBSCRIBED" ? "live" : "lost");
       });
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && channel.state !== "joined") setChannelKey((k) => k + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", onVisible);
       supabase.removeChannel(channel);
     };
-  }, [stream, eventId, profileId, squadId]);
+  }, [stream, eventId, profileId, squadId, channelKey]);
 
   // Fluxul DROP, pasul 8 (contracte.md, Ghid §1, 14:05): după „clip trimis” urmărim montajul drop-ului,
   // iar la ready citim o dată clipul. AI pune used_in_edit înainte de ready, deci citirea vede valoarea finală.
@@ -153,8 +184,8 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
       setPhase("sent");
     } catch (err) {
       const status = (err as { status?: number }).status;
-      // 401 fără sesiune, 403 nu e în squad: un join nou le repară pe amândouă. 409: drop-ul s-a terminat
-      setPhase(status === 401 || status === 403 ? "rejoin" : status === 409 ? "ended" : "error");
+      // 401 fără sesiune, 403 nu e în squad: un join nou le repară pe amândouă. 409: drop-ul s-a închis fără clipul lui
+      setPhase(status === 401 || status === 403 ? "rejoin" : status === 409 ? "missed" : "error");
     }
   }
 
@@ -166,15 +197,18 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
 
   useEffect(() => {
     if (!drop || !stream) return;
+    // clipul drop-ului trecut nu are voie să ajungă, la retry, în drop-ul ăsta
+    clipRef.current = null;
     const timer = setTimeout(async () => {
       setPhase("recording");
+      navigator.vibrate?.(200);
       const { mimeType, ext } = pickFormat();
       const started = performance.now();
       try {
         const blob = await recordClip(stream, mimeType);
         clipRef.current = { blob, ext, durationMs: Math.round(performance.now() - started) };
       } catch {
-        setPhase("error");
+        setPhase("missed");
         return;
       }
       await send();
@@ -188,5 +222,12 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
     ? Math.max(0, Math.ceil(((phase === "countdown" ? drop.startsAt : drop.startsAt + CLIP_MS) - now) / 1000))
     : 0;
 
-  return { phase, secondsLeft, retry: send, credit: credit && credit.dropId === sentDropId ? credit.result : null };
+  return {
+    phase,
+    secondsLeft,
+    retry: send,
+    link,
+    reconnect: () => setChannelKey((k) => k + 1),
+    credit: credit && credit.dropId === sentDropId ? credit.result : null,
+  };
 }

@@ -1,7 +1,7 @@
 import type { SquadPoints } from "@/hooks/use-squad-points";
 
 // squad_points dă 10 puncte pe clip (contracte.md)
-const POINTS_PER_CLIP = 10;
+export const POINTS_PER_CLIP = 10;
 
 export type Duel = { mine: SquadPoints; rival: SquadPoints; line: string };
 

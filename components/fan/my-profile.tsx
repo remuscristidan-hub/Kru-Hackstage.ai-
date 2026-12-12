@@ -3,17 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { buttonVariants } from "@/components/ui/button";
+import { primaryButton } from "@/components/fan/fan-button";
 import { formatEventDate } from "@/components/fan/event-date";
+import { POINTS_PER_CLIP } from "@/components/fan/duel";
 import { initials } from "@/components/fan/initials";
 import { creditOf, type EditCredit } from "@/hooks/use-drop";
 import { useFanProfile } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
-
-// mock: înlocuiește cu varianta lg din components/ui/button când o restilizează Design+Pitch (56 px, pastilă)
-const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
-// squad_points dă 10 puncte pe clip (contracte.md)
-const POINTS_PER_CLIP = 10;
 
 type Clip = { id: string; createdAt: string; event: string; credit: EditCredit };
 
@@ -30,6 +26,7 @@ export function MyProfile() {
   const [clips, setClips] = useState<Clip[] | null>(null);
   const [squadPoints, setSquadPoints] = useState<number | null>(null);
   const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const profileId = profile?.profileId;
   const squadId = profile?.squadId;
 
@@ -45,8 +42,8 @@ export function MyProfile() {
         .order("created_at", { ascending: false })
         .throwOnError(),
       supabase.from("squad_points").select("points").eq("squad_id", squadId).maybeSingle().throwOnError(),
-    ]).then(
-      ([mine, squad]) => {
+    ])
+      .then(([mine, squad]) => {
         if (!active) return;
         setClips(
           mine.data.map((c) => ({
@@ -57,22 +54,30 @@ export function MyProfile() {
           })),
         );
         setSquadPoints(squad.data?.points ?? 0);
-      },
-      () => active && setError(true),
-    );
+        setError(false);
+      })
+      // și o eroare din mapare (ex. un drop fără eveniment) ajunge aici, nu lasă skeleton-ul pe ecran
+      .catch(() => active && setError(true));
     return () => {
       active = false;
     };
-  }, [profileId, squadId]);
+  }, [profileId, squadId, attempt]);
 
-  if (profile === undefined) return <div className="h-48 rounded-card bg-snow/12" />;
+  if (profile === undefined) {
+    return (
+      <div className="flex items-center gap-3" aria-hidden>
+        <div className="size-16 rounded-full bg-snow/12" />
+        <div className="h-7.5 w-32 rounded-sticker bg-snow/12" />
+      </div>
+    );
+  }
 
   if (profile === null) {
     return (
       <section className="flex flex-col gap-3 rounded-card border border-pink p-5">
         <p className="text-label text-snow/70 uppercase">No profile yet</p>
         <p className="font-display text-title-sm">Join a squad to start collecting points.</p>
-        <Link href="/discover" className={buttonVariants({ size: "lg", className: BUTTON })}>
+        <Link href="/discover" className={primaryButton}>
           Find a squad
         </Link>
       </section>
@@ -89,28 +94,33 @@ export function MyProfile() {
         </Avatar>
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-display text-title">{profile.nickname}</span>
-          <Link href={`/squads/${profile.squadId}`} className="truncate text-body-sm text-snow/70 underline">
+          <Link href={`/squads/${profile.squadId}`} className="inline-flex min-h-11 items-center truncate text-body-sm text-snow/70 underline">
             {profile.squadName}
           </Link>
         </div>
       </header>
 
       {error ? (
-        <p role="alert" className="text-body font-semibold text-pink">
-          Couldn&apos;t load your clips. Try again.
-        </p>
+        <>
+          <p role="alert" className="text-body font-semibold text-pink">
+            Couldn&apos;t load your clips.
+          </p>
+          <button className={primaryButton} onClick={() => (setError(false), setClips(null), setAttempt((n) => n + 1))}>
+            Try again
+          </button>
+        </>
       ) : clips === null ? (
         <div className="h-32 rounded-card bg-snow/12" />
       ) : (
         <>
           <section className="flex gap-3" aria-label="Your stats">
-            <div className="flex flex-1 flex-col gap-1 rounded-card bg-pink p-5 text-ink">
+            <div className="flex flex-1 flex-col gap-1 rounded-card bg-pink p-5 text-black">
               <span className="text-label uppercase">Your points</span>
-              <span className="font-display text-display-lg">{clips.length * POINTS_PER_CLIP}</span>
+              <span className="font-display text-display-lg tabular-nums">{clips.length * POINTS_PER_CLIP}</span>
             </div>
             <div className="flex flex-1 flex-col gap-1 rounded-card border border-pink p-5">
               <span className="text-label text-snow/70 uppercase">Squad points</span>
-              <span className="font-display text-display-lg">{squadPoints}</span>
+              <span className="font-display text-display-lg tabular-nums">{squadPoints}</span>
             </div>
           </section>
 
@@ -121,7 +131,7 @@ export function MyProfile() {
             {clips.length === 0 ? (
               <>
                 <p className="text-body text-snow/70">No clips yet. Keep the DROP screen open for the next one.</p>
-                <Link href="/drop" className={buttonVariants({ size: "lg", className: BUTTON })}>
+                <Link href="/drop" className={primaryButton}>
                   Go to the DROP screen
                 </Link>
               </>

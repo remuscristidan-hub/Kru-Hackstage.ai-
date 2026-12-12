@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { primaryButton } from "@/components/fan/fan-button";
 import { Input } from "@/components/ui/input";
-import { useJoinSquad, type JoinTarget } from "@/hooks/use-join-squad";
+import { useFanProfile, useJoinSquad, type JoinTarget } from "@/hooks/use-join-squad";
 
 export function JoinForm({ target }: { target: JoinTarget }) {
   const router = useRouter();
   const { join, pending, error } = useJoinSquad(target);
+  // trimis înapoi de pe /drop (sesiune expirată), fanul nu-și mai scrie numele încă o dată
+  const nickname = useFanProfile()?.nickname ?? "";
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,10 +25,19 @@ export function JoinForm({ target }: { target: JoinTarget }) {
       </label>
       <Input
         className="h-12 rounded-input border-ink bg-snow px-4 text-base text-ink focus-visible:border-ink focus-visible:ring-ink"
+        // key: defaultValue se aplică doar la montare, iar profilul din localStorage vine după hidratare
+        key={nickname}
+        defaultValue={nickname}
         id="nickname"
         name="nickname"
         autoComplete="nickname"
-        maxLength={20}
+        autoCapitalize="words"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="go"
+        placeholder="e.g. nightowl"
+        // peste 20 apare mesajul din validateNickname, nu o tăiere tăcută a textului lipit
+        maxLength={24}
         required
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "nickname-error" : undefined}
@@ -36,9 +47,9 @@ export function JoinForm({ target }: { target: JoinTarget }) {
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="h-14 w-full rounded-full px-6 text-button font-bold" disabled={pending}>
+      <button type="submit" className={primaryButton} disabled={pending}>
         {pending ? "Joining…" : "Join squad"}
-      </Button>
+      </button>
     </form>
   );
 }

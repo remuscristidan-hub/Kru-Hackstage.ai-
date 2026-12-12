@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { JoinForm } from "@/components/fan/join-form";
 import { SquadName } from "@/components/fan/squad-name";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +19,13 @@ export default async function Page({ params }: PageProps<"/join/[squadId]">) {
   return (
     <main className="flex flex-1 flex-col gap-4 px-6 pt-14 pb-8">
       <header className="flex flex-col gap-2">
+        <Link
+          href={`/discover/${squad.event_id}`}
+          aria-label="Back to squads"
+          className="flex size-11 items-center justify-center rounded-full border border-pink"
+        >
+          <ArrowLeft size={20} aria-hidden />
+        </Link>
         <p className="text-label text-snow/70 uppercase">
           {squad.events.name} · {squad.events.city}
         </p>
@@ -24,7 +33,7 @@ export default async function Page({ params }: PageProps<"/join/[squadId]">) {
           Join your <span className="text-lime">squad</span> before the drop.
         </h1>
       </header>
-      <section className="flex flex-col gap-3 rounded-card bg-pink p-5 text-ink">
+      <section className="flex flex-col gap-3 rounded-card bg-pink p-5 text-black">
         <p className="text-label uppercase">{squad.artists ? `${squad.artists.name} · Main stage` : "Main stage"}</p>
         <SquadName name={squad.name} />
         <p className="text-body-lg">Pick a nickname, then keep the DROP screen open.</p>
