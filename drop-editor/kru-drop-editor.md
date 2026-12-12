@@ -155,7 +155,7 @@ All verified on ffmpeg 9.1. They go in the per-shot chain after the scale/crop t
 | `punch_in` | a downbeat shot | `crop=iw/1.15:ih/1.15,scale=1080:1920` (decaying version: `zoompan` as in `styles._seg_filter`) | — |
 | `punch` | the drop shot (3-2-1 DROP) | `scale=w='2*trunc(1080*(1+0.14*exp(-n*0.22))/2)':h=-2:eval=frame,crop=1080:1920` | whole shot |
 | `stutter5` | the last beat before the drop (3-2-1 DROP); no grey frame | `trim=end_frame=5,loop=loop=K:size=5:start=0,setpts=N/30/TB`, `K` = frames/5 | 5-frame cycle |
-| `countdown_chip` / DROP sticker | a `bw` shot | a PNG chip (`punk` fill, `ink` digit, Bricolage, pill radius) as a 2nd input: `[1:v]format=rgba,scale=330:-1,rotate=R*PI/180:c=none:ow=rotw(iw):oh=roth(ih)[st];[shot][st]overlay=(W-w)/2:(H-h)/2:shortest=1` (DROP sticker: width 640) | whole shot |
+| `countdown_chip` / DROP sticker | a `bw` shot | a PNG chip (`punk` fill, `ink` digit, Bricolage, pill radius) as a 2nd input: `[1:v]format=rgba,scale=330:-1,rotate=R*PI/180:c=none:ow=rotw(R*PI/180):oh=roth(R*PI/180)[st];[shot][st]overlay=(W-w)/2:(H-h)/2:shortest=1` (DROP sticker: width 640). `rotw()` and `roth()` take the angle: `rotw(iw)` reads the width as an angle in radians and crops the PNG | whole shot |
 | `fade_out` | the last beat, only for a non-looping export | `fade=t=out:st=X:d=B` and `afade=t=out:st=X:d=B` | 1 beat |
 
 Do not use: contrast in `eq` for flashes (it darkens dark club footage instead of brightening it), `drawtext` (missing here), a global LUT or a black lift (§5 of the guide).

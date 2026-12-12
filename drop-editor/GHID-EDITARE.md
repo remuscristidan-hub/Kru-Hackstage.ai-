@@ -463,7 +463,8 @@ D4 („321 whip”) și D7 („321 accelerat”) sunt cele două montaje alese d
 - Pe beat-urile cu text, filmarea e alb-negru, iar peste mijlocul cadrului e o bandă `black` (#0E0E0E) de 300 px, la 60%. Fără ea, cuvintele albe nu se citesc pe ecranul alb al scenei.
 
 **Ce a picat la prima randare și cum s-a reparat.**
-- „MOMENT.” avea 901 px. Cu overshoot-ul și creșterea, ajungea la peste 1080 px și ieșea din cadru. Toate cuvintele au fost micșorate cu același factor (0,836).
+- Literele de la margini erau tăiate: „MOMENT.” apărea ca „VIOMENT”, iar „O” din „ONE” era tăiat pe jumătate. Cauza era un bug în builder, nu mărimea cuvintelor: la `rotate`, cutia se calcula cu `ow=rotw(iw):oh=roth(ih)`, adică lățimea imaginii era citită ca unghi în radiani. Corect e `ow=rotw(UNGHI):oh=roth(UNGHI)`, cu același unghi ca la rotire. Bug-ul a apărut după runda a cincea, la „FILMED BY”, din care se vedea doar „LMED B”. După reparație, E4 a fost randat din nou.
+- Pe lângă asta, cuvintele au fost micșorate cu același factor (0,836), ca „MOMENT.” să rămână sub ~830 px. Cu overshoot-ul (1,12) și creșterea (până la 1,06), un cuvânt mai lat ajunge la marginea cadrului.
 - „EVERY” nu se citea pe ecranul alb al scenei, iar o simplă întunecare a imaginii (−0,16) n-a ajuns. Soluția a fost banda.
 - Primul cadru (L0.3) se întuneca până la negru la jumătatea beat-ului (aceeași problemă ca la „3” din D7). A fost înlocuit cu L13.0, care e stabil.
 
