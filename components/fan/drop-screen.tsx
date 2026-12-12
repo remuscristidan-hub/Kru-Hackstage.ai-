@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { DEMO_SQUADS } from "@/components/fan/demo-squads";
 import { useCamera } from "@/hooks/use-camera";
 import { useDrop, type DropPhase } from "@/hooks/use-drop";
 import { useFanProfile } from "@/hooks/use-join-squad";
@@ -12,7 +11,7 @@ const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
 
 const TITLES: Record<DropPhase, string> = {
   ready: "Get ready for the DROP",
-  countdown: "MIRA K triggered the DROP",
+  countdown: "The DROP is live",
   recording: "Filming",
   uploading: "Sending your clip",
   sent: "Clip sent",
@@ -29,7 +28,6 @@ export function DropScreen() {
   if (profile === null) {
     return (
       <main className="flex flex-1 flex-col gap-4 bg-black px-6 pt-14 text-snow">
-        <p className="text-label text-snow/70 uppercase">Sunwave 2027 · Costinești</p>
         <h1 className="font-display text-display-sm">Join a squad first</h1>
         <p className="text-body">Scan your squad&apos;s QR code to get in on the DROP.</p>
       </main>
@@ -39,10 +37,10 @@ export function DropScreen() {
   return (
     <main className="flex flex-1 flex-col gap-4 bg-black px-6 pt-14 pb-8 text-snow">
       <p className="text-label text-snow/70 uppercase">
-        {DEMO_SQUADS[profile.squadId] ?? "Your squad"} · {profile.nickname}
+        {profile.squadName ?? "Your squad"} · {profile.nickname}
       </p>
       <h1 className="font-display text-display-sm" aria-live="polite">
-        {TITLES[phase]}
+        {phase === "countdown" && profile.artistName ? `${profile.artistName} triggered the DROP` : TITLES[phase]}
       </h1>
 
       {/* Viewfinder */}
@@ -92,7 +90,7 @@ export function DropScreen() {
         </>
       ) : phase === "sent" ? (
         <>
-          <p className="text-body-lg">+10 points for {DEMO_SQUADS[profile.squadId] ?? "your squad"}.</p>
+          <p className="text-body-lg">+10 points for {profile.squadName ?? "your squad"}.</p>
           <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
             See the leaderboard
           </Link>

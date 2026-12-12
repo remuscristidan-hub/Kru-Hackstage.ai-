@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** Discover cu swipe (02)
-- **Urmează:** legarea la Supabase când apare `lib/supabase`. Gata pe mock, testat pe telefon: Join (`/join/[squadId]`), Drop (`/drop`: cameră + wakeLock, countdown 3 s, 15 s cu `MediaRecorder`, „Clip sent”, buton „Test DROP” în loc de canal), leaderboard pe `/battles` (polling la 5 s). Mock-uri de înlocuit: `joinSquad` din `hooks/use-join-squad.ts`, canalul și `uploadClip` din `hooks/use-drop.ts`, `fetchSquadPoints` din `hooks/use-squad-points.ts`
+- **Acum:** Join și leaderboard legate de Supabase (sign-in anonim, `profiles`, `squad_members`, `squad_points`; numele vin din DB, nimic scris de mână). De testat pe preview Vercel
+- **Urmează:** Discover pe feed-ul `events`; Drop pe canalul `drop:{event_id}` și `/clips` când sunt gata. Gata: Drop pe mock (buton „Test DROP”, `uploadClip` mock în `hooks/use-drop.ts`)
 - **Blocat de:** —
-- **Am nevoie de la:** Backend: proiectul Supabase cu sign-in anonim activat, cheile pe Vercel, `POST /api/drops/[id]/clips` până pe la 12:00. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`, cu valorile din Figma N3a), Button `lg` de 56 px, TabBar
-- **Actualizat:** 11:25
+- **Am nevoie de la:** Backend: sign-in anonim activat pe proiectul remote (în `supabase/config.jsonc` e `false`, asta e doar local), `POST /api/drops` și `/clips`. Decizia pe `GET /api/time`: o folosesc pe `/drop` dacă o faceți. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`, cu valorile din Figma N3a), Button `lg` de 56 px, TabBar
+- **Actualizat:** 11:31

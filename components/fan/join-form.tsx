@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useJoinSquad } from "@/hooks/use-join-squad";
+import { useJoinSquad, type JoinTarget } from "@/hooks/use-join-squad";
 
-export function JoinForm({ squadId }: { squadId: string }) {
+export function JoinForm({ target }: { target: JoinTarget }) {
   const router = useRouter();
-  const { join, pending, error } = useJoinSquad(squadId);
+  const { join, pending, error } = useJoinSquad(target);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

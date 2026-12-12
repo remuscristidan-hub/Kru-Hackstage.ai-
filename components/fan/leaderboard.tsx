@@ -1,7 +1,6 @@
 "use client";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { DEMO_SQUADS } from "@/components/fan/demo-squads";
 import { SquadName } from "@/components/fan/squad-name";
 import { useFanProfile } from "@/hooks/use-join-squad";
 import { useSquadPoints } from "@/hooks/use-squad-points";
@@ -15,8 +14,8 @@ const initials = (name: string) =>
     .map((word) => word[0])
     .join("");
 
-export function Leaderboard() {
-  const { rows, error } = useSquadPoints();
+export function Leaderboard({ eventId }: { eventId: string }) {
+  const { rows, error } = useSquadPoints(eventId);
   const profile = useFanProfile();
 
   if (error && !rows) {
@@ -40,7 +39,7 @@ export function Leaderboard() {
       {leader && (
         <section className="flex flex-col gap-3 rounded-card bg-pink p-5 text-ink">
           <p className="text-label uppercase">Leading tonight</p>
-          <SquadName name={DEMO_SQUADS[leader.squadId] ?? "Squad"} />
+          <SquadName name={leader.name} />
           <p className="text-body-lg">{leader.points} points</p>
         </section>
       )}
@@ -51,7 +50,7 @@ export function Leaderboard() {
         </h2>
         <ol className="flex flex-col gap-2">
           {rows.map((row, i) => {
-            const name = DEMO_SQUADS[row.squadId] ?? "Squad";
+            const { name } = row;
             const mine = row.squadId === profile?.squadId;
             return (
               <li key={row.squadId} className="flex min-h-14 items-center gap-3 rounded-tile border border-pink px-4 py-2">
