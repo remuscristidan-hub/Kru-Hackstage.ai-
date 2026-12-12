@@ -396,6 +396,7 @@ export type Database = {
           accepted_at: string | null
           addressee_id: string
           created_at: string
+          id: string
           requester_id: string
           status: string
         }
@@ -404,6 +405,7 @@ export type Database = {
           accepted_at?: string | null
           addressee_id: string
           created_at?: string
+          id?: string
           requester_id: string
           status?: string
         }
@@ -411,6 +413,7 @@ export type Database = {
           accepted_at?: string | null
           addressee_id?: string
           created_at?: string
+          id?: string
           requester_id?: string
           status?: string
         }
