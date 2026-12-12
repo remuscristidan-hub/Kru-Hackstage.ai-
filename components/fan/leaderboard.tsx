@@ -1,6 +1,7 @@
 "use client";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { findDuel } from "@/components/fan/duel";
 import { initials } from "@/components/fan/initials";
 import { SquadName } from "@/components/fan/squad-name";
 import { useFanProfile } from "@/hooks/use-join-squad";
@@ -27,6 +28,7 @@ export function Leaderboard({ eventId }: { eventId: string }) {
   }
 
   const [leader] = rows;
+  const duel = findDuel(rows, profile?.squadId);
 
   return (
     <>
@@ -35,6 +37,28 @@ export function Leaderboard({ eventId }: { eventId: string }) {
           <p className="text-label uppercase">Leading tonight</p>
           <SquadName name={leader.name} />
           <p className="text-body-lg">{leader.points} points</p>
+        </section>
+      )}
+
+      {duel && (
+        <section aria-labelledby="duel-title" className="flex flex-col gap-3 rounded-card bg-ink p-5">
+          <h2 id="duel-title" className="text-label text-snow/70 uppercase">
+            Squad vs squad
+          </h2>
+          <div className="flex items-end justify-between gap-3">
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate font-bold">{duel.mine.name}</span>
+              <span className="font-display text-display-lg text-lime">{duel.mine.points}</span>
+            </div>
+            <span className="pb-3 text-label text-snow/70 uppercase">vs</span>
+            <div className="flex min-w-0 flex-col items-end">
+              <span className="truncate font-bold">{duel.rival.name}</span>
+              <span className="font-display text-display-lg">{duel.rival.points}</span>
+            </div>
+          </div>
+          <p className="text-body-lg" aria-live="polite">
+            {duel.line}
+          </p>
         </section>
       )}
 
