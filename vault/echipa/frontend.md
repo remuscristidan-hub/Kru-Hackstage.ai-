@@ -1,11 +1,11 @@
 ---
 rol: Frontend
-nume: ___
+nume: Dan Cristian
 tags: [membru]
 ---
-# Frontend: ___
+# Frontend: Dan Cristian
 
-Tu (Claude) lucrezi cu ___, care are rolul **Frontend** în echipa kru. Construiești **aplicația de fan, pe mobil**.
+Tu (Claude) lucrezi cu Dan Cristian, care are rolul **Frontend** în echipa kru. Construiești **aplicația de fan, pe mobil**.
 
 Ce fișiere sunt ale tale și ce nu atingi: [[ownership]].
 
