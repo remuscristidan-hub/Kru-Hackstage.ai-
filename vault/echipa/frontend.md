@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** „Leave squad” pe Me (cu confirmare); intrarea într-un squad nou te scoate din cel vechi. Gata pe main: polish pe toată aplicația de fan (`/drop` cu Reconnect, timeout la upload, loading / error / 404, Hype, chat, SOS, contrast, focus)
-- **Urmează:** dashboard-ul artistului (ownership mutat la Frontend în `9ca2f13`), feed-ul cu EventCard și afișele (când vin imaginile în `public/brand/`)
-- **Blocat de:** dashboard: regulile `Edit(/components/artist/**)` și `Edit(/app/(artist)/**)` sunt încă în `deny`; le scoate Dan de mână din `.claude/settings.local.json` și din `setup/frontend.settings.json`
+- **Acum:** dashboard-ul artistului pe `/artist` (Ghid §2): Fans ready to film din presence, butonul DROP, countdown cu ceasul comun, „clips in”, `/end` la +30 s, montajul AI cu „Ready to post” (copy, download), leaderboard și rezumatul din `drop_stats`. Pe cardul de swipe se văd primii 5 membri. Gata pe main: polish pe aplicația de fan
+- **Urmează:** testul dashboard-ului cu un DROP real (telefoane + worker-ul AI), feed-ul cu EventCard și afișele (când vin imaginile în `public/brand/`)
+- **Blocat de:** —
 - **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci `app/(fan)/kru-mock.css`), Button `lg` de 56 px (acum mock în `components/fan/fan-button.ts`), TabBar, decizia pe cuvântul lime pe cardurile pink (2,9:1, sub 3:1 chiar și la 64 px)
-- **Actualizat:** 15:06
+- **Actualizat:** 15:18
