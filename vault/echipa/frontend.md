@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** Join (`/join/[squadId]`): sign-in anonim, nickname, intrarea în squad, pe ID-urile fixe din contracte
-- **Urmează:** Drop Moment (`/drop`). Gata: scaffold pe `main`, Vercel (https://kru-xi.vercel.app), shell-ul de fan cu rutele goale și TabBar mock (`components/fan/tab-bar.tsx`)
+- **Acum:** Drop Moment (`/drop`): camera, Presence, countdown, 15 s cu `MediaRecorder`, upload
+- **Urmează:** leaderboard. Gata: scaffold, Vercel (https://kru-xi.vercel.app), shell-ul de fan cu TabBar mock, Join pe mock (`/join/[squadId]`: nickname, profil în `localStorage`, apoi `/drop`). Când apare `lib/supabase`, înlocuiesc mock-ul din `hooks/use-join-squad.ts` cu sign-in anonim + `profiles` + `squad_members`
 - **Blocat de:** —
 - **Am nevoie de la:** Backend: proiectul Supabase cu sign-in anonim activat, cheile pe Vercel, `POST /api/drops/[id]/clips` până pe la 12:00. Design+Pitch: tokens în `globals.css` și TabBar
-- **Actualizat:** 10:50
+- **Actualizat:** 10:56
