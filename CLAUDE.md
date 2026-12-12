@@ -48,3 +48,6 @@ Claude Code se pornește mereu din rădăcina repo-ului: regulile de permisiuni 
 
 ## Contracte
 @vault/produs/contracte.md
+
+## Next.js (versiunea din proiect)
+@AGENTS.md
