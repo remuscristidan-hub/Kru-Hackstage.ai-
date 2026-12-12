@@ -4,13 +4,15 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check as CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { createAccount, requestPhotoUpload, setMyPhoto, signInAndRestore, uploadPhoto } from "@/hooks/use-account";
+import { checkHandle, HANDLE_MESSAGES, normalizeHandle, suggestHandles, useHandleCheck } from "@/hooks/use-handle-check";
 import {
   addToEvent,
   clearPendingJoin,
+  hadAccount,
   hasAccount,
   joinHref,
   readPendingJoin,
@@ -18,11 +20,10 @@ import {
   startProfile,
   useFanProfile,
   usePendingJoin,
-  validateNickname,
 } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
-// Aplicația merge doar cu cont: nume, acord, vârstă, poză, email și parolă, apoi squad-ul ales
+// Aplicația merge doar cu cont: nume și @username, acord, vârstă, poză, email și parolă, apoi squad-ul ales
 // (contracte.md, pasul 9 și Ghid §6, în ordinea nouă: contul înainte de join)
 type Step = "nickname" | "consent" | "age" | "photo" | "login" | "unavailable" | "signin";
 type Upload = { path: string; token: string };
@@ -35,7 +36,7 @@ const NUMBERED: Partial<Record<Step, number>> = { consent: 1, age: 2, photo: 3, 
 const UNAVAILABLE_KEY = "kru.accountUnavailable";
 
 const TITLES: Record<Step, React.ReactNode> = {
-  nickname: "Pick a nickname",
+  nickname: "Your name and username",
   consent: (
     <>
       Make your <span className="text-lime">account</span>.
@@ -87,7 +88,7 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
       const join = readPendingJoin();
       if (!join) return router.replace(safeNext(next) ?? fallback);
       try {
-        await addToEvent(join, join.nickname);
+        await addToEvent(join);
         router.replace("/drop");
       } catch (err) {
         console.error("join after account failed", err);
@@ -110,9 +111,12 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
     };
   }, [finish]);
 
-  // primul ecran: cine are profil (sau vine de pe un QR) sare peste nume; cine a avut cont intră cu el
-  const unavailable = typeof window !== "undefined" && sessionStorage.getItem(UNAVAILABLE_KEY) === "1";
-  const first: Step = unavailable ? "unavailable" : pending || profile ? (profile?.hasAccount ? "signin" : "consent") : "nickname";
+  // primul ecran: cine a avut cont pe telefon intră cu el; cine are profil (telefoanele de test, anonime) sare peste nume.
+  // Se citește după hidratare (mai jos, main gol până atunci), deci storage-ul e deja disponibil
+  const client = typeof window !== "undefined";
+  const unavailable = client && sessionStorage.getItem(UNAVAILABLE_KEY) === "1";
+  const hadOne = client && hadAccount();
+  const first: Step = unavailable ? "unavailable" : hadOne ? "signin" : profile ? "consent" : "nickname";
   const current = step ?? (startWithSignIn ? "signin" : first);
 
   // fiecare pas e alt ecran: cititorul de ecran pornește de la titlu
@@ -159,10 +163,10 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
           notice={notice}
           onDone={(restored) => finish(restored ? "/me" : "/discover")}
           // cine a avut cont pe telefon nu face altul: ar trece prin trei ecrane și s-ar întoarce aici
-          onNew={profile?.hasAccount ? undefined : () => setStep(first === "signin" ? "consent" : first)}
+          onNew={hadOne ? undefined : () => setStep(first === "signin" ? "consent" : first)}
         />
       ) : current === "nickname" ? (
-        <NicknameStep onDone={(user) => (hasAccount(user) ? finish() : setStep("consent"))} onSignIn={toSignIn} />
+        <ProfileStep onDone={(user) => (hasAccount(user) ? finish() : setStep("consent"))} onSignIn={toSignIn} />
       ) : current === "consent" ? (
         <Consent onNext={() => setStep("age")} />
       ) : current === "age" ? (
@@ -182,51 +186,133 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
   );
 }
 
-// fanul intrat direct (fără QR): numele face rândul din profiles, din sesiunea anonimă
-function NicknameStep({ onDone, onSignIn }: { onDone: (user: Awaited<ReturnType<typeof startProfile>>) => void; onSignIn: (notice: string) => void }) {
-  const [error, setError] = useState<string | null>(null);
+// Primul pas (contracte.md, Ghid §13): numele real și @username-ul. Username-ul face rândul din profiles,
+// din sesiunea anonimă; numele real îl salvează doar serverul, prin PATCH /api/me
+function ProfileStep({ onDone, onSignIn }: { onDone: (user: Awaited<ReturnType<typeof startProfile>>) => void; onSignIn: (notice: string) => void }) {
+  const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
+  // fanul și-a ales singur username-ul: numele nu-l mai suprascrie
+  const edited = useRef(false);
+  const { check, failed } = useHandleCheck(username);
+  const [error, setError] = useState<{ field: "name" | "username" | "form"; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // numele → username-ul precompletat cu prima variantă liberă, tot editabil
+  useEffect(() => {
+    const name = fullName.trim();
+    if (name.length < 2 || edited.current) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      suggestHandles(name, ctrl.signal)
+        .then((s) => !edited.current && s[0] && setUsername(s[0]))
+        // doar o sugestie: fără ea, fanul își scrie singur username-ul
+        .catch(() => {});
+    }, 300);
+    return () => (clearTimeout(timer), ctrl.abort());
+  }, [fullName]);
+
+  const pick = (handle: string) => ((edited.current = true), setUsername(handle), setError(null));
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nickname = String(new FormData(event.currentTarget).get("nickname") ?? "");
-    const invalid = validateNickname(nickname);
-    if (invalid) return setError(invalid);
+    const name = fullName.trim().replace(/\s+/g, " ");
+    if (name.length < 1 || name.length > 40) return setError({ field: "name", message: "Write your name, up to 40 characters." });
+    const handle = normalizeHandle(username);
+    if (handle.length < 3) return setError({ field: "username", message: HANDLE_MESSAGES.handle_invalid });
     setBusy(true);
     setError(null);
     try {
-      onDone(await startProfile(nickname.trim()));
+      const result = check ?? (await checkHandle(handle));
+      if (!result.available) return setError({ field: "username", message: HANDLE_MESSAGES[result.reason ?? "handle_invalid"] });
+      const user = await startProfile(handle);
+      const res = await fetch("/api/me", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ full_name: name }),
+      });
+      if (!res.ok) {
+        const { reason } = await res.json().catch(() => ({ reason: null }));
+        if (reason === "full_name_invalid") return setError({ field: "name", message: "Write your name, up to 40 characters." });
+        throw new Error(`PATCH /api/me ${res.status}`);
+      }
+      onDone(user);
     } catch (err) {
       if (err instanceof SignInNeeded) return onSignIn("You have an account. Sign in.");
+      // indexul unic: altcineva a luat username-ul între verificare și salvare
+      if ((err as { code?: string }).code === "23505") return setError({ field: "username", message: HANDLE_MESSAGES.handle_taken });
       console.error("profile failed", err);
-      setError("Couldn't continue. Check your connection and try again.");
+      setError({ field: "form", message: "Couldn't continue. Check your connection and try again." });
     } finally {
       setBusy(false);
     }
   }
 
+  const usernameMessage = error?.field === "username" ? error.message : check && !check.available ? HANDLE_MESSAGES[check.reason ?? "handle_invalid"] : null;
+  const suggestions = check && !check.available ? check.suggestions : [];
+
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
-      <p className="text-body-lg">kru works with an account. Start with the name your squad sees.</p>
-      <label htmlFor="nickname" className="text-label uppercase">
-        Your nickname
+      <p className="text-body-lg">kru works with an account. Fans with an account see your name; everyone else sees your username.</p>
+      <label htmlFor="full-name" className="text-label uppercase">
+        Your name
       </label>
       <Input
-        id="nickname"
-        name="nickname"
+        id="full-name"
         className={FIELD}
-        autoComplete="nickname"
+        value={fullName}
+        onChange={(e) => setFullName(e.target.value)}
+        autoComplete="name"
         autoCapitalize="words"
+        placeholder="e.g. Ana Popescu"
+        maxLength={40}
+        aria-invalid={error?.field === "name" ? true : undefined}
+        aria-describedby={error?.field === "name" ? "name-error" : undefined}
+      />
+      {error?.field === "name" && (
+        <p id="name-error" role="alert" className={ERROR}>
+          {error.message}
+        </p>
+      )}
+      <label htmlFor="username" className="text-label uppercase">
+        @username
+      </label>
+      <Input
+        id="username"
+        className={FIELD}
+        value={username}
+        onChange={(e) => pick(e.target.value.toLowerCase().replace(/\s/g, ""))}
+        autoComplete="nickname"
+        autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        placeholder="e.g. nightowl"
+        placeholder="e.g. ana.popescu"
         maxLength={24}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? "nickname-error" : undefined}
+        aria-invalid={usernameMessage ? true : undefined}
+        aria-describedby="username-status"
       />
-      {error && (
-        <p id="nickname-error" role="alert" className={ERROR}>
-          {error}
+      <div id="username-status" aria-live="polite" className="flex flex-col gap-2">
+        {usernameMessage ? (
+          <p className={ERROR}>{usernameMessage}</p>
+        ) : check?.available ? (
+          <p className="flex items-center gap-2 text-body font-semibold text-lime">
+            <CheckIcon size={18} aria-hidden /> @{check.handle} is free
+          </p>
+        ) : failed ? (
+          <p className="text-body text-snow/70">Couldn&apos;t check the username. It&apos;s checked again when you continue.</p>
+        ) : null}
+      </div>
+      {suggestions.length > 0 && (
+        <div role="group" aria-label="Free usernames" className="flex flex-wrap gap-2">
+          {suggestions.map((s) => (
+            <button key={s} type="button" onClick={() => pick(s)} className="flex min-h-11 items-center rounded-full border border-pink px-4 text-chip">
+              @{s}
+            </button>
+          ))}
+        </div>
+      )}
+      {error?.field === "form" && (
+        <p role="alert" className={ERROR}>
+          {error.message}
         </p>
       )}
       <button type="submit" className={primaryButton} disabled={busy}>

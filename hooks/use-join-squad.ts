@@ -15,17 +15,9 @@ const PROFILE_KEY = "kru.profile";
 export const ACCOUNT_KEY = "kru.hasAccount";
 // squad-ul sau evenimentul ales înainte de cont: fanul intră în el abia după sign-in (aplicația merge doar cu cont)
 const PENDING_KEY = "kru.pendingJoin";
-export type PendingJoin = JoinTarget & { nickname?: string };
 
 // după cont, un join anonim ar face alt profil: fanul intră cu email și parola (contracte.md, Ghid §6)
 export class SignInNeeded extends Error {}
-
-export function validateNickname(raw: string): string | null {
-  const nickname = raw.trim();
-  if (nickname.length < 2) return "Pick a nickname with at least 2 letters.";
-  if (nickname.length > 20) return "Keep it under 20 letters.";
-  return null;
-}
 
 // un profil stricat în localStorage sau salvat înainte de eventId (nu știe pe ce canal să asculte): fanul intră din nou
 function parseProfile(raw: string): FanProfile | null {
@@ -50,8 +42,9 @@ async function leaveCurrent(supabase: ReturnType<typeof createClient>, from: Joi
 // cont = sesiune care nu mai e anonimă (contracte.md, Ghid §6, „Are cont?”)
 export const hasAccount = (user: User | null | undefined) => user?.is_anonymous === false;
 
-// Pasul 1: sesiunea (anonimă doar cât fanul își face contul) și rândul din profiles (id = auth.uid())
-export async function startProfile(nickname: string): Promise<User> {
+// Pasul 1: sesiunea (anonimă doar cât fanul își face contul) și rândul din profiles (id = auth.uid()).
+// handle = @username-ul deja verificat cu GET /api/handles; display_name e tot el (contracte.md, Ghid §13)
+export async function startProfile(handle: string): Promise<User> {
   const supabase = createClient();
   const { data: session } = await supabase.auth.getSession();
   let user = session.session?.user;
@@ -64,23 +57,21 @@ export async function startProfile(nickname: string): Promise<User> {
   }
   await supabase
     .from("profiles")
-    .upsert({ id: user.id, handle: nickname, display_name: nickname })
+    .upsert({ id: user.id, handle, display_name: handle })
     .throwOnError();
   return user;
 }
 
 // Pasul 4, doar cu cont: squad_members sau, solo, event_fans
-export async function addToEvent(target: JoinTarget, nickname?: string): Promise<FanProfile> {
+export async function addToEvent(target: JoinTarget): Promise<FanProfile> {
   const previous = readProfile();
   const supabase = createClient();
   const { data: session } = await supabase.auth.getSession();
   const user = session.session?.user;
   if (!hasAccount(user)) throw new SignInNeeded();
   const profileId = user!.id;
-  // „Am deja cont” de pe pagina de join: numele e cel din cont
-  const handle =
-    nickname ??
-    (await supabase.from("profiles").select("handle").eq("id", profileId).single().throwOnError()).data.handle;
+  // @username-ul din cont (poate fi schimbat pe Me sau pe alt telefon)
+  const { handle } = (await supabase.from("profiles").select("handle").eq("id", profileId).single().throwOnError()).data;
   if (target.squadId) {
     await supabase
       .from("squad_members")
@@ -106,13 +97,13 @@ export async function addToEvent(target: JoinTarget, nickname?: string): Promise
 }
 
 // sessionStorage: ține cât e deschis tab-ul, adică cât durează fluxul de cont
-export function savePendingJoin(pending: PendingJoin) {
+export function savePendingJoin(pending: JoinTarget) {
   sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
 }
 
-export function readPendingJoin(): PendingJoin | null {
+export function readPendingJoin(): JoinTarget | null {
   try {
-    const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as PendingJoin | null;
+    const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as JoinTarget | null;
     return pending?.eventId ? pending : null;
   } catch {
     return null;
@@ -144,7 +135,7 @@ export function useFanProfile(): FanProfile | null | undefined {
 }
 
 // squad-ul ales înainte de cont, citit după hidratare (sessionStorage nu există pe server)
-export function usePendingJoin(): PendingJoin | null | undefined {
+export function usePendingJoin(): JoinTarget | null | undefined {
   const raw = useSyncExternalStore(
     () => () => {},
     () => sessionStorage.getItem(PENDING_KEY),
@@ -165,20 +156,16 @@ export function useJoinSquad(target: JoinTarget) {
   const [error, setError] = useState<string | null>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
 
-  // "account": profilul există, iar fanul își face întâi contul; intră în squad după sign-in
-  async function join(rawNickname: string): Promise<FanProfile | "account" | null> {
-    const invalid = validateNickname(rawNickname);
-    if (invalid) {
-      setError(invalid);
-      return null;
-    }
+  // "account": fanul își face întâi contul (numele și @username-ul sunt primul pas); intră în squad după sign-in
+  async function join(): Promise<FanProfile | "account" | null> {
     setPending(true);
     setError(null);
-    const nickname = rawNickname.trim();
     try {
-      const user = await startProfile(nickname);
-      if (hasAccount(user)) return await addToEvent(target, nickname);
-      savePendingJoin({ ...target, nickname });
+      const { data } = await createClient().auth.getSession();
+      if (hasAccount(data.session?.user)) return await addToEvent(target);
+      // după cont, o sesiune anonimă nouă ar face alt profil: fanul intră cu email și parola
+      if (hadAccount()) throw new SignInNeeded();
+      savePendingJoin(target);
       return "account";
     } catch (err) {
       if (err instanceof SignInNeeded) {

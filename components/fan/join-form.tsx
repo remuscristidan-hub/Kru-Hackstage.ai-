@@ -3,22 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { primaryButton } from "@/components/fan/fan-button";
-import { Input } from "@/components/ui/input";
 import { savePendingJoin, useFanProfile, useJoinSquad, type JoinTarget } from "@/hooks/use-join-squad";
 
+// numele și @username-ul se aleg în fluxul de cont (primul pas), nu aici
 export function JoinForm({ target }: { target: JoinTarget }) {
   const router = useRouter();
   const { join, pending, error, needsSignIn } = useJoinSquad(target);
-  // trimis înapoi de pe /drop (sesiune expirată), fanul nu-și mai scrie numele încă o dată
   const current = useFanProfile();
-  const nickname = current?.nickname ?? "";
   // un fan e într-un singur squad: îi spunem înainte că îl lasă pe cel vechi
   const leaving = current?.squadId && current.squadId !== target.squadId ? current.squadName : null;
 
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const nickname = new FormData(event.currentTarget).get("nickname");
-    const result = await join(typeof nickname === "string" ? nickname : "");
+  async function onJoin() {
+    const result = await join();
     // aplicația merge doar cu cont: fără el, fanul trece întâi prin /account, apoi intră în squad
     if (result) router.push(result === "account" ? "/account" : "/drop");
   }
@@ -28,31 +24,9 @@ export function JoinForm({ target }: { target: JoinTarget }) {
   const rememberTarget = () => savePendingJoin(target);
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
-      <label htmlFor="nickname" className="text-label uppercase">
-        Your nickname
-      </label>
-      <Input
-        className="h-12 rounded-input border-ink bg-snow px-4 text-base text-ink focus-visible:border-black focus-visible:ring-black"
-        // key: defaultValue se aplică doar la montare, iar profilul din localStorage vine după hidratare
-        key={nickname}
-        defaultValue={nickname}
-        id="nickname"
-        name="nickname"
-        autoComplete="nickname"
-        autoCapitalize="words"
-        autoCorrect="off"
-        spellCheck={false}
-        enterKeyHint="go"
-        placeholder="e.g. nightowl"
-        // peste 20 apare mesajul din validateNickname, nu o tăiere tăcută a textului lipit
-        maxLength={24}
-        required
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? "nickname-error" : undefined}
-      />
+    <div className="flex flex-col gap-3">
       {error && (
-        <p id="nickname-error" role="alert" className="text-body font-semibold">
+        <p role="alert" className="text-body font-semibold">
           {error}
         </p>
       )}
@@ -62,8 +36,8 @@ export function JoinForm({ target }: { target: JoinTarget }) {
           Sign in
         </Link>
       ) : (
-        <button type="submit" className={primaryButton} disabled={pending}>
-          {pending ? "Joining…" : current?.hasAccount ? (target.squadId ? "Join squad" : "Film solo") : "Continue"}
+        <button type="button" onClick={onJoin} className={primaryButton} disabled={pending}>
+          {pending ? "Joining…" : current?.hasAccount ? (target.squadId ? "Join squad" : "Film solo") : "Make your account"}
         </button>
       )}
       {/* telefon nou sau date șterse de Safari: fără asta, fanul cu cont ar primi un al doilea profil anonim */}
@@ -76,6 +50,6 @@ export function JoinForm({ target }: { target: JoinTarget }) {
           I have an account
         </Link>
       )}
-    </form>
+    </div>
   );
 }

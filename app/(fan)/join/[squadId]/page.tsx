@@ -36,7 +36,7 @@ export default async function Page({ params }: PageProps<"/join/[squadId]">) {
       <section className="flex flex-col gap-3 rounded-card bg-pink p-5 text-black">
         <p className="text-label uppercase">{squad.artists ? `${squad.artists.name} · Main stage` : "Main stage"}</p>
         <SquadName name={squad.name} />
-        <p className="text-body-lg">Pick a nickname, make your account, then keep the DROP screen open.</p>
+        <p className="text-body-lg">Make your account, then keep the DROP screen open.</p>
         <JoinForm target={{ squadId: squad.id, eventId: squad.event_id, squadName: squad.name, artistName: squad.artists?.name ?? null }} />
       </section>
     </main>
