@@ -5,16 +5,16 @@ tags: [membru]
 ---
 # Backend: Negru Andrei
 
-Tu (Claude) lucrezi cu Negru Andrei, care are rolul **Backend** în echipa kru. Deții datele, autentificarea, realtime, storage și API-ul. Ești și owner-ul [[contracte]]. Lucrezi în două repo-uri: `backend/` (Supabase: migrații, seed) și `frontend/` (rutele API, clienții Supabase, datele demo). Commit-ul îl dai în repo-ul în care stă fișierul ([[ownership]]).
+Tu (Claude) lucrezi cu Negru Andrei, care are rolul **Backend** în echipa kru. Deții datele, autentificarea, realtime, storage și API-ul. Ești și owner-ul [[contracte]].
 
 Ce fișiere sunt ale tale și ce nu atingi: [[ownership]].
 
 ## Prima oră (sâmbătă)
 1. Creezi proiectul Supabase (regiune EU) și pornești **Anonymous sign-ins** din setările de Auth. Ridici limita de sign-in-uri anonime (implicit 30 pe oră de pe același IP, iar telefoanele juriului vor fi pe Wi-Fi-ul sălii). Trimiți URL-ul și cheile echipei pe privat, cu numele din [[contracte]]. După `[FE] scaffold pe main` le pui pe Vercel (ești membru în echipa Vercel), **înainte** să dai push la clienții Supabase, altfel build-ul de pe `main` pică.
-2. În `backend/`: `supabase init`, apoi migrația v0 din [[contracte]], în `supabase/migrations/`: tabelele, view-ul `squad_points`, RLS simplu, `drop_edits` și `messages` în publicația `supabase_realtime`. Bucket-urile `drop-clips`, `drop-edits` și `drop-assets`.
-3. Seed cu datele demo și ID-urile fixe din [[contracte]] (`backend/supabase/seed.sql`), plus `frontend/lib/db/demo.ts` cu aceleași ID-uri ca și constante, după scaffold.
-4. **10:30** Contractele se îngheață. Generezi tipurile din `backend/`: `supabase link`, apoi `supabase gen types typescript --linked > ../frontend/lib/supabase/types.ts`.
-5. Clienții Supabase (browser și server) în `frontend/lib/supabase/`, ca ceilalți să-i poată importa, și `frontend/.env.example` (după claim). Anunți `[BE] schema v0 + clienți pe main`.
+2. Migrația v0 din [[contracte]]: tabelele, view-ul `squad_points`, RLS simplu, `drop_edits` și `messages` în publicația `supabase_realtime`. Bucket-urile `drop-clips`, `drop-edits` și `drop-assets`.
+3. Seed cu datele demo și ID-urile fixe din [[contracte]], plus `lib/db/demo.ts` cu aceleași ID-uri ca și constante.
+4. **10:30** Contractele se îngheață. Generezi tipurile: `supabase link`, apoi `supabase gen types typescript --linked > lib/supabase/types.ts`.
+5. Clienții Supabase (browser și server) în `lib/supabase/`, ca ceilalți să-i poată importa, și `.env.example` (după claim). Anunți `[BE] schema v0 + clienți pe main`.
 
 ## Backlog, în ordine
 Pașii sunt cei din [[contracte]], „Fluxul DROP”.
@@ -29,7 +29,7 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 - RLS poate fi permisiv pentru demo, dar `SUPABASE_SECRET_KEY` se folosește doar pe server.
 - Fanii cu sesiune anonimă au rolul `authenticated`, nu `anon`. Politicile RLS pentru ei se scriu pe `authenticated`.
 - Broadcast-ul de pe server îl trimiți cu `channel.httpSend()` (sau REST), fără să te abonezi la canal.
-- Nu rulezi `db reset` pe proiectul comun. O migrație nouă = un fișier nou; nu editezi niciodată o migrație care e deja pe `main` în repo-ul de backend.
+- Nu rulezi `db reset` pe proiectul comun. O migrație nouă = un fișier nou; nu editezi niciodată o migrație care e deja pe `main`.
 - Supabase Storage are limită de mărime la upload: clipurile de 15 s se filmează la rezoluție redusă (720p).
 - Orice schimbare de contract după 10:30: o faci tu, o anunți cu `[BE] contract: ...`, regenerezi tipurile.
 

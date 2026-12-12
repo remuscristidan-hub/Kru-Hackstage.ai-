@@ -7,12 +7,12 @@ tags: [membru]
 
 Tu (Claude) lucrezi cu ___, care are rolul **AI** în echipa kru. Deții partea care face din clipurile fanilor un **Drop clip**: alegerea momentelor, tăierea video, caption-urile.
 
-Ce fișiere sunt ale tale și ce nu atingi: [[ownership]]. Lucrezi în două repo-uri: `frontend/` (rutele `app/api/ai/**` și `lib/ai/**`) și `backend/` (worker-ul din `scripts/ai/`, dacă tăierea rulează pe laptop).
+Ce fișiere sunt ale tale și ce nu atingi: [[ownership]].
 
 ## Prima oră (sâmbătă): spike, 10:00–10:45
 Spike-ul îl faci **în afara repo-ului** (ex. `~/kru-spike`), ca să nu apară un `package.json` înainte de scaffold. Cu 3 clipuri de test, decizi unde rulează tăierea:
 - **a)** route handler pe Vercel cu `ffmpeg-static`: maximum 300 s pe apel, 2 GB RAM, binarul trebuie inclus în build cu `outputFileTracingIncludes` din `next.config`
-- **b)** worker pe laptopul tău, în repo-ul de backend (`scripts/ai/`), care ascultă `drop_edits` cu status `queued` (cel mai sigur pentru demo, dar laptopul trebuie să rămână pornit și online)
+- **b)** worker pe laptopul tău care ascultă `drop_edits` cu status `queued` (cel mai sigur pentru demo, dar laptopul trebuie să rămână pornit și online)
 
 Pe 9 dec am verificat pe un Mac că `ffmpeg` (instalat cu Homebrew) face tăierea de bază: 3 clipuri amestecate (`webm` ca din Chrome, `mp4` ca din iPhone, landscape și portrait) → câte 5 s din fiecare, scalate și decupate la 1080×1920, lipite, cu piesa peste, exact 15 s, H.264 + AAC. Comanda o scrieți la eveniment.
 

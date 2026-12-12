@@ -8,8 +8,11 @@ CLAUDE.local.md
 .env
 .env*.local
 
-# repo-urile de cod, clonate aici pe fiecare laptop. Intră în repo-ul mare duminică, la unire (vezi git-si-colaborare)
-/frontend/
-/backend/
-
+# Next.js. Liniile de Next sunt deja aici; nu copia .gitignore-ul generat de create-next-app (are .env*, care ar ignora .env.example)
+node_modules/
+.next/
+out/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
 .DS_Store

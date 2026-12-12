@@ -31,8 +31,8 @@ Juriul trece pe la echipe toată noaptea și alege finaliștii în timpul build-
 
 | Ora | Ce | Cine |
 |---|---|---|
-| Sâm 10:00–10:15 | Scaffold Next.js + shadcn în repo-ul de frontend, push pe `main`, repo-ul legat la Vercel | Frontend |
-| 10:00–10:30 | Proiectul Supabase, `supabase init` în repo-ul de backend, schema v0 din [[contracte]], date demo | Backend |
+| Sâm 10:00–10:15 | Scaffold Next.js + shadcn în repo, push pe `main`, proiectul legat la Vercel | Frontend |
+| 10:00–10:30 | Proiectul Supabase, schema v0 din [[contracte]], date demo | Backend |
 | 10:15–10:45 | Tokens din [[design-system]] → `app/globals.css`, fonturi, primitivele shadcn | Design+Pitch |
 | 10:00–10:45 | Spike: tăierea video pe 3 clipuri de test | AI |
 | **10:30** | **Contractele se îngheață** (5 min, toată echipa) | toți |
@@ -45,10 +45,9 @@ Juriul trece pe la echipe toată noaptea și alege finaliștii în timpul build-
 | **01:00** | **Feature freeze.** De aici doar bug-uri, polish și date demo | toți |
 | 01:00–07:00 | Somn pe ture, câte doi: unul doarme, celălalt repară bug-uri | toți |
 | 07:00 | Înregistrăm video-ul de rezervă al demo-ului | Design+Pitch |
-| 08:30 | README (cu secțiunile AI și open source), totul e pe `main` în toate trei repo-urile | toți |
+| 08:30 | README (cu secțiunile AI și open source), totul e pe `main` | toți |
 | 09:00–10:00 | Verificare finală pe telefoane. Pitch-ul repetat de 3 ori cap-coadă, cu cronometru și cu telefoane reale ([[pitch]]). De acum, push pe `main` doar cu acordul echipei | toți |
-| 09:00 | **Unirea:** codul din repo-urile de frontend și backend intră în repo-ul mare, cu istoric ([[git-si-colaborare]]) | proprietarul repo-ului mare |
-| **Dum 10:00–11:00** | **Predarea:** link la prototip, repo-ul mare, prezentare, video demo. Repo-ul mare e privat: înainte de termen dați acces de citire conturilor comunicate de organizator (Art. 5.5) | Design+Pitch |
+| **Dum 10:00–11:00** | **Predarea:** link la prototip, repo, prezentare, video demo. Repo-ul e privat: înainte de termen dați acces de citire conturilor comunicate de organizator (Art. 5.5) | Design+Pitch |
 
 ## Pitch-ul
 4 minute de pitch cu demo live, apoi 3 minute de întrebări. Fraza de deschidere, structura, demo-ul fără surprize, slide-urile și repetițiile sunt în [[pitch]].

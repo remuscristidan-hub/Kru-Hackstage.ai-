@@ -12,8 +12,7 @@ Contractele sunt singurul loc unde se întâlnesc bucățile fiecăruia. După c
 - TypeScript: `camelCase` pentru variabile, `PascalCase` pentru tipuri și componente.
 - Fișiere: `kebab-case.tsx`. Rutele și textele din cod sunt în engleză; lista rutelor e în [[kru]], la ecrane.
 - ID-uri: `uuid`. Timp: `timestamptz`, în UTC.
-- Căile de cod din nota asta sunt în repo-ul de frontend (`kru/frontend/`), în afară de `supabase/` și `scripts/ai/`, care sunt în repo-ul de backend (`kru/backend/`). Vezi [[ownership]].
-- Tipurile DB le generează Backend cu `supabase gen types` în `lib/supabase/types.ts` (în repo-ul de frontend). Nimeni nu le editează de mână.
+- Tipurile DB le generează Backend cu `supabase gen types` în `lib/supabase/types.ts`. Nimeni nu le editează de mână.
 
 ## Fluxul DROP, pas cu pas
 Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract.
@@ -23,7 +22,7 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 3. **DROP** (Design+Pitch → Backend). Butonul de pe dashboard cheamă `POST /api/drops`. Ruta creează rândul din `drops` (`live`) și trimite pe canal `{ type: "countdown", drop_id, starts_at }`, cu `starts_at` = ora serverului + 3 s.
 4. **Filmare** (Frontend). Fiecare telefon numără până la `starts_at` și filmează 15 s.
 5. **Upload** (Frontend → Backend). Telefonul cheamă `POST /api/drops/[id]/clips`. Ruta creează rândul din `drop_clips` și răspunde cu un signed upload URL (`path`, `token`). Telefonul urcă fișierul cu `uploadToSignedUrl(path, token, file)` și arată „clip trimis”. Dashboard-ul primește rândul nou din `drop_clips` și crește contorul de clipuri de pe proiector.
-6. **Sfârșit** (Design+Pitch → Backend → AI). La `starts_at + 30 s` (15 s de filmare plus timp de upload), dashboard-ul cheamă `POST /api/drops/[id]/end`. Ruta pune `drops.status = ended`, trimite `{ type: "ended", drop_id }` și creează rândul din `drop_edits` cu `queued`. Apoi dashboard-ul cheamă `POST /api/ai/drop-edit`. Dacă AI a ales la spike worker-ul local (`scripts/ai/`, în repo-ul de backend), worker-ul ia singur rândurile `queued` și apelul ăsta nu mai e nevoie.
+6. **Sfârșit** (Design+Pitch → Backend → AI). La `starts_at + 30 s` (15 s de filmare plus timp de upload), dashboard-ul cheamă `POST /api/drops/[id]/end`. Ruta pune `drops.status = ended`, trimite `{ type: "ended", drop_id }` și creează rândul din `drop_edits` cu `queued`. Apoi dashboard-ul cheamă `POST /api/ai/drop-edit`. Dacă AI a ales la spike worker-ul local, worker-ul ia singur rândurile `queued` și apelul ăsta nu mai e nevoie.
 7. **Tăiere** (AI). Pune `processing`, folosește doar clipurile care chiar există în `drop-clips/{drop_id}/`, scrie `drop-edits/{drop_id}.mp4`, apoi pune `ready` cu `video_path` și `caption`. Dacă pică: `failed`.
 8. **Rezultat** (Design+Pitch). Dashboard-ul primește schimbarea pe `drop_edits` și arată „Ready to post”. Leaderboard-ul citește `squad_points`.
 
@@ -60,7 +59,7 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 | `POST /api/ai/caption` | AI | `{ drop_id }` | `{ caption, hashtags }` |
 
 ## Variabile de mediu
-`.env.example` din repo-ul de frontend (Backend, după claim) are exact numele astea, fără valori. Worker-ul AI le citește pe cele de server, cu aceleași nume, din `backend/.env.local`:
+`.env.example` (Backend, după claim) are exact numele astea, fără valori:
 
 | Variabilă | Unde se folosește |
 |---|---|
