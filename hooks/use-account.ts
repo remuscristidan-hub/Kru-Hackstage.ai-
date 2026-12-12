@@ -1,0 +1,125 @@
+"use client";
+
+import { readProfile, saveProfile, type FanProfile } from "@/hooks/use-join-squad";
+import { createClient } from "@/lib/supabase/client";
+
+// Contul de după DROP (contracte.md, pasul 9 și Ghid §6). Rutele răspund cu { error, reason } la erori;
+// status 0 = eroare de rețea
+type Result<T> = { ok: true; status: number; data: T } | { ok: false; status: number; reason?: string };
+
+async function call<T>(url: string, init?: RequestInit): Promise<Result<T>> {
+  try {
+    const res = await fetch(url, init);
+    const body = await res.json().catch(() => ({}));
+    return res.ok ? { ok: true, status: res.status, data: body as T } : { ok: false, status: res.status, reason: body.reason };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}
+
+const send = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+// poza pe care tocmai a urcat-o fanul, pentru Me (contracte.md, Ghid §6, „Are cont?”)
+// shortcut: ține doar până la reîncărcarea paginii; după, Me arată inițiale până citim photo_url din GET /api/me
+export const myPhoto = { url: null as string | null };
+
+export function setMyPhoto(url: string | null) {
+  if (myPhoto.url && myPhoto.url !== url) URL.revokeObjectURL(myPhoto.url);
+  myPhoto.url = url;
+}
+
+// data nașterii pleacă doar aici: nu o salvăm nicăieri (nici localStorage, nici loguri)
+export function requestPhotoUpload(birthDate: string, parentalConsent: boolean) {
+  return call<{ path: string; token: string }>(
+    "/api/me/photo",
+    send("POST", { birth_date: birthDate, parental_consent: parentalConsent, accept_terms: true, photo_consent: true }),
+  );
+}
+
+export async function uploadPhoto(path: string, token: string, blob: Blob) {
+  const { error } = await createClient().storage.from("avatars").uploadToSignedUrl(path, token, blob, { contentType: "image/jpeg" });
+  if (error) throw error;
+}
+
+async function signIn(email: string, password: string) {
+  const { data, error } = await createClient().auth.signInWithPassword({ email, password });
+  return error ? null : data.user;
+}
+
+function markAccount() {
+  const profile = readProfile();
+  if (profile) saveProfile({ ...profile, hasAccount: true });
+}
+
+// "ok", "signin_failed" (contul există, dar telefonul a rămas fără sesiune) sau reason-ul rutei
+export async function createAccount(email: string, password: string): Promise<string> {
+  const convert = () => call("/api/me/account", send("POST", { email, password }));
+  let result = await convert();
+  // la 500, rețea sau 401 după trimitere, poate contul s-a făcut și serverul a închis sesiunea înainte de răspuns
+  if (!result.ok && (result.status === 0 || result.status === 401 || result.status === 500)) {
+    const user = await signIn(email, password);
+    if (!user) return result.reason ?? "failed";
+    // emailul și parola sunt ale altui cont: nu-l lipim de profilul anonim de pe telefon
+    if (user.id !== readProfile()?.profileId) {
+      await createClient().auth.signOut({ scope: "local" });
+      return "email_taken";
+    }
+    result = await convert();
+    if (result.ok) markAccount();
+    return result.ok ? "ok" : (result.reason ?? "failed");
+  }
+  if (!result.ok) return result.reason ?? "failed";
+  // serverul a închis toate sesiunile fanului când a pus parola: fără sign-in, telefonul rămâne fără sesiune
+  if (!(await signIn(email, password))) return "signin_failed";
+  markAccount();
+  return "ok";
+}
+
+type Me = { handle: string; squads: { squad_id: string; event_id: string; squad_name: string; artist_name: string | null }[] };
+
+// Pe alt telefon: sign-in, apoi profilul local refăcut din GET /api/me (squads[0]).
+// "failed" = email sau parolă greșite; null = contul nu e în niciun squad (sau ruta nu răspunde): fanul alege unul
+export async function signInAndRestore(email: string, password: string): Promise<FanProfile | null | "failed"> {
+  const user = await signIn(email, password);
+  if (!user) return "failed";
+  setMyPhoto(null);
+  const me = await call<Me>("/api/me", { cache: "no-store" });
+  const squad = me.ok ? me.data.squads?.[0] : undefined;
+  if (me.ok && squad) {
+    const profile: FanProfile = {
+      squadId: squad.squad_id,
+      eventId: squad.event_id,
+      squadName: squad.squad_name,
+      artistName: squad.artist_name,
+      profileId: user.id,
+      nickname: me.data.handle,
+      hasAccount: true,
+    };
+    saveProfile(profile);
+    return profile;
+  }
+  const local = readProfile();
+  // profilul local e al altui fan (telefon împrumutat, alt cont): /drop nu trebuie să mai lucreze cu el
+  if (local?.profileId !== user.id) {
+    localStorage.removeItem("kru.profile");
+    localStorage.removeItem("kru.lastDrop");
+    return null;
+  }
+  saveProfile({ ...local, hasAccount: true });
+  return local;
+}
+
+// Me → ștergerea: merge și pentru fanii anonimi. Montajele publice rămân (contracte.md, API, DELETE /api/me)
+export async function deleteMyData() {
+  const result = await call("/api/me", send("DELETE", { confirm: true }));
+  if (!result.ok) return false;
+  localStorage.removeItem("kru.profile");
+  localStorage.removeItem("kru.lastDrop");
+  setMyPhoto(null);
+  await createClient().auth.signOut({ scope: "local" });
+  return true;
+}

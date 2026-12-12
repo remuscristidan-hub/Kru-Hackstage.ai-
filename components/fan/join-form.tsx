@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { primaryButton } from "@/components/fan/fan-button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +8,7 @@ import { useFanProfile, useJoinSquad, type JoinTarget } from "@/hooks/use-join-s
 
 export function JoinForm({ target }: { target: JoinTarget }) {
   const router = useRouter();
-  const { join, pending, error } = useJoinSquad(target);
+  const { join, pending, error, needsSignIn } = useJoinSquad(target);
   // trimis înapoi de pe /drop (sesiune expirată), fanul nu-și mai scrie numele încă o dată
   const current = useFanProfile();
   const nickname = current?.nickname ?? "";
@@ -51,9 +52,21 @@ export function JoinForm({ target }: { target: JoinTarget }) {
         </p>
       )}
       {leaving && <p className="text-body font-semibold">You&apos;ll leave {leaving}.</p>}
-      <button type="submit" className={primaryButton} disabled={pending}>
-        {pending ? "Joining…" : "Join squad"}
-      </button>
+      {needsSignIn ? (
+        <Link href="/account?signin=1" className={primaryButton}>
+          Sign in
+        </Link>
+      ) : (
+        <button type="submit" className={primaryButton} disabled={pending}>
+          {pending ? "Joining…" : "Join squad"}
+        </button>
+      )}
+      {/* telefon nou sau date șterse de Safari: fără asta, fanul cu cont ar primi un al doilea profil anonim */}
+      {current === null && !needsSignIn && (
+        <Link href="/account?signin=1" className="inline-flex min-h-11 items-center justify-center text-body font-semibold underline">
+          I have an account
+        </Link>
+      )}
     </form>
   );
 }

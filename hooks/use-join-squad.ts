@@ -5,9 +5,13 @@ import { createClient } from "@/lib/supabase/client";
 
 // squadName și artistName le ținem local ca ecranul /drop să nu mai citească din DB
 export type JoinTarget = { squadId: string; eventId: string; squadName: string; artistName: string | null };
-export type FanProfile = JoinTarget & { profileId: string; nickname: string };
+// hasAccount: sesiunea nu mai e anonimă (contul de după DROP, contracte.md pasul 9)
+export type FanProfile = JoinTarget & { profileId: string; nickname: string; hasAccount?: boolean };
 
 const PROFILE_KEY = "kru.profile";
+
+// după cont, un join anonim ar face alt profil: fanul intră cu email și parola (contracte.md, Ghid §6)
+export class SignInNeeded extends Error {}
 
 export function validateNickname(raw: string): string | null {
   const nickname = raw.trim();
@@ -33,6 +37,7 @@ async function joinSquad(target: JoinTarget, nickname: string): Promise<FanProfi
   const { data: session } = await supabase.auth.getSession();
   let user = session.session?.user;
   if (!user) {
+    if (previous?.hasAccount) throw new SignInNeeded();
     const { data, error } = await supabase.auth.signInAnonymously();
     if (error || !data.user) throw error ?? new Error("anonymous sign-in failed");
     user = data.user;
@@ -51,9 +56,17 @@ async function joinSquad(target: JoinTarget, nickname: string): Promise<FanProfi
     if (error) console.warn("leaving the previous squad failed", error);
   }
 
-  const profile: FanProfile = { ...target, profileId: user.id, nickname };
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  const profile: FanProfile = { ...target, profileId: user.id, nickname, hasAccount: user.is_anonymous === false };
+  saveProfile(profile);
   return profile;
+}
+
+export function readProfile(): FanProfile | null {
+  return parseProfile(localStorage.getItem(PROFILE_KEY) ?? "");
+}
+
+export function saveProfile(profile: FanProfile) {
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
 }
 
 // undefined = încă nu știm (randare pe server), null = fanul n-a intrat în niciun squad
@@ -80,6 +93,7 @@ export async function leaveSquad(profile: FanProfile) {
 export function useJoinSquad(target: JoinTarget) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
 
   async function join(rawNickname: string): Promise<FanProfile | null> {
     const invalid = validateNickname(rawNickname);
@@ -92,6 +106,11 @@ export function useJoinSquad(target: JoinTarget) {
     try {
       return await joinSquad(target, rawNickname.trim());
     } catch (err) {
+      if (err instanceof SignInNeeded) {
+        setNeedsSignIn(true);
+        setError("You have an account. Sign in to join.");
+        return null;
+      }
       console.error("join failed", err);
       setError("Couldn't join the squad. Try again.");
       return null;
@@ -100,5 +119,5 @@ export function useJoinSquad(target: JoinTarget) {
     }
   }
 
-  return { join, pending, error };
+  return { join, pending, error, needsSignIn };
 }

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { hotButton, outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { formatEventDate } from "@/components/fan/event-date";
 import { POINTS_PER_CLIP } from "@/components/fan/duel";
 import { initials } from "@/components/fan/initials";
+import { deleteMyData, myPhoto } from "@/hooks/use-account";
 import { creditOf, type EditCredit } from "@/hooks/use-drop";
 import { leaveSquad, useFanProfile } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
@@ -29,6 +30,7 @@ export function MyProfile() {
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [leave, setLeave] = useState<"idle" | "confirm" | "leaving" | "error">("idle");
+  const [erase, setErase] = useState<"idle" | "confirm" | "deleting" | "error">("idle");
   const router = useRouter();
   const profileId = profile?.profileId;
   const squadId = profile?.squadId;
@@ -77,6 +79,12 @@ export function MyProfile() {
     }
   }
 
+  async function onDelete() {
+    setErase("deleting");
+    if (await deleteMyData()) router.push("/discover");
+    else setErase("error");
+  }
+
   if (profile === undefined) {
     return (
       <div className="flex items-center gap-3" aria-hidden>
@@ -94,14 +102,20 @@ export function MyProfile() {
         <Link href="/discover" className={primaryButton}>
           Find a squad
         </Link>
+        <Link href="/account?signin=1" className={outlineButton}>
+          I have an account
+        </Link>
       </section>
     );
   }
+
+  const deleteLabel = profile.hasAccount ? "Delete my account and data" : "Delete my data";
 
   return (
     <>
       <header className="flex items-center gap-3">
         <Avatar className="size-16">
+          {myPhoto.url && <AvatarImage src={myPhoto.url} alt="" />}
           <AvatarFallback className="bg-lime font-bold text-ink">
             <span className="text-title-sm">{initials(profile.nickname)}</span>
           </AvatarFallback>
@@ -170,6 +184,18 @@ export function MyProfile() {
         </>
       )}
 
+      {!profile.hasAccount && (
+        <section aria-labelledby="keep-memories" className="flex flex-col gap-3 rounded-card border border-pink p-5">
+          <h2 id="keep-memories" className="font-display text-title-sm">
+            Keep your memories
+          </h2>
+          <p className="text-body text-snow/70">Create an account to keep your DROP clips on any phone.</p>
+          <Link href="/account" className={primaryButton}>
+            Create an account
+          </Link>
+        </section>
+      )}
+
       <section aria-label="Squad" className="mt-4 flex flex-col gap-2">
         {leave === "idle" ? (
           <button className={outlineButton} onClick={() => setLeave("confirm")}>
@@ -191,6 +217,33 @@ export function MyProfile() {
             {/* autoFocus: butonul apăsat dispare, iar focusul nu rămâne pe nimic */}
             <button className={outlineButton} onClick={() => setLeave("idle")} disabled={leave === "leaving"} autoFocus>
               Stay
+            </button>
+          </>
+        )}
+      </section>
+
+      {/* contracte.md, Ghid §6: merge și pentru fanii anonimi; montajele publice rămân */}
+      <section aria-label="Your data" className="flex flex-col gap-2">
+        {erase === "idle" ? (
+          <button className={outlineButton} onClick={() => setErase("confirm")}>
+            {deleteLabel}
+          </button>
+        ) : (
+          <>
+            <p className="text-body">
+              Delete your profile, clips{profile.hasAccount ? ", photo and account" : ""}? Public DROP videos stay up. This
+              can&apos;t be undone.
+            </p>
+            {erase === "error" && (
+              <p role="alert" className="text-body font-semibold text-pink">
+                Couldn&apos;t delete. Check your connection and try again.
+              </p>
+            )}
+            <button className={hotButton} onClick={onDelete} disabled={erase === "deleting"}>
+              {erase === "deleting" ? "Deleting…" : deleteLabel}
+            </button>
+            <button className={outlineButton} onClick={() => setErase("idle")} disabled={erase === "deleting"} autoFocus>
+              Keep my data
             </button>
           </>
         )}

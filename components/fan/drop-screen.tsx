@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { primaryButton } from "@/components/fan/fan-button";
+import { outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { useCamera } from "@/hooks/use-camera";
 import { useDrop, type DropPhase, type EditCredit } from "@/hooks/use-drop";
 import { useFanProfile } from "@/hooks/use-join-squad";
@@ -118,6 +118,8 @@ export function DropScreen() {
             Turn on camera
           </button>
           {camera.error && <p role="alert" className="text-body font-semibold text-pink">{camera.error}</p>}
+          {/* contracte.md, Ghid §6: fanul află înainte să filmeze că montajul e public */}
+          <p className="text-body-sm text-snow/70">Your clip may appear in this drop&apos;s public video.</p>
         </>
       ) : phase === "ready" ? (
         link === "lost" ? (
@@ -144,6 +146,11 @@ export function DropScreen() {
           <Link href="/battles" className={primaryButton}>
             See the leaderboard
           </Link>
+          {!profile.hasAccount && (
+            <Link href="/account" className={outlineButton}>
+              Keep your memory: create an account
+            </Link>
+          )}
         </>
       ) : phase === "rejoin" ? (
         <>
