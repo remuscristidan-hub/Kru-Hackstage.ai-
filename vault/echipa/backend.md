@@ -79,11 +79,11 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Chatul lui Frontend (13:05):** verificat pe partea de bază (RLS, grant-uri, realtime pe `messages`); mesajul de test de la 12:55 a trecut de RLS.
 - **Testul cu un telefon (13:38–13:40):** fluxul de aur pe producție, cu un al doilea client pe laptop. Au mers presence, `countdown` (a ajuns cu 1,6 s înainte de start), clipul (mp4, 12 MB) în bază și în Storage, +10 puncte, `ended` și `queued`. Simularea AI (`processing`, apoi `ready` și `used_in_edit`) ajunge prin realtime, inclusiv filtrată pe `profile_id`. **Problemă găsită:** upload-ul s-a terminat la `starts_at + 40 s`, după `/end`. AI trebuie să aștepte fișierele, iar Frontend să micșoreze clipul ([[contracte]], pașii 6–7 și ghidul pentru `/drop`).
 - **Date de test pentru a doua curățare:** 2 utilizatori anonimi (12:55 și 13:37), cu profilurile și membership-urile lor în …021, mesajul de la 12:55, drop-ul `cbf55b6b…`, clipul `6701b52e…` (fișierul din Storage rămâne) și montajul `343a2a1f…` (`ready`, fără video).
-- **Urmează:** planul pentru conturi reale și Memories (punctele 5–6 de mai sus), testul cu 2 telefoane (Checkpoint 1), apoi a doua curățare, înainte de demo.
+- **Urmează:** planul pentru conturi reale și Memories (punctele 5–6 de mai sus), acum cu poză obligatorie, vârsta 14+ și pozele membrilor în preview-ul de squad (cerute de Andrei la 13:45). Apoi testul cu 2 telefoane (Checkpoint 1) și a doua curățare, înainte de demo.
 - **Blocat de:** —
 - **Am nevoie de la:**
-  - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**: `/drop` pentru Checkpoint 1, dashboard-ul (trece la tine după schimbarea de ownership) și feed-ul. Nou: creditul pe `/drop` și rezumatul din `drop_stats`.
+  - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început: clipul mai mic, creditul, dashboard-ul, preview-ul la squad.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 13:41
+- **Actualizat:** 2026-12-12 13:52

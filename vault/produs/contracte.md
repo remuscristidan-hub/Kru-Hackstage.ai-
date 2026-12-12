@@ -91,6 +91,14 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
+### Ce e nou pentru Frontend (12 dec, 13:50)
+Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Clip mai mic** (§1): 720p și `videoBitsPerSecond: 2_500_000`. La testul de la 13:38, un clip de 15 s a avut 12 MB și a ajuns în Storage după `/end`.
+- **Creditul fanului** (§1): „+10 pentru squad” după upload și „Clipul tău e în montajul final” din UPDATE pe `drop_clips` (`used_in_edit`). Testat.
+- **Dashboard** (§2, pașii 6 și 8): `hashtags` lângă `caption`, download-ul și rezumatul din `drop_stats`.
+- **Preview la squad** (§5): nou, cerut de Andrei.
+- **Cont cu poză și vârstă 14+** (§6): în lucru la Backend. Nu lega nimic de cont până nu vine contractul.
+
 ### 1. `/drop`, pentru Checkpoint 1 (14:00)
 - La intrarea pe pagină:
   - `const offset = await measureServerOffset()`, o dată;
@@ -135,6 +143,17 @@ Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/c
 - **Artistul de pe dashboard va fi INNA (Global Records),** după OK-ul scris al organizatorului. Numele vine **doar din DB**, după `DEMO_ARTIST_ID`; nu se scrie în cod, ca după eveniment să-l scoatem doar din seed.
 - **Imaginile le pune Design** în `public/brand/events/` și `public/brand/artists/`. Backend le leagă în DB (`cover_path`, `photo_path`, creditele), iar Frontend afișează mereu creditul lângă imagine.
 - **Toate numele sunt provizorii** și se citesc din DB.
+
+### 5. Preview la squad, pe lângă swipe (cerut de Andrei, 13:45)
+- Pe cardul din Discover, pe lângă swipe, un „Preview” care arată squad-ul fără să intri în el: numele, evenimentul, câți sunt din `max_members`, `vibe_tags` și membrii.
+- Datele există deja și le poate citi oricine, cu sau fără sesiune. E același select ca în `/squads/[id]`: `.from('squads').select('id, name, max_members, vibe_tags, events(name, city), squad_members(joined_at, profiles(id, handle, avatar_color))').eq('id', squadId).maybeSingle()`.
+- Membrii se văd acum cu `handle` și inițiale pe `avatar_color`. Pozele vin odată cu conturile (§6); câmpul și cine le poate vedea se stabilesc acolo.
+
+### 6. Contul: poză cu tine și vârsta 14+ (în lucru la Backend)
+- Cerut de Andrei: la crearea contului, fanul își pune obligatoriu o poză cu el, iar vârsta de 14+ se verifică.
+- Contul vine după DROP, peste sesiunea anonimă, deci `auth.uid()` și `profile_id` rămân aceleași.
+- Backend face acum designul: câmpurile, rutele, bucket-ul pentru poze și cine vede pozele. Vin aici, în contract, după OK-ul lui Andrei. Până atunci nu lega nimic de cont.
+- Știut deja: vârsta nu se estimează din poză cu un model AI (Art. 9.5: fără date personale reale în tool-uri AI), iar poza se pune doar cu acordul explicit al fanului (Art. 9.1).
 
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:
