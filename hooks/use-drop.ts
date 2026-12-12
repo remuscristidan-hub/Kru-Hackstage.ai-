@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FanProfile } from "@/hooks/use-join-squad";
+import { createClient } from "@/lib/supabase/client";
 
 export const CLIP_MS = 15_000;
 
@@ -29,11 +30,20 @@ function recordClip(stream: MediaStream, mimeType: string): Promise<Blob> {
   });
 }
 
-// mock: înlocuiește cu POST /api/drops/[id]/clips { squad_id, ext, duration_ms } → { path, token },
-// apoi supabase.storage.from("drop-clips").uploadToSignedUrl(path, token, clip) (Backend, lib/supabase)
+// Fluxul DROP, pasul 5: rândul din drop_clips + signed URL, apoi fișierul direct în Storage.
+// Fanul vine din cookie-ul sesiunii anonime, deci body-ul nu are profile_id.
 async function uploadClip(dropId: string, squadId: string, clip: Blob, ext: string, durationMs: number) {
-  void [dropId, squadId, clip, ext, durationMs];
-  await new Promise((resolve) => setTimeout(resolve, 800));
+  const res = await fetch(`/api/drops/${dropId}/clips`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ squad_id: squadId, ext, duration_ms: durationMs }),
+  });
+  if (!res.ok) throw new Error(`clips ${res.status}`);
+  const { path, token } = (await res.json()) as { path: string; token: string };
+  const { error } = await createClient()
+    .storage.from("drop-clips")
+    .uploadToSignedUrl(path, token, clip, { contentType: ext === "mp4" ? "video/mp4" : "video/webm" });
+  if (error) throw error;
 }
 
 export function useDrop(stream: MediaStream | null, profile: FanProfile | null | undefined) {
@@ -41,15 +51,29 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
   const [phase, setPhase] = useState<DropPhase>("ready");
   const [now, setNow] = useState(0);
   const clipRef = useRef<{ blob: Blob; ext: string; durationMs: number } | null>(null);
+  const profileId = profile?.profileId;
+  const squadId = profile?.squadId;
+  const eventId = profile?.eventId;
 
-  // mock: înlocuiește cu supabase.channel(`drop:${event_id}`): presence.track({ profile_id, squad_id })
-  // și on("broadcast", { event: "countdown" }) → onCountdown({ drop_id, starts_at })
-  function onCountdown(dropId: string, startsAt: number) {
-    setNow(Date.now());
-    setDrop({ dropId, startsAt });
-    setPhase("countdown");
-  }
-  const simulateDrop = () => onCountdown(crypto.randomUUID(), Date.now() + 3000);
+  // Fluxul DROP, pașii 2 și 4: presence („fans ready to film”) doar cu camera pornită, apoi countdown-ul de pe canal
+  useEffect(() => {
+    if (!stream || !eventId) return;
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`drop:${eventId}`)
+      .on("broadcast", { event: "countdown" }, ({ payload }) => {
+        const { drop_id, starts_at } = payload as { drop_id: string; starts_at: string };
+        setDrop((current) => (current?.dropId === drop_id ? current : { dropId: drop_id, startsAt: Date.parse(starts_at) }));
+        setNow(Date.now());
+        setPhase("countdown");
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") channel.track({ profile_id: profileId, squad_id: squadId });
+      });
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [stream, eventId, profileId, squadId]);
 
   async function send() {
     if (!drop || !profile || !clipRef.current) return;
@@ -93,5 +117,5 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
     ? Math.max(0, Math.ceil(((phase === "countdown" ? drop.startsAt : drop.startsAt + CLIP_MS) - now) / 1000))
     : 0;
 
-  return { phase, secondsLeft, simulateDrop, retry: send };
+  return { phase, secondsLeft, retry: send };
 }

@@ -4,7 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 // squadName și artistName le ținem local ca ecranul /drop să nu mai citească din DB
-export type JoinTarget = { squadId: string; squadName: string; artistName: string | null };
+export type JoinTarget = { squadId: string; eventId: string; squadName: string; artistName: string | null };
 export type FanProfile = JoinTarget & { profileId: string; nickname: string };
 
 const PROFILE_KEY = "kru.profile";
@@ -47,7 +47,12 @@ export function useFanProfile(): FanProfile | null | undefined {
     () => localStorage.getItem(PROFILE_KEY),
     () => undefined,
   );
-  return useMemo(() => (typeof raw === "string" ? (JSON.parse(raw) as FanProfile) : raw), [raw]);
+  return useMemo(() => {
+    if (typeof raw !== "string") return raw;
+    const profile = JSON.parse(raw) as FanProfile;
+    // profilele salvate înainte de eventId nu știu pe ce canal să asculte: fanul intră din nou
+    return profile.eventId ? profile : null;
+  }, [raw]);
 }
 
 export function useJoinSquad(target: JoinTarget) {
