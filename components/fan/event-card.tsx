@@ -13,6 +13,9 @@ export type FeedEvent = {
   kind: string;
   // cele 4 cu afiș: pin mai mare pe hartă
   featured: boolean;
+  // punctul de pe harta României (contracte.md, „Feed de evenimente”); null = nu apare pe hartă
+  lat: number | null;
+  lng: number | null;
   date: string;
   day: string;
   month: string;

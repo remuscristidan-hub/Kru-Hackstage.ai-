@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: PageProps<"/discover">) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("events")
-    .select("id, name, venue, city, starts_at, kind, featured, squads(max_members, squad_members(count)), event_artists(billing, artists(id, name))")
+    .select("id, name, venue, city, starts_at, kind, featured, lat, lng, squads(max_members, squad_members(count)), event_artists(billing, artists(id, name))")
     .order("featured", { ascending: false })
     .order("starts_at")
     .order("billing", { referencedTable: "event_artists" });
@@ -25,6 +25,8 @@ export default async function Page({ searchParams }: PageProps<"/discover">) {
     city: e.city,
     kind: e.kind,
     featured: e.featured,
+    lat: e.lat,
+    lng: e.lng,
     date: formatEventDate(e.starts_at),
     ...dayAndMonth(e.starts_at),
     squads: e.squads.length,
