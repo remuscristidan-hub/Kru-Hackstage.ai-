@@ -58,7 +58,7 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 |---|---|---|
 | `profiles` | id (= `auth.uid()`: întâi sesiunea anonimă, apoi contul, cu același id), handle, display_name, city, avatar_color, created_at, consent_at, age_confirmed_at, parental_consent_at, avatar_path, full_name | `full_name` = numele real (1–40 de caractere, din 12 dec, 18:07): îl citește și îl scrie doar serverul, prin `PATCH /api/me`, și îl dau rutele doar fanilor cu cont. handle are 3–24 caractere (litere mici, cifre, punct și underscore; începe și se termină cu literă sau cifră; fără două puncte la rând), nu poate fi un nume rezervat sau handle-ul unui artist ori o variantă a lui (check și trigger din 12 dec, 19:08: `23514`), și e **unic**, fără să țină cont de literele mari (din 12 dec, 17:55; un nume luat dă `23505`, HTTP 409, la `profiles.upsert`; verifici înainte cu `supabase.rpc('handle_available', { p_handle })`). **Din browser se citesc doar** `id, handle, display_name, city, avatar_color, created_at`: `select('*')` sau `profiles(*)` dau `42501`. Fanul scrie doar `id, handle, display_name, city, avatar_color`. Ultimele patru coloane sunt ale contului și le scrie și le citește doar serverul: `consent_at` (cele două bife de acord), `age_confirmed_at` (vârsta de 14+ verificată pe server), `parental_consent_at` (bifa părintelui, doar la 14–15 ani), `avatar_path` (`{id}.jpg` în `avatars`, pus de `POST /api/me/account`). Data nașterii nu se salvează nicăieri |
 | `artists` | id, name, handle, photo_path, photo_credit, created_at | fictivi în demo. `photo_path` = poza din `public/`, de forma `/brand/artists/<nume>.(jpg\|jpeg\|png\|webp)`, cu litere mici, sau null. `photo_credit` (1–80 de caractere) vine mereu împreună cu `photo_path`: amândouă sau niciuna |
-| `events` | id, name, venue, city, starts_at, ends_at, kind (`festival` / `club` / `concert`), genres `text[]`, featured, cover_path, cover_credit, lat, lng, created_at | feed-ul de evenimente. `lat` și `lng` = punctul evenimentului pe harta României (grade zecimale, WGS84), amândouă sau niciuna, doar în România; pentru cele 10 evenimente demo sunt coordonatele orașului. `featured` = cele 4 cu afiș. `cover_path` = calea afișului din `public/`, de forma `/brand/events/<nume>.(jpg\|jpeg\|png\|webp)`, cu litere mici, sau null. `cover_credit` (1–80 de caractere, ex. „Imagine generată AI”) vine mereu împreună cu `cover_path`: amândouă sau niciuna |
+| `events` | id, name, venue, city, starts_at, ends_at, kind (`festival` / `club` / `concert`), genres `text[]`, featured, cover_path, cover_credit, lat, lng, created_at | feed-ul de evenimente. `lat` și `lng` = punctul evenimentului pe harta României (grade zecimale, WGS84), amândouă sau niciuna, doar în România; pentru cele 10 evenimente demo sunt coordonatele orașului. `featured` = cele 4 cu afiș, plus …020 (Noua Unspe: Live, din 12 dec, 19:16). `cover_path` = calea afișului din `public/`, de forma `/brand/events/<nume>.(jpg\|jpeg\|png\|webp)`, cu litere mici, sau null. `cover_credit` (1–80 de caractere, ex. „Imagine generată AI”) vine mereu împreună cu `cover_path`: amândouă sau niciuna |
 | `event_artists` | event_id, artist_id, billing | line-up-ul unui eveniment; cheie primară compusă. `billing` = poziția pe afiș: 1 = headliner, apoi 2, 3 |
 | `squads` | id, event_id, artist_id, name, max_members, vibe_tags `text[]`, created_at | artist_id poate fi null |
 | `squad_members` | squad_id, profile_id, joined_at | cheie primară compusă |
@@ -169,8 +169,9 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 19:08)
+### Ce e nou pentru Frontend (12 dec, 19:16)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Noua Unspe: Live la Beach, Please!** („Date demo”, 19:16): evenimentul …020 (concert, Costinești, 8–12 iulie 2026, featured, pe hartă lângă …001) și artistul …019 (headliner, `billing` 1) sunt pe Supabase. `cover_path` și `cover_credit` sunt null până ajunge afișul pe main (`public/brand/events/noua-unspe-live.webp`); atunci le pun în bază. Fără squad-uri, deci tap-ul duce la „No squads yet”.
 - **Testate cap-coadă** (19:00, pe baza comună, 101/101): `GET /api/handles`, `PATCH /api/me`, pozele din squad (§11), prietenii și pozele pentru prieteni (§12), cu RLS-ul, Storage și `DELETE /api/me`. Userii de test au fost șterși la final.
 - **Montajele artistului, pe dashboard** (§14, 18:42): lista cu toate video-urile gata ale artistului (video, caption, hashtags, download, rezumat). Datele se citesc deja direct din Supabase, fără rută nouă. E și rezerva pentru prejurizare: „Ready to post” dispare la reîncărcarea paginii, lista nu.
 - **@username și numele real** (§13, 18:07): `full_name` (numele real, doar prin server), `GET /api/handles` (verificare și sugestii), `PATCH /api/me`. Căutarea de prieteni merge și după nume.
@@ -420,6 +421,8 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 | artist | Glass Heron Club (duo synth-pop) | `00000000-0000-0000-0000-000000000016` |
 | artist | NIGHT LEDGER (DJ techno/house) | `00000000-0000-0000-0000-000000000017` |
 | artist | IRON LATTICE (producător techno) | `00000000-0000-0000-0000-000000000018` |
+| artist (real) | Noua Unspe, cu OK-ul de la Beach, Please! (confirmat de Andrei la 19:16) | `00000000-0000-0000-0000-000000000019` |
+| eveniment ★ (real) | Noua Unspe: Live · Beach, Please!, Costinești · concert · 8–12 iulie 2026 (datele de pe afiș) | `00000000-0000-0000-0000-000000000020` |
 | squad (Driftline) | Neon Wolves · Bass Mamas Crew · Costinești Crew | `…021` · `…022` · `…023` |
 | squad (Copperline) | Copper Kids · Indie Owls · Cluj Crew | `…024` · `…025` · `…026` |
 | squad (Subgrid) | Strobe Squad · Glitter Unit · București Crew | `…027` · `…028` · `…029` |
@@ -427,11 +430,14 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 
 **Fani demo** (pe Supabase din 12 dec, 16:58): 34 de fani inventați în toate cele 12 squad-uri (1–4 pe squad, fiecare squad rămâne cu locuri libere) și 15 mesaje de chat. Sunt în `supabase/seed_demo_fans.sql`, separat de seed. ID-urile sunt fixe: fanii `…000000000101`–`…000000000134`, mesajele `…000000000201`–`…000000000215`. Nu se pot loga și nu au clipuri, deci nu au puncte: leaderboard-ul crește doar din DROP-urile reale. La întrebarea „ce e real”: membrii din squad-uri sunt date demo; DROP-ul, punctele și chatul live sunt reale. Se șterg după eveniment cu comanda din antetul fișierului.
 
-★ = `featured`: are afiș, line-up și 3 squad-uri. Line-up-urile, în ordinea de pe afiș (`billing`):
+★ = `featured`: are afiș, line-up și 3 squad-uri (…020 are doar line-up-ul). Line-up-urile, în ordinea de pe afiș (`billing`):
 - Driftline: …011 · Bass Mamas · KAI SOLEN
 - Copperline: …011 · KAI SOLEN · Bass Mamas
 - Subgrid: Bass Mamas · KAI SOLEN
 - KAI SOLEN: Live: KAI SOLEN · Bass Mamas
+- Noua Unspe: Live: Noua Unspe
+
+**Excepția de la Art. 9.1 pentru …019 și …020** (12 dec, 19:16): Beach, Please! permite folosirea afișului original al concertului și a numelui trupei, doar pentru eveniment, ca la INNA și NIBIRU (`vault/decizii.md`, 19:10; Andrei păstrează OK-ul în scris). Datele sunt cele reale de pe afiș (8–12 iulie 2026, deci în trecut): fără ediție 2027 inventată, fără squad-uri, fără premii, iar …019 nu intră în alte line-up-uri. Afișul (`cover_path` = `/brand/events/noua-unspe-live.webp`, `cover_credit` = „Afiș: Beach, Please!”) intră în bază abia când fișierul e pe main; până atunci cardul e varianta fără imagine. După eveniment, …019, …020 și afișul ies din seed și din repo, ca materialele INNA.
 
 Celelalte 6 evenimente au line-up (pentru Match), dar nu au afiș și nici squad-uri. Line-up-urile lor, după genurile evenimentelor:
 - Pixel Bloom Club Night: Glass Heron Club · Tin Lantern Parade · IRON LATTICE

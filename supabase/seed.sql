@@ -2,9 +2,11 @@
 -- Aceleași ID-uri sunt constante în lib/db/demo.ts.
 -- Fără profiles și messages: le creează fanii la join.
 --
--- 10 evenimente în feed. Primele 4 (featured) au afiș, line-up (ca pe afiș)
--- și câte 3 squad-uri. Celelalte 6 au line-up (pentru Match), dar nu au afiș
--- și nici squad-uri. Evenimentul …004 e concert. 8 artiști, toți inventați.
+-- 10 evenimente inventate în feed. Primele 4 (featured) au afiș, line-up (ca pe
+-- afiș) și câte 3 squad-uri. Celelalte 6 au line-up (pentru Match), dar nu au
+-- afiș și nici squad-uri. Evenimentul …004 e concert. 8 artiști inventați, plus
+-- INNA pe …011. La final: un eveniment real (…020, Noua Unspe la Beach, Please!),
+-- cu OK, featured, fără squad-uri.
 --
 -- NUMELE ȘI IMAGINILE SUNT PROVIZORII. Le dau alții (nu Backend), nu știm
 -- când. Sunt inventate (Art. 9.1). Când vin cele finale:
@@ -223,3 +225,45 @@ on conflict (id) do update set
   rank     = excluded.rank,
   kind     = excluded.kind,
   title    = excluded.title;
+
+-- Noua Unspe: Live, la Beach, Please! (Costinești): eveniment real, cerut de
+-- Frontend pe 12 dec, 19:10 (vault/decizii.md). Afișul original și numele sunt
+-- folosite cu OK-ul de la Beach, Please!, doar pentru eveniment (Art. 9.1), ca
+-- la INNA și NIBIRU. Datele sunt cele de pe afiș (8–12 iulie 2026), fără o
+-- ediție 2027 inventată. Artistul …019 nu intră în alte line-up-uri. Andrei a
+-- confirmat la 19:16 că OK-ul acoperă și numele trupei.
+-- Punctul e în Costinești, puțin lângă …001, ca pin-urile să nu se suprapună.
+insert into public.artists (id, name, handle)
+values
+  ('00000000-0000-0000-0000-000000000019', 'Noua Unspe', 'nouaunspe')
+on conflict (id) do update set
+  name   = excluded.name,
+  handle = excluded.handle;
+
+insert into public.events (id, name, venue, city, starts_at, ends_at, kind, genres, featured,
+                           cover_path, cover_credit, lat, lng)
+values
+  -- 8 iulie, 18:00 ora României (UTC+3 vara) → 12 iulie, 23:00
+  ('00000000-0000-0000-0000-000000000020', 'Noua Unspe: Live', 'Beach, Please!', 'Costinești',
+   '2026-07-08 15:00:00+00', '2026-07-12 20:00:00+00', 'concert', array['pop', 'rock', 'indie'], true,
+   -- afișul: '/brand/events/noua-unspe-live.webp', 'Afiș: Beach, Please!', când fișierul e pe main
+   null, null, 43.9520, 28.6385)
+on conflict (id) do update set
+  name         = excluded.name,
+  venue        = excluded.venue,
+  city         = excluded.city,
+  starts_at    = excluded.starts_at,
+  ends_at      = excluded.ends_at,
+  kind         = excluded.kind,
+  genres       = excluded.genres,
+  featured     = excluded.featured,
+  cover_path   = excluded.cover_path,
+  cover_credit = excluded.cover_credit,
+  lat          = excluded.lat,
+  lng          = excluded.lng;
+
+insert into public.event_artists (event_id, artist_id, billing)
+values
+  ('00000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000019', 1)
+on conflict (event_id, artist_id) do update set
+  billing = excluded.billing;
