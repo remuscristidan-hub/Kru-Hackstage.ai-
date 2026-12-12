@@ -122,6 +122,7 @@ const LOOKS = {
 };
 
 function Tile({ event: e, look }: { event: FeedEvent; look: keyof typeof LOOKS }) {
+  if (e.cover) return <PosterTile event={e} cover={e.cover} />;
   const s = LOOKS[look];
   return (
     <Link href={`/discover/${e.id}`} className={`flex aspect-square w-full flex-col justify-between overflow-hidden p-3 ${s.box}`}>
@@ -142,6 +143,7 @@ function Tile({ event: e, look }: { event: FeedEvent; look: keyof typeof LOOKS }
 
 // pe pink totul e text black opac (design-system: fără text mic transparent pe roșu/pink)
 function HeroTile({ event: e }: { event: FeedEvent }) {
+  if (e.cover) return <PosterTile event={e} cover={e.cover} />;
   return (
     <Link href={`/discover/${e.id}`} className="flex aspect-square w-full flex-col justify-between overflow-hidden bg-pink p-4 text-black">
       <span className="flex items-center justify-between gap-2">
@@ -167,6 +169,17 @@ function HeroTile({ event: e }: { event: FeedEvent }) {
         <span className="text-body font-bold">{e.name}</span>
         <span className="text-body-sm font-semibold">{e.venue}</span>
       </span>
+    </Link>
+  );
+}
+
+// cu afiș: afișul întreg (are deja titlul și data pe el), cu creditul sub el, mereu vizibil (Ghid §3, §4)
+function PosterTile({ event: e, cover }: { event: FeedEvent; cover: NonNullable<FeedEvent["cover"]> }) {
+  return (
+    <Link href={`/discover/${e.id}`} className="flex aspect-square w-full flex-col overflow-hidden bg-black">
+      {/* eslint-disable-next-line @next/next/no-img-element -- imagine din public/; next/image nu aduce nimic la o singură țiglă */}
+      <img src={cover.path} alt={`${e.name} poster`} className="min-h-0 w-full flex-1 object-contain" />
+      <span className="truncate px-3 py-1 text-body-sm text-snow/70">{cover.credit}</span>
     </Link>
   );
 }

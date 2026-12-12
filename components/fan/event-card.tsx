@@ -18,4 +18,6 @@ export type FeedEvent = {
   squadNames: string[];
   spotsLeft: number;
   lineup: { id: string; name: string; headliner: boolean }[];
+  // afișul din public/brand/events și creditul lui; vin mereu împreună (contracte.md, events)
+  cover: { path: string; credit: string } | null;
 };
