@@ -6,6 +6,7 @@ import { measureServerOffset } from "@/lib/db/server-clock";
 import { createClient } from "@/lib/supabase/client";
 
 export const CLIP_MS = 15_000;
+const VIDEO_BPS = 2_500_000;
 
 type Drop = { dropId: string; startsAt: number };
 export type DropPhase = "ready" | "countdown" | "recording" | "uploading" | "sent" | "error" | "rejoin" | "ended";
@@ -21,7 +22,7 @@ function pickFormat() {
 
 function recordClip(stream: MediaStream, mimeType: string): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    const recorder = new MediaRecorder(stream, { ...(mimeType && { mimeType }), videoBitsPerSecond: VIDEO_BPS });
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
     recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType }));
@@ -83,6 +84,27 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
     };
   }, [stream, eventId, profileId, squadId]);
 
+  // Fluxul DROP, pasul 8: AI pune used_in_edit = true pe clipurile care au intrat în montajul final
+  const [editedDropId, setEditedDropId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!profileId) return;
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`clips:${profileId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "drop_clips", filter: `profile_id=eq.${profileId}` },
+        ({ new: clip }) => {
+          const { drop_id, used_in_edit } = clip as { drop_id: string; used_in_edit: boolean };
+          if (used_in_edit) setEditedDropId(drop_id);
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [profileId]);
+
   async function send() {
     if (!drop || !profile || !clipRef.current) return;
     const { blob, ext, durationMs } = clipRef.current;
@@ -127,5 +149,5 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
     ? Math.max(0, Math.ceil(((phase === "countdown" ? drop.startsAt : drop.startsAt + CLIP_MS) - now) / 1000))
     : 0;
 
-  return { phase, secondsLeft, retry: send };
+  return { phase, secondsLeft, retry: send, inFinalEdit: !!drop && editedDropId === drop.dropId };
 }

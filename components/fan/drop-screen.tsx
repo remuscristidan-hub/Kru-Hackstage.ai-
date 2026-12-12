@@ -23,7 +23,7 @@ const TITLES: Record<DropPhase, string> = {
 export function DropScreen() {
   const profile = useFanProfile();
   const camera = useCamera();
-  const { phase, secondsLeft, retry } = useDrop(camera.stream, profile);
+  const { phase, secondsLeft, retry, inFinalEdit } = useDrop(camera.stream, profile);
 
   if (profile === undefined) return <main className="flex-1 bg-black" />;
 
@@ -89,6 +89,7 @@ export function DropScreen() {
       ) : phase === "sent" ? (
         <>
           <p className="text-body-lg">+10 points for {profile.squadName ?? "your squad"}.</p>
+          {inFinalEdit && <p className="text-body-lg font-bold text-lime">Your clip is in the final edit.</p>}
           <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
             See the leaderboard
           </Link>
@@ -102,6 +103,7 @@ export function DropScreen() {
         </>
       ) : phase === "ended" ? (
         <>
+          {inFinalEdit && <p className="text-body-lg font-bold text-lime">Your clip is in the final edit.</p>}
           <p className="text-body-lg">The AI is cutting tonight&apos;s clip. Keep this screen open for the next DROP.</p>
           <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
             See the leaderboard

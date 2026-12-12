@@ -10,7 +10,8 @@ export function useCamera() {
   async function start() {
     try {
       const media = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
+        // 720p: 15 s ies ~5 MB în loc de 12 MB (contracte.md, Realtime), ca 10 telefoane pe același Wi-Fi să urce la timp
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: true,
       });
       setStream(media);
