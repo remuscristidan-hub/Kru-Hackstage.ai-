@@ -83,11 +83,11 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Artiști pentru Match (15:06):** încă 5 artiști inventați (…014–…018, verificați pe web, Art. 9.1) și line-up pe toate cele 10 evenimente, după genuri. Doar blocul nou din seed a rulat pe Supabase, după OK; verificat în bază: 8 artiști, 26 de locuri în `event_artists`, un headliner pe fiecare eveniment, …011 doar la …001 și …002. Match și feed-ul le citesc fără schimbare de cod. Vezi [[contracte]], „Date demo”.
 - **Limita de sign-in-uri anonime:** ridicată de Andrei la 500/oră/IP (verificat la 14:30 cu `supabase config diff`).
 - **Date de test pentru a doua curățare:** 5 utilizatori anonimi (12:55, 13:37 și 3 la 14:26), cu profilurile și membership-urile lor în …021, mesajele de la 12:55 și 13:53, drop-urile `cbf55b6b…` și `2d0fa092…`, cele 4 clipuri (fișierele din Storage rămân) și cele 2 montaje (`ready`, fără video). Scriptul e pregătit.
-- **Urmează:** planul pentru conturi reale și Memories (punctele 5–6 de mai sus), acum cu poză obligatorie, vârsta 14+ și pozele membrilor în preview-ul de squad (cerute de Andrei la 13:45). Apoi a doua curățare, înainte de demo.
+- **Urmează:** conturile (poză + 14+) și Memories. Planul e gata și testat cu rollback pe remote (T1–T12, inclusiv upsert-ul de la join pe rând nou și existent); aștept OK-ul lui Andrei pentru migrația `accounts_memories`. Apoi rutele: întâi Memories (/end, deblocarea pentru demo, `GET /api/me/memories`), apoi membrii cu poze, poza + vârsta, contul și `DELETE /api/me`. Apoi a doua curățare, înainte de demo.
 - **Blocat de:** —
 - **Am nevoie de la:**
   - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început: clipul mai mic, creditul, dashboard-ul, preview-ul la squad.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 15:07
+- **Actualizat:** 2026-12-12 15:15

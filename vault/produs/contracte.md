@@ -136,9 +136,7 @@ Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
   - pe **`/drop`**, la „Clip sent” păstrezi `drop_id`-ul în `localStorage`; la redeschidere, dacă există, faci aceeași verificare ca la `SUBSCRIBED` și arăți rezultatul.
 
 ### 2. Dashboard-ul artistului (`app/(artist)/artist/`), până la Checkpoint 2 (19:00)
-**Înainte:** dashboard-ul trece de la Design+Pitch la Frontend. Pașii:
-- `vault/echipa/ownership.md` se schimbă, cu acordul echipei, plus un rând în `decizii.md`;
-- Frontend scoate cu mâna `Edit(/app/(artist)/**)` și `Edit(/components/artist/**)` din `.claude/settings.local.json` și din `setup/frontend.settings.json`. Altfel Claude-ul lui e refuzat.
+**Owner:** Frontend, din 12 dec (`9ca2f13`: `ownership.md` și rândul din `decizii.md`, de confirmat de Design+Pitch). Design+Pitch rămâne pe tokens și pe KpiCard, DropStage și DropButton.
 
 Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/componente.md`.
 1. **Header:** artistul cu id-ul `DEMO_ARTIST_ID`, cu `name`, `photo_path` și `photo_credit`. Ultimele două vin după următoarea migrație Backend; fără poză, inițiale pe punk sau ink.
