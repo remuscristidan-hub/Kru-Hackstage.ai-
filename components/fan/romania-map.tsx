@@ -32,6 +32,21 @@ const OUTLINE = `M${BORDER.map(([lng, lat]) => project(lat, lng).map((n) => n.to
 // serile din același oraș stau una lângă alta: pe toată lățimea, 44 de unități înseamnă ≥ 45 px între pin-uri la 360 px
 const SPREAD = 44;
 
+// harta mică din țigla de Discover: doar desen, țigla întreagă e linkul spre harta mare
+export function MiniMap({ events }: { events: FeedEvent[] }) {
+  return (
+    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="min-h-0 w-full flex-1" aria-hidden>
+      <path d={OUTLINE} className="fill-none stroke-snow/30" strokeWidth={3} strokeLinejoin="round" />
+      {events
+        .filter((e) => e.lat !== null && e.lng !== null)
+        .map((e) => {
+          const [x, y] = project(e.lat!, e.lng!);
+          return <circle key={e.id} cx={x} cy={y} r={e.featured ? 11 : 7} className={e.featured ? "fill-lime" : "fill-snow"} />;
+        })}
+    </svg>
+  );
+}
+
 export function RomaniaMap({ events }: { events: FeedEvent[] }) {
   const placed = events.filter((e) => e.lat !== null && e.lng !== null);
   const missing = events.length - placed.length;
