@@ -69,7 +69,7 @@ Reguli pentru toate:
 
 ## Status live
 Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** schema v0 și feed-ul de evenimente sunt pe Supabase: tabelele, RLS-ul, realtime, cele 3 bucket-uri și datele demo (10 evenimente, 3 artiști, 12 squad-uri). Testate pe roluri și cu advisors. Vezi [[contracte]].
+- **Acum:** schema v0 și feed-ul de evenimente sunt pe Supabase: tabelele, RLS-ul, realtime, cele 3 bucket-uri și datele demo (10 evenimente, 8 artiști, 12 squad-uri). Testate pe roluri și cu advisors. Vezi [[contracte]].
 - **Pe main:** `lib/supabase/types.ts` (tipurile DB), `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server, cu sesiunea fanului), `lib/supabase/admin.ts` (cheia secretă, doar în rutele API) și `lib/db/demo.ts` (ID-urile demo). Variabilele Supabase sunt pe Vercel.
 - **Pe producție:** toate trei rutele fluxului de aur: `POST /api/drops` (drop + `countdown`), `POST /api/drops/[id]/clips` (clip + signed upload URL) și `POST /api/drops/[id]/end` (`ended` + `drop_edits` `queued`). Testate; vezi [[contracte]].
 - **Tot pe producție:** `GET /api/time` și `lib/db/server-clock.ts` (`measureServerOffset()`, `serverNow()`), pentru ceasul comun.
@@ -80,6 +80,7 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Testul cu un telefon (13:38–13:40):** fluxul de aur pe producție, cu un al doilea client pe laptop. Au mers presence, `countdown` (a ajuns cu 1,6 s înainte de start), clipul (mp4, 12 MB) în bază și în Storage, +10 puncte, `ended` și `queued`. Simularea AI (`processing`, apoi `ready` și `used_in_edit`) ajunge prin realtime, inclusiv filtrată pe `profile_id`. **Problemă găsită:** upload-ul s-a terminat la `starts_at + 40 s`, după `/end`. AI trebuie să aștepte fișierele, iar Frontend să micșoreze clipul ([[contracte]], pașii 6–7 și ghidul pentru `/drop`); Frontend a făcut-o în `881346a`. Chatul a mers și el: mesajul de la 13:53 a ajuns live la al doilea client în ~0,5 s.
 - **Testul cu 3 telefoane (14:27):** countdown-ul de 5 s a ajuns cu 3,3 s înainte de start, 3 clipuri de 4,2–4,75 MB (720p), +30 de puncte, realtime în ordinea corectă. Creditul nu s-a văzut pe ecran, pentru că fanii au închis `/drop`; rețeta pentru Me și redeschiderea `/drop` e în [[contracte]], §1.
 - **Premiile din Battles (14:40):** tabelul `rewards` e pe Supabase, cu câte 3 premii fictive pe fiecare eveniment cu design, fără nume de artiști. Testat cu rollback, advisors fără erori, tipurile regenerate. Vezi [[contracte]], §7.
+- **Artiști pentru Match (15:06):** încă 5 artiști inventați (…014–…018, verificați pe web, Art. 9.1) și line-up pe toate cele 10 evenimente, după genuri. Doar blocul nou din seed a rulat pe Supabase, după OK; verificat în bază: 8 artiști, 26 de locuri în `event_artists`, un headliner pe fiecare eveniment, …011 doar la …001 și …002. Match și feed-ul le citesc fără schimbare de cod. Vezi [[contracte]], „Date demo”.
 - **Limita de sign-in-uri anonime:** ridicată de Andrei la 500/oră/IP (verificat la 14:30 cu `supabase config diff`).
 - **Date de test pentru a doua curățare:** 5 utilizatori anonimi (12:55, 13:37 și 3 la 14:26), cu profilurile și membership-urile lor în …021, mesajele de la 12:55 și 13:53, drop-urile `cbf55b6b…` și `2d0fa092…`, cele 4 clipuri (fișierele din Storage rămân) și cele 2 montaje (`ready`, fără video). Scriptul e pregătit.
 - **Urmează:** planul pentru conturi reale și Memories (punctele 5–6 de mai sus), acum cu poză obligatorie, vârsta 14+ și pozele membrilor în preview-ul de squad (cerute de Andrei la 13:45). Apoi a doua curățare, înainte de demo.
@@ -89,4 +90,4 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 14:42
+- **Actualizat:** 2026-12-12 15:07
