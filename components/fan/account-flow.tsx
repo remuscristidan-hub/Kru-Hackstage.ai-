@@ -1,33 +1,49 @@
 "use client";
 
 import Link from "next/link";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { createAccount, requestPhotoUpload, setMyPhoto, signInAndRestore, uploadPhoto } from "@/hooks/use-account";
-import { joinHref, useFanProfile } from "@/hooks/use-join-squad";
+import {
+  addToEvent,
+  clearPendingJoin,
+  hasAccount,
+  joinHref,
+  readPendingJoin,
+  SignInNeeded,
+  startProfile,
+  useFanProfile,
+  usePendingJoin,
+  validateNickname,
+} from "@/hooks/use-join-squad";
+import { createClient } from "@/lib/supabase/client";
 
-// Contul de după DROP: acord, vârstă, poză, email și parolă (contracte.md, pasul 9 și Ghid §6)
-type Step = "consent" | "age" | "photo" | "login" | "done" | "unavailable" | "signin";
+// Aplicația merge doar cu cont: nume, acord, vârstă, poză, email și parolă, apoi squad-ul ales
+// (contracte.md, pasul 9 și Ghid §6, în ordinea nouă: contul înainte de join)
+type Step = "nickname" | "consent" | "age" | "photo" | "login" | "unavailable" | "signin";
 type Upload = { path: string; token: string };
 
 const FIELD = "h-12 rounded-input border-snow bg-snow px-4 text-base text-ink";
 const ERROR = "text-body font-semibold text-pink";
 const PHOTO_SIZE = 480;
 const NUMBERED: Partial<Record<Step, number>> = { consent: 1, age: 2, photo: 3, login: 4 };
+// fără cont nu se poate folosi aplicația: ecranul rămâne și după ce fanul pleacă și revine (doar cât e deschis tab-ul)
+const UNAVAILABLE_KEY = "kru.accountUnavailable";
 
 const TITLES: Record<Step, React.ReactNode> = {
+  nickname: "Pick a nickname",
   consent: (
     <>
-      Keep your <span className="text-lime">memories</span>.
+      Make your <span className="text-lime">account</span>.
     </>
   ),
   age: "Your date of birth",
   photo: "Take your photo",
   login: "Email and password",
-  done: "Account ready",
   unavailable: "Accounts aren't available",
   signin: "Sign in",
 };
@@ -40,79 +56,186 @@ function ageOf(birthDate: string) {
   return now.getFullYear() - y - (month < m || (month === m && now.getDate() < d) ? 1 : 0);
 }
 
-export function AccountFlow({ startWithSignIn }: { startWithSignIn: boolean }) {
+// next = ecranul de pe care a venit fanul; doar o cale din aplicație, nu alt site
+function safeNext(next: string | null): Route | null {
+  if (!next) return null;
+  try {
+    const url = new URL(next, location.origin);
+    // /.//evil.com are origin-ul nostru, dar calea iese //evil.com: router-ul ar pleca pe alt site
+    const path = url.pathname + url.search;
+    return url.origin === location.origin && !path.startsWith("//") && !url.pathname.startsWith("/account") ? (path as Route) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolean; next: string | null }) {
   const profile = useFanProfile();
+  const pending = usePendingJoin();
   const router = useRouter();
-  const [step, setStep] = useState<Step>(startWithSignIn ? "signin" : "consent");
+  const [step, setStep] = useState<Step | null>(null);
   const [upload, setUpload] = useState<Upload | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   // poza apare pe Me abia după ce există contul
   const photoUrl = useRef<string | null>(null);
 
-  // fiecare pas e alt ecran: cititorul de ecran pornește de la titlu
-  useEffect(() => heading.current?.focus(), [step]);
+  // cu cont: în squad-ul ales înainte (apoi /drop) sau înapoi pe ecranul de pe care a venit
+  const finish = useCallback(
+    async (fallback: Route = "/discover") => {
+      const join = readPendingJoin();
+      if (!join) return router.replace(safeNext(next) ?? fallback);
+      try {
+        await addToEvent(join, join.nickname);
+        router.replace("/drop");
+      } catch (err) {
+        console.error("join after account failed", err);
+        setJoinError(true);
+      }
+    },
+    [next, router],
+  );
 
-  const toJoin = () => router.push(profile ? joinHref(profile) : "/discover");
+  // telefonul are deja cont (alt tab, sesiune refăcută): fluxul nu mai are ce face
+  useEffect(() => {
+    let active = true;
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => {
+        if (active && hasAccount(data.session?.user)) finish();
+      });
+    return () => {
+      active = false;
+    };
+  }, [finish]);
+
+  // primul ecran: cine are profil (sau vine de pe un QR) sare peste nume; cine a avut cont intră cu el
+  const unavailable = typeof window !== "undefined" && sessionStorage.getItem(UNAVAILABLE_KEY) === "1";
+  const first: Step = unavailable ? "unavailable" : pending || profile ? (profile?.hasAccount ? "signin" : "consent") : "nickname";
+  const current = step ?? (startWithSignIn ? "signin" : first);
+
+  // fiecare pas e alt ecran: cititorul de ecran pornește de la titlu
+  useEffect(() => heading.current?.focus(), [current]);
+
   const toSignIn = (message: string) => (setNotice(message), setStep("signin"));
 
-  if (profile === undefined) return <main className="flex-1 bg-black" />;
+  if (profile === undefined || pending === undefined) return <main className="flex-1 bg-black" />;
 
-  const number = NUMBERED[step];
+  const number = NUMBERED[current];
 
   return (
     <main className="flex flex-1 flex-col gap-4 px-6 pt-14 pb-8">
       <header className="flex flex-col gap-2">
-        <Link href="/me" aria-label="Back to Me" className="flex size-11 items-center justify-center rounded-full border border-pink">
-          <ArrowLeft size={20} aria-hidden />
-        </Link>
+        {pending && (
+          <Link
+            href={joinHref(pending)}
+            aria-label="Back to the squad"
+            className="flex size-11 items-center justify-center rounded-full border border-pink"
+          >
+            <ArrowLeft size={20} aria-hidden />
+          </Link>
+        )}
         <p className="text-label text-snow/70 uppercase">{number ? `Your account · Step ${number} of 4` : "Your account"}</p>
         <h1 ref={heading} tabIndex={-1} className="font-display text-display-sm focus:outline-none">
-          {step === "consent" && profile?.hasAccount ? "You have an account" : TITLES[step]}
+          {TITLES[current]}
         </h1>
       </header>
 
-      {step === "signin" ? (
-        <SignInForm notice={notice} />
-      ) : profile === null ? (
+      {joinError && pending ? (
         <>
-          <p className="text-body-lg">Join a squad first. Your account keeps the clips you film with it.</p>
-          <Link href="/discover" className={primaryButton}>
-            Find a squad
-          </Link>
-          <button className={outlineButton} onClick={() => setStep("signin")}>
-            I have an account
+          <p role="alert" className={ERROR}>
+            Your account is ready, but joining didn&apos;t work.
+          </p>
+          <button className={primaryButton} onClick={() => (setJoinError(false), finish())}>
+            Try again
           </button>
+          <Link href={joinHref(pending)} onClick={clearPendingJoin} className={outlineButton}>
+            Back to the squad
+          </Link>
         </>
-      ) : step === "consent" && profile.hasAccount ? (
-        <Link href="/me" className={primaryButton}>
-          Go to Me
-        </Link>
-      ) : step === "consent" ? (
+      ) : current === "signin" ? (
+        <SignInForm
+          notice={notice}
+          onDone={(restored) => finish(restored ? "/me" : "/discover")}
+          // cine a avut cont pe telefon nu face altul: ar trece prin trei ecrane și s-ar întoarce aici
+          onNew={profile?.hasAccount ? undefined : () => setStep(first === "signin" ? "consent" : first)}
+        />
+      ) : current === "nickname" ? (
+        <NicknameStep onDone={(user) => (hasAccount(user) ? finish() : setStep("consent"))} onSignIn={toSignIn} />
+      ) : current === "consent" ? (
         <Consent onNext={() => setStep("age")} />
-      ) : step === "age" ? (
-        <AgeForm onUpload={(u) => (setUpload(u), setStep("photo"))} onUnavailable={() => setStep("unavailable")} onJoin={toJoin} />
-      ) : step === "photo" && upload ? (
+      ) : current === "age" ? (
+        <AgeForm
+          onUpload={(u) => (setUpload(u), setStep("photo"))}
+          onUnavailable={() => (clearPendingJoin(), sessionStorage.setItem(UNAVAILABLE_KEY, "1"), setStep("unavailable"))}
+          onJoin={() => setStep("nickname")}
+        />
+      ) : current === "photo" && upload ? (
         <PhotoStep upload={upload} onDone={(url) => ((photoUrl.current = url), setStep("login"))} />
-      ) : step === "login" ? (
-        <LoginForm onDone={() => (setMyPhoto(photoUrl.current), setStep("done"))} onStep={setStep} onSignIn={toSignIn} onJoin={toJoin} />
-      ) : step === "unavailable" ? (
-        <>
-          <p className="text-body-lg">You can keep filming DROPs. Your memories stay on this phone.</p>
-          <Link href="/drop" className={primaryButton}>
-            Go to the DROP screen
-          </Link>
-        </>
+      ) : current === "login" ? (
+        <LoginForm onDone={() => (setMyPhoto(photoUrl.current), finish())} onStep={setStep} onSignIn={toSignIn} onJoin={() => setStep("nickname")} />
       ) : (
-        <>
-          <p className="text-body-lg">Your memories stay with your account, on any phone.</p>
-          <p className="text-body text-snow/70">Remember your password: it can&apos;t be reset.</p>
-          <Link href="/me" className={primaryButton}>
-            Go to Me
-          </Link>
-        </>
+        <p className="text-body-lg">kru works only with an account, so you can&apos;t use it for now.</p>
       )}
     </main>
+  );
+}
+
+// fanul intrat direct (fără QR): numele face rândul din profiles, din sesiunea anonimă
+function NicknameStep({ onDone, onSignIn }: { onDone: (user: Awaited<ReturnType<typeof startProfile>>) => void; onSignIn: (notice: string) => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nickname = String(new FormData(event.currentTarget).get("nickname") ?? "");
+    const invalid = validateNickname(nickname);
+    if (invalid) return setError(invalid);
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await startProfile(nickname.trim()));
+    } catch (err) {
+      if (err instanceof SignInNeeded) return onSignIn("You have an account. Sign in.");
+      console.error("profile failed", err);
+      setError("Couldn't continue. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+      <p className="text-body-lg">kru works with an account. Start with the name your squad sees.</p>
+      <label htmlFor="nickname" className="text-label uppercase">
+        Your nickname
+      </label>
+      <Input
+        id="nickname"
+        name="nickname"
+        className={FIELD}
+        autoComplete="nickname"
+        autoCapitalize="words"
+        autoCorrect="off"
+        spellCheck={false}
+        placeholder="e.g. nightowl"
+        maxLength={24}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? "nickname-error" : undefined}
+      />
+      {error && (
+        <p id="nickname-error" role="alert" className={ERROR}>
+          {error}
+        </p>
+      )}
+      <button type="submit" className={primaryButton} disabled={busy}>
+        {busy ? "Saving…" : "Continue"}
+      </button>
+      <button type="button" className={outlineButton} onClick={() => onSignIn("Your clips, squad and memories come back with your account.")}>
+        I have an account
+      </button>
+    </form>
   );
 }
 
@@ -131,7 +254,7 @@ function Consent({ onNext }: { onNext: () => void }) {
   const [photo, setPhoto] = useState(false);
   return (
     <>
-      <p className="text-body-lg">An account keeps your DROP clips on any phone and shows you other fans&apos; photos.</p>
+      <p className="text-body-lg">kru works with an account. It keeps your DROP clips on any phone and shows you other fans&apos; photos.</p>
       <Check checked={terms} onChange={setTerms}>
         I accept the kru terms.
       </Check>
@@ -404,8 +527,7 @@ function LoginForm(props: { onDone: () => void; onStep: (s: Step) => void; onSig
   );
 }
 
-function SignInForm({ notice }: { notice: string | null }) {
-  const router = useRouter();
+function SignInForm({ notice, onDone, onNew }: { notice: string | null; onDone: (restored: boolean) => void; onNew?: () => void }) {
   const [error, setError] = useState<FieldError | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -418,7 +540,7 @@ function SignInForm({ notice }: { notice: string | null }) {
     try {
       const result = await signInAndRestore(email, password);
       if (result === "failed") return setError({ field: null, text: "Wrong email or password." });
-      router.push(result ? "/me" : "/discover");
+      onDone(result !== null);
     } catch {
       setError({ field: null, text: "Couldn't sign in. Check your connection and try again." });
     } finally {
@@ -433,6 +555,11 @@ function SignInForm({ notice }: { notice: string | null }) {
       <button type="submit" className={primaryButton} disabled={busy}>
         {busy ? "Signing in…" : "Sign in"}
       </button>
+      {onNew && (
+        <button type="button" className={outlineButton} onClick={onNew}>
+          Make an account
+        </button>
+      )}
     </form>
   );
 }

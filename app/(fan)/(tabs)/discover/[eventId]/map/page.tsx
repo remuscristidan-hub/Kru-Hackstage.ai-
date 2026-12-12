@@ -10,7 +10,7 @@ export default async function Page({ params }: PageProps<"/discover/[eventId]/ma
   const { eventId } = await params;
   if (eventId !== FESTIVAL_MAP_EVENT_ID) notFound();
   const supabase = await createClient();
-  const { data: e } = await supabase.from("events").select("name, city").eq("id", eventId).maybeSingle();
+  const { data: e } = await supabase.from("events").select("name, venue, city").eq("id", eventId).maybeSingle();
   if (!e) notFound();
 
   return (
@@ -27,7 +27,7 @@ export default async function Page({ params }: PageProps<"/discover/[eventId]/ma
           {e.name} · {e.city}
         </p>
         <h1 className="font-display text-display-sm">
-          Festival <span className="text-lime">map</span>.
+          {e.venue} <span className="text-lime">map</span>.
         </h1>
       </header>
       <FestivalMap eventId={eventId} />

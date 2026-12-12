@@ -21,18 +21,6 @@ const BORDER: [number, number][] = [
   [21.3, 46.8], [21.65, 47.0], [21.9, 47.4], [22.2, 47.7], [22.6, 47.85],
 ];
 
-// mock: coordonatele orașelor [lat, lng], până adaugă Backend events.lat și events.lng
-const CITY_COORDS: Record<string, [number, number]> = {
-  București: [44.43, 26.1],
-  "Cluj-Napoca": [46.77, 23.59],
-  Costinești: [43.95, 28.63],
-  Timișoara: [45.75, 21.23],
-  Sibiu: [45.79, 24.15],
-  Iași: [47.16, 27.59],
-  Oradea: [47.07, 21.93],
-  Brașov: [45.66, 25.61],
-};
-
 // proiecție echirectangulară, cu longitudinea strânsă la latitudinea României (cos 46°)
 const [WEST, EAST, NORTH, SOUTH] = [20, 30, 48.5, 43.4];
 const KX = Math.cos((46 * Math.PI) / 180);
@@ -45,11 +33,12 @@ const OUTLINE = `M${BORDER.map(([lng, lat]) => project(lat, lng).map((n) => n.to
 const SPREAD = 44;
 
 export function RomaniaMap({ events }: { events: FeedEvent[] }) {
-  const placed = events.filter((e) => CITY_COORDS[e.city]);
+  const placed = events.filter((e) => e.lat !== null && e.lng !== null);
   const missing = events.length - placed.length;
+  // serile din același oraș au aceleași coordonate (contracte.md: pentru demo, cele ale orașului)
   const byCity = Map.groupBy(placed, (e) => e.city);
   const cities = [...byCity].map(([city, list]) => {
-    const [x, y] = project(...CITY_COORDS[city]);
+    const [x, y] = project(list[0].lat!, list[0].lng!);
     // primul pin stă pe oraș, celelalte spre est (la vest de Cluj e Oradea); x = mijlocul grupului, pentru etichetă
     return { city, x: x + ((list.length - 1) / 2) * SPREAD, y, list };
   });

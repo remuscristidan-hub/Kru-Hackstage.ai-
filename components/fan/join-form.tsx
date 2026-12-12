@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { primaryButton } from "@/components/fan/fan-button";
 import { Input } from "@/components/ui/input";
-import { useFanProfile, useJoinSquad, type JoinTarget } from "@/hooks/use-join-squad";
+import { savePendingJoin, useFanProfile, useJoinSquad, type JoinTarget } from "@/hooks/use-join-squad";
 
 export function JoinForm({ target }: { target: JoinTarget }) {
   const router = useRouter();
@@ -18,9 +18,14 @@ export function JoinForm({ target }: { target: JoinTarget }) {
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nickname = new FormData(event.currentTarget).get("nickname");
-    const profile = await join(typeof nickname === "string" ? nickname : "");
-    if (profile) router.push("/drop");
+    const result = await join(typeof nickname === "string" ? nickname : "");
+    // aplicația merge doar cu cont: fără el, fanul trece întâi prin /account, apoi intră în squad
+    if (result) router.push(result === "account" ? "/account" : "/drop");
   }
+
+  // după sign-in, fanul intră direct în squad-ul de pe pagina asta
+  const signInHref = "/account?signin=1";
+  const rememberTarget = () => savePendingJoin(target);
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
@@ -53,17 +58,21 @@ export function JoinForm({ target }: { target: JoinTarget }) {
       )}
       {leaving && <p className="text-body font-semibold">You&apos;ll leave {leaving}.</p>}
       {needsSignIn ? (
-        <Link href="/account?signin=1" className={primaryButton}>
+        <Link href={signInHref} onClick={rememberTarget} className={primaryButton}>
           Sign in
         </Link>
       ) : (
         <button type="submit" className={primaryButton} disabled={pending}>
-          {pending ? "Joining…" : target.squadId ? "Join squad" : "Film solo"}
+          {pending ? "Joining…" : current?.hasAccount ? (target.squadId ? "Join squad" : "Film solo") : "Continue"}
         </button>
       )}
       {/* telefon nou sau date șterse de Safari: fără asta, fanul cu cont ar primi un al doilea profil anonim */}
-      {current === null && !needsSignIn && (
-        <Link href="/account?signin=1" className="inline-flex min-h-11 items-center justify-center text-body font-semibold underline">
+      {!current?.hasAccount && !needsSignIn && (
+        <Link
+          href={signInHref}
+          onClick={rememberTarget}
+          className="inline-flex min-h-11 items-center justify-center text-body font-semibold underline"
+        >
           I have an account
         </Link>
       )}

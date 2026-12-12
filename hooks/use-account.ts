@@ -1,6 +1,6 @@
 "use client";
 
-import { readProfile, saveProfile, type FanProfile } from "@/hooks/use-join-squad";
+import { ACCOUNT_KEY, readProfile, saveProfile, type FanProfile } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
 // Contul de după DROP (contracte.md, pasul 9 și Ghid §6). Rutele răspund cu { error, reason } la erori;
@@ -51,12 +51,16 @@ async function signIn(email: string, password: string) {
 }
 
 function markAccount() {
+  localStorage.setItem(ACCOUNT_KEY, "1");
   const profile = readProfile();
   if (profile) saveProfile({ ...profile, hasAccount: true });
 }
 
 // "ok", "signin_failed" (contul există, dar telefonul a rămas fără sesiune) sau reason-ul rutei
 export async function createAccount(email: string, password: string): Promise<string> {
+  // id-ul sesiunii anonime: fanul intrat direct (fără QR) n-are încă kru.profile
+  const anonId = (await createClient().auth.getSession()).data.session?.user.id;
+  if (!anonId) return "no_profile";
   const convert = () => call("/api/me/account", send("POST", { email, password }));
   let result = await convert();
   // la 500, rețea sau 401 după trimitere, poate contul s-a făcut și serverul a închis sesiunea înainte de răspuns
@@ -64,7 +68,7 @@ export async function createAccount(email: string, password: string): Promise<st
     const user = await signIn(email, password);
     if (!user) return result.reason ?? "failed";
     // emailul și parola sunt ale altui cont: nu-l lipim de profilul anonim de pe telefon
-    if (user.id !== readProfile()?.profileId) {
+    if (user.id !== anonId) {
       await createClient().auth.signOut({ scope: "local" });
       return "email_taken";
     }
@@ -79,22 +83,28 @@ export async function createAccount(email: string, password: string): Promise<st
   return "ok";
 }
 
-type Me = { handle: string; squads: { squad_id: string; event_id: string; squad_name: string; artist_name: string | null }[] };
+type Me = {
+  handle: string;
+  squads: { squad_id: string; event_id: string; squad_name: string; artist_name: string | null }[];
+  solo_events?: { event_id: string; event_name: string }[];
+};
 
-// Pe alt telefon: sign-in, apoi profilul local refăcut din GET /api/me (squads[0]).
+// Pe alt telefon: sign-in, apoi profilul local refăcut din GET /api/me: squads[0] sau, solo, solo_events[0].
 // "failed" = email sau parolă greșite; null = contul nu e în niciun squad (sau ruta nu răspunde): fanul alege unul
 export async function signInAndRestore(email: string, password: string): Promise<FanProfile | null | "failed"> {
   const user = await signIn(email, password);
   if (!user) return "failed";
+  markAccount();
   setMyPhoto(null);
   const me = await call<Me>("/api/me", { cache: "no-store" });
   const squad = me.ok ? me.data.squads?.[0] : undefined;
-  if (me.ok && squad) {
+  const solo = me.ok ? me.data.solo_events?.[0] : undefined;
+  if (me.ok && (squad || solo)) {
     const profile: FanProfile = {
-      squadId: squad.squad_id,
-      eventId: squad.event_id,
-      squadName: squad.squad_name,
-      artistName: squad.artist_name,
+      squadId: squad?.squad_id ?? null,
+      eventId: squad?.event_id ?? solo!.event_id,
+      squadName: squad?.squad_name ?? null,
+      artistName: squad?.artist_name ?? null,
       profileId: user.id,
       nickname: me.data.handle,
       hasAccount: true,
@@ -119,6 +129,7 @@ export async function deleteMyData() {
   if (!result.ok) return false;
   localStorage.removeItem("kru.profile");
   localStorage.removeItem("kru.lastDrop");
+  localStorage.removeItem(ACCOUNT_KEY);
   setMyPhoto(null);
   await createClient().auth.signOut({ scope: "local" });
   return true;

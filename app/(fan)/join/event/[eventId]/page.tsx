@@ -37,7 +37,7 @@ export default async function Page({ params }: PageProps<"/join/event/[eventId]"
       </header>
       <section className="flex flex-col gap-3 rounded-card bg-pink p-5 text-black">
         <p className="text-label uppercase">No squad needed</p>
-        <p className="text-body-lg">Every clip you send is +10 on the solo leaderboard. Pick a nickname, then keep the DROP screen open.</p>
+        <p className="text-body-lg">Every clip you send is +10 on the solo leaderboard. Pick a nickname, make your account, then keep the DROP screen open.</p>
         <JoinForm target={{ squadId: null, eventId: event.id, squadName: null, artistName: headliner }} />
       </section>
     </main>
