@@ -9,6 +9,17 @@ import { useSquadPoints, type SquadPoints } from "@/hooks/use-squad-points";
 
 const LIVE: StagePhase[] = ["countdown", "recording", "collecting"];
 
+const HINTS: Record<StagePhase | "starting", string> = {
+  idle: "Every phone films the same 15 seconds.",
+  starting: "Starting…",
+  countdown: "The DROP is live.",
+  recording: "The DROP is live.",
+  collecting: "The DROP is live.",
+  editing: "The AI is cutting the clip.",
+  ready: "Press again for the next DROP.",
+  failed: "Press again for a new DROP.",
+};
+
 // Dashboard-ul artistului (contracte.md, Ghid §2): desktop 1440, dar încape și la 1280 × 720 pe proiector, cu scena fără scroll
 export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: string; artistName: string; eventLabel: string | null }) {
   const stage = useDropStage(eventId);
@@ -45,16 +56,14 @@ export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: st
       <div className="grid flex-1 gap-6 lg:grid-cols-[410fr_539fr_363fr]">
         <div className="flex flex-col gap-6">
           <ReadyToFilm count={stage.ready} link={stage.link} />
-          <section aria-label="Start the DROP" className="flex flex-1 flex-col items-center justify-center gap-8 rounded-card border border-pink p-6">
+          <section aria-label="Start the DROP" className="flex flex-1 flex-col items-center justify-center gap-6 rounded-card border border-pink p-6">
             <DropButton onClick={stage.start} disabled={live || stage.starting} />
             {stage.startError ? (
               <p role="alert" className="text-center text-body-lg font-semibold text-pink">
-                Couldn&apos;t start the DROP. Check the connection and press again.
+                {stage.startError}
               </p>
             ) : (
-              <p className="text-center text-body-lg text-snow/70">
-                {stage.starting ? "Starting…" : live ? "The DROP is live." : stage.phase === "idle" ? "Every phone films the same 15 seconds." : "Press again for the next DROP."}
-              </p>
+              <p className="text-center text-body-lg text-snow/70">{HINTS[stage.starting ? "starting" : stage.phase]}</p>
             )}
           </section>
         </div>
@@ -85,7 +94,8 @@ function ReadyToFilm({ count, link }: { count: number; link: StageLink }) {
       <h2 id="ready-title" className="text-label uppercase">
         Fans ready to film
       </h2>
-      <p className="font-display text-display-xl tabular-nums">{count}</p>
+      {/* KpiCard (componente.md): cifra display-lg; cu display-xl coloana nu mai încape la 720 px înălțime */}
+      <p className="font-display text-display-lg tabular-nums">{count}</p>
       <p className="text-body font-semibold">
         {link === "lost" ? "Connection lost. Reconnecting…" : link === "connecting" ? "Connecting…" : "On the DROP screen with the camera on"}
       </p>
