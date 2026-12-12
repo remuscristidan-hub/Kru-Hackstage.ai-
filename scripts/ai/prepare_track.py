@@ -100,6 +100,8 @@ def strongest_downbeat(path: str, downbeats: list[float], need: float = 15.0) ->
     dur = len(y) / SR
     best, k = -1.0, 0
     for i, d in enumerate(downbeats):
+        if d < 0.5:                      # no 'before' to compare with (track or clip starts here)
+            continue
         if d + need > dur:
             break
         a = y[int(d * SR): int((d + 0.15) * SR)]

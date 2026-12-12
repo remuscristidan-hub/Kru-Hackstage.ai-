@@ -342,7 +342,8 @@ def verify(out: str, D: float) -> dict:
 # --------------------------------------------------------------------------- one call
 def make_drop_clip(clips: list[tuple[str, str]], track: str, beats_path: str, out: str,
                    label: str = "made with kru · AI edit", offsets: dict | None = None,
-                   preset: str = "veryfast", crf: int = 21, log=print) -> dict:
+                   preset: str = "veryfast", crf: int = 21, log=print, style: str = "plain",
+                   title: str = "", subtitle: str = "", keyword: str = "") -> dict:
     """clips: [(key, path)]. Returns plan + checks; raises if nothing usable."""
     import time
     t = time.time()
@@ -359,13 +360,22 @@ def make_drop_clip(clips: list[tuple[str, str]], track: str, beats_path: str, ou
     cells = score_cells(sigs, tau, offsets)
     plan = select(sigs, tau, cells)
     t_plan = time.time() - t - t_sig
-    render(plan, track, m0, D, out, label, preset, crf)
+    if style == "cinematic":
+        import styles
+        by_key = {c.key: c for c in sigs}
+        styled = styles.stylize(plan, by_key, cells, tau, u)
+        styles.render_cinematic(styled, by_key, track, m0, D, out, label, title, subtitle, keyword,
+                                60.0 / float(beats["bpm"]), preset, crf)
+        plan_keys = {k for st in styled for k in (st["burst"] or [st["shot"].key])}
+    else:
+        render(plan, track, m0, D, out, label, preset, crf)
+        plan_keys = {s.key for s in plan}
     t_render = time.time() - t - t_sig - t_plan
     chk = verify(out, D)
     rejected = sorted({k for (k, _), c in cells.items() if c.rejected})
     res = {"length": round(D, 3), "unit": round(u, 3), "m0": round(m0, 3), "bpm": beats["bpm"],
            "cuts": [round(x, 3) for x in tau], "shots": [(s.key, round(s.t0, 2), round(s.dur, 3)) for s in plan],
-           "used": sorted({s.key for s in plan}), "skipped_bad_file": bad,
+           "used": sorted(plan_keys), "style": style, "skipped_bad_file": bad,
            "rejected_somewhere": rejected, "check": chk,
            "seconds": {"signals": round(t_sig, 2), "plan": round(t_plan, 2), "render": round(t_render, 2)}}
     log(json.dumps(res, indent=1))
