@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check as CheckIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { outlineButton, primaryButton } from "@/components/fan/fan-button";
-import { createAccount, requestPhotoUpload, setMyPhoto, signInAndRestore, uploadPhoto } from "@/hooks/use-account";
+import { createAccount, requestPhotoUpload, saveFullName, setMyPhoto, signInAndRestore, uploadPhoto } from "@/hooks/use-account";
 import { checkHandle, HANDLE_MESSAGES, normalizeHandle, suggestHandles, useHandleCheck } from "@/hooks/use-handle-check";
 import {
   addToEvent,
@@ -81,6 +81,8 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
   const heading = useRef<HTMLHeadingElement>(null);
   // poza apare pe Me abia după ce există contul
   const photoUrl = useRef<string | null>(null);
+  // numele real stă doar în memorie până trece de acord și vârstă; după o reîncărcare, fanul îl pune din Me
+  const [fullName, setFullName] = useState<string | null>(null);
 
   // cu cont: în squad-ul ales înainte (apoi /drop) sau înapoi pe ecranul de pe care a venit
   const finish = useCallback(
@@ -166,11 +168,12 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
           onNew={hadOne ? undefined : () => setStep(first === "signin" ? "consent" : first)}
         />
       ) : current === "nickname" ? (
-        <ProfileStep onDone={(user) => (hasAccount(user) ? finish() : setStep("consent"))} onSignIn={toSignIn} />
+        <ProfileStep onDone={(user, name) => (hasAccount(user) ? finish() : (setFullName(name), setStep("consent")))} onSignIn={toSignIn} />
       ) : current === "consent" ? (
         <Consent onNext={() => setStep("age")} />
       ) : current === "age" ? (
         <AgeForm
+          fullName={fullName}
           onUpload={(u) => (setUpload(u), setStep("photo"))}
           onUnavailable={() => (clearPendingJoin(), sessionStorage.setItem(UNAVAILABLE_KEY, "1"), setStep("unavailable"))}
           onJoin={() => setStep("nickname")}
@@ -188,7 +191,13 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
 
 // Primul pas (contracte.md, Ghid §13): numele real și @username-ul. Username-ul face rândul din profiles,
 // din sesiunea anonimă; numele real îl salvează doar serverul, prin PATCH /api/me
-function ProfileStep({ onDone, onSignIn }: { onDone: (user: Awaited<ReturnType<typeof startProfile>>) => void; onSignIn: (notice: string) => void }) {
+function ProfileStep({
+  onDone,
+  onSignIn,
+}: {
+  onDone: (user: Awaited<ReturnType<typeof startProfile>>, fullName: string) => void;
+  onSignIn: (notice: string) => void;
+}) {
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   // fanul și-a ales singur username-ul: numele nu-l mai suprascrie
@@ -225,17 +234,9 @@ function ProfileStep({ onDone, onSignIn }: { onDone: (user: Awaited<ReturnType<t
       const result = check ?? (await checkHandle(handle));
       if (!result.available) return setError({ field: "username", message: HANDLE_MESSAGES[result.reason ?? "handle_invalid"] });
       const user = await startProfile(handle);
-      const res = await fetch("/api/me", {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ full_name: name }),
-      });
-      if (!res.ok) {
-        const { reason } = await res.json().catch(() => ({ reason: null }));
-        if (reason === "full_name_invalid") return setError({ field: "name", message: "Write your name, up to 40 characters." });
-        throw new Error(`PATCH /api/me ${res.status}`);
-      }
-      onDone(user);
+      // numele real îl trimite pasul de vârstă, după acord (cerut de Backend); un cont deja făcut îl trimite acum
+      if (hasAccount(user)) await saveFullName(name);
+      onDone(user, name);
     } catch (err) {
       if (err instanceof SignInNeeded) return onSignIn("You have an account. Sign in.");
       // indexul unic: altcineva a luat username-ul între verificare și salvare
@@ -357,7 +358,17 @@ function Consent({ onNext }: { onNext: () => void }) {
 }
 
 // data stă doar în starea componentei: nu în localStorage, nu în loguri
-function AgeForm({ onUpload, onUnavailable, onJoin }: { onUpload: (u: Upload) => void; onUnavailable: () => void; onJoin: () => void }) {
+function AgeForm({
+  fullName,
+  onUpload,
+  onUnavailable,
+  onJoin,
+}: {
+  fullName: string | null;
+  onUpload: (u: Upload) => void;
+  onUnavailable: () => void;
+  onJoin: () => void;
+}) {
   const [birthDate, setBirthDate] = useState("");
   const [parent, setParent] = useState(false);
   const [askParent, setAskParent] = useState(false);
@@ -372,7 +383,13 @@ function AgeForm({ onUpload, onUnavailable, onJoin }: { onUpload: (u: Upload) =>
     setBusy(true);
     setError(null);
     const result = await requestPhotoUpload(birthDate, showParent && parent);
+    // numele real abia acum, după acord și vârstă; „Try again” cere din nou și linkul pozei, care se poate reface
+    const saved = result.ok && fullName ? await saveFullName(fullName) : null;
     setBusy(false);
+    if (saved?.ok === false) {
+      if (saved.reason === "full_name_invalid" || saved.status === 401) return onJoin();
+      return setError("Couldn't continue. Check your connection and try again.");
+    }
     if (result.ok) return onUpload(result.data);
     if (result.reason === "under_14") return onUnavailable();
     if (result.status === 401 || result.reason === "no_profile") return onJoin();

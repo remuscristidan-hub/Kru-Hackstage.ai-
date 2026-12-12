@@ -20,6 +20,18 @@ const CLIPS_TIMEOUT_MS = 20_000;
 // 12 MB au urcat în ~24 s la testul din 12 dec, 13:38; 5 MB la 2,5 Mbps ar trebui să încapă lejer
 const UPLOAD_TIMEOUT_MS = 90_000;
 
+// canalul drop:{event_id} e public: un countdown sau un ended trimis din consolă nu pornește nimic.
+// Credem doar rândul din drops: statusul cerut, evenimentul nostru și starts_at din bază, nu din payload
+export async function confirmDrop(dropId: unknown, eventId: string, status: "live" | "ended") {
+  if (typeof dropId !== "string") return null;
+  const { data } = await createClient()
+    .from("drops")
+    .select("id, status, event_id, starts_at")
+    .eq("id", dropId)
+    .maybeSingle();
+  return data?.status === status && data.event_id === eventId ? data.starts_at : null;
+}
+
 type Drop = { dropId: string; startsAt: number };
 // missed: filmarea a picat sau drop-ul s-a închis (409) înainte să ajungă clipul; nu mai are ce reîncerca
 export type DropPhase = "ready" | "countdown" | "recording" | "uploading" | "sent" | "error" | "rejoin" | "ended" | "missed";
@@ -88,6 +100,8 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
   const [channelKey, setChannelKey] = useState(0);
   // realtime-js întoarce canalul vechi dacă are același topic: cel nou se creează abia după ce pleacă cel vechi
   const leavingRef = useRef<Promise<unknown>>(Promise.resolve());
+  // ultimul drop confirmat în bază: un ended vechi nu închide drop-ul de acum
+  const seenDropRef = useRef<string | null>(null);
 
   // Fluxul DROP, pașii 2 și 4: presence („fans ready to film”) doar cu camera pornită, apoi countdown-ul de pe canal
   useEffect(() => {
@@ -101,17 +115,26 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
       const ch = supabase
         .channel(`drop:${eventId}`)
         .on("broadcast", { event: "countdown" }, ({ payload }) => {
-          const { drop_id, starts_at } = payload as { drop_id: string; starts_at: string };
-          setDrop((current) => (current?.dropId === drop_id ? current : { dropId: drop_id, startsAt: Date.parse(starts_at) - offsetRef.current }));
-          setNow(Date.now());
-          setPhase("countdown");
-          // fanul se uită la scenă, nu la telefon (iOS Safari nu are vibrate, deci acolo nu se întâmplă nimic)
-          navigator.vibrate?.([200, 100, 200]);
+          const dropId = payload?.drop_id;
+          confirmDrop(dropId, eventId, "live").then((startsAt) => {
+            // un drop deja pornit, trimis din nou, nu readuce pe countdown un fan care filmează sau a trimis clipul
+            if (!active || !startsAt || seenDropRef.current === dropId) return;
+            seenDropRef.current = dropId;
+            setDrop({ dropId, startsAt: Date.parse(startsAt) - offsetRef.current });
+            setNow(Date.now());
+            setPhase("countdown");
+            // fanul se uită la scenă, nu la telefon (iOS Safari nu are vibrate, deci acolo nu se întâmplă nimic)
+            navigator.vibrate?.([200, 100, 200]);
+          });
         })
-        .on("broadcast", { event: "ended" }, () =>
-          // cine a trimis deja clipul rămâne pe „Clip sent”; restul văd finalul
-          setPhase((current) => (current === "uploading" || current === "sent" || current === "missed" ? current : "ended")),
-        )
+        .on("broadcast", { event: "ended" }, ({ payload }) => {
+          const dropId = payload?.drop_id;
+          confirmDrop(dropId, eventId, "ended").then((startsAt) => {
+            if (!active || !startsAt || (seenDropRef.current && seenDropRef.current !== dropId)) return;
+            // cine a trimis deja clipul rămâne pe „Clip sent”; restul văd finalul
+            setPhase((current) => (current === "uploading" || current === "sent" || current === "missed" ? current : "ended"));
+          });
+        })
         .subscribe((status) => {
           // după cleanup, removeChannel trimite CLOSED: nu-l arătăm ca pierdere
           if (!active) return;

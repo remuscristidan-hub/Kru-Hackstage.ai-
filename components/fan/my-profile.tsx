@@ -270,6 +270,10 @@ export function MyProfile() {
 
       {/* contracte.md, Ghid §6: merge și pentru fanii anonimi; montajele publice rămân */}
       <section aria-label="Your data" className="flex flex-col gap-2">
+        {/* ruta lui Backend; <a> simplu, nu Link: e un fișier de descărcat, nu o pagină */}
+        <a href="/api/me/export" download className={outlineButton}>
+          Download my data
+        </a>
         {erase === "idle" ? (
           <button className={outlineButton} onClick={() => setErase("confirm")}>
             {deleteLabel}

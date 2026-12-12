@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { CLIP_MS } from "@/hooks/use-drop";
+import { CLIP_MS, confirmDrop } from "@/hooks/use-drop";
 import { measureServerOffset, serverNow } from "@/lib/db/server-clock";
 import { createClient } from "@/lib/supabase/client";
 
@@ -135,8 +135,9 @@ export function useDropStage(eventId: string) {
         setReady(new Set(fans.filter(Boolean)).size);
       })
         .on("broadcast", { event: "countdown" }, ({ payload }) => {
-          const { drop_id, starts_at } = payload as { drop_id: string; starts_at: string };
-          beginDrop(drop_id, starts_at);
+          // canalul e public: pe proiector ajunge doar un drop live al evenimentului, cu ora din bază
+          const dropId = payload?.drop_id;
+          confirmDrop(dropId, eventId, "live").then((startsAt) => active && startsAt && beginDrop(dropId, startsAt));
         })
         .subscribe((status) => active && setLink(status === "SUBSCRIBED" ? "live" : "lost"));
       channel = ch;

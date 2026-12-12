@@ -40,6 +40,11 @@ export function requestPhotoUpload(birthDate: string, parentalConsent: boolean) 
   );
 }
 
+// numele real pleacă abia după acord și vârstă (POST /api/me/photo → 201): unui fan refuzat nu-i salvăm nimic
+export function saveFullName(fullName: string) {
+  return call<{ full_name: string }>("/api/me", send("PATCH", { full_name: fullName }));
+}
+
 export async function uploadPhoto(path: string, token: string, blob: Blob) {
   const { error } = await createClient().storage.from("avatars").uploadToSignedUrl(path, token, blob, { contentType: "image/jpeg" });
   if (error) throw error;
