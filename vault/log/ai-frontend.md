@@ -61,3 +61,4 @@ Regulamentul (Art. 5.2) cere să notăm ce tool-uri AI am folosit și ce părți
 | 19:52 | Claude Code | Piesele pentru montajul DROP copiate în repo, cu nume fără spații, și rândul din decizii despre excepția de la Art. 9.1 | `drop-editor/music/*.mp3`, `vault/decizii.md` |
 | 20:03 | Claude Code (ffmpeg; minutele versurilor de pe lrclib.net) | Zodiac tăiată la 0:15–0:58 (refrenul și prima strofă, probabil Noua Unspe; strofele lui Rava și Bittner rămân afară), cu fade la capete | `drop-editor/music/noua-unspe-zodiac.mp3` |
 | 20:05 | Claude Code | Scos `noua-unspe-rava-bittner-zodiac.mp3` (piesa întreagă); rămâne doar tăietura cu Noua Unspe | `drop-editor/music/`, `vault/decizii.md` |
+| 21:23 | — (fișier primit pe WhatsApp, pus de Dan) | Deck-ul de pitch Hackstage, 8 slide-uri, verificat înainte de commit (fără secrete; prenumele echipei, capturi din app și afișul Noua Unspe) | `pitch/kru-pitch-hackstage.pdf` |
