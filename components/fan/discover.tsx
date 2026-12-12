@@ -6,6 +6,7 @@ import { useState } from "react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { Heart, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { kindLabel } from "@/components/fan/event-date";
 import { SquadName } from "@/components/fan/squad-name";
 
 type FeedSquad = { id: string; name: string; maxMembers: number; members: number; tags: string[] };
@@ -71,7 +72,7 @@ function SquadDeck({ event, squad, onSkip }: { event: SwipeEvent; squad: FeedSqu
           aria-label={`${squad.name}, ${squad.members} of ${squad.maxMembers} in`}
         >
           <p className="text-label uppercase">
-            {event.date} · {event.kind === "club" ? "Club night" : "Festival"}
+            {event.date} · {kindLabel(event.kind)}
           </p>
           <SquadName name={squad.name} />
           <p className="text-body-lg">

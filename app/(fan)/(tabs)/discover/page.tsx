@@ -7,9 +7,10 @@ export default async function Page() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("events")
-    .select("id, name, venue, city, starts_at, kind, featured, cover_path, event_artists(artists(id, name))")
+    .select("id, name, venue, city, starts_at, kind, featured, cover_path, event_artists(billing, artists(id, name))")
     .order("featured", { ascending: false })
-    .order("starts_at");
+    .order("starts_at")
+    .order("billing", { referencedTable: "event_artists" });
 
   const events: FeedEvent[] = (data ?? []).map((e) => ({
     id: e.id,
@@ -20,7 +21,7 @@ export default async function Page() {
     featured: e.featured,
     date: formatEventDate(e.starts_at),
     coverPath: e.cover_path,
-    lineup: e.event_artists.map((ea) => ea.artists),
+    lineup: e.event_artists.map((ea) => ({ ...ea.artists, headliner: ea.billing === 1 })),
   }));
 
   return (

@@ -44,4 +44,4 @@ Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce l
 - **Urmează:** dashboard-ul artistului (după acordul echipei pe ownership), feed-ul cu EventCard, Squad + chat (03). Gata pe `/drop`: starea `ended` și „Join again” la 401/403
 - **Blocat de:** —
 - **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`), Button `lg` de 56 px, TabBar
-- **Actualizat:** 12:54
+- **Actualizat:** 12:58

@@ -7,3 +7,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 });
 
 export const formatEventDate = (startsAt: string) => dateFormat.format(new Date(startsAt));
+
+// events.kind: festival, club sau concert (contracte.md, „Feed de evenimente”)
+const KIND_LABELS: Record<string, string> = { festival: "Festival", club: "Club night", concert: "Concert" };
+export const kindLabel = (kind: string) => KIND_LABELS[kind] ?? kind;

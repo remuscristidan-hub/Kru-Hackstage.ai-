@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { kindLabel } from "@/components/fan/event-date";
 import { initials } from "@/components/fan/initials";
 
 export type FeedEvent = {
@@ -12,7 +13,7 @@ export type FeedEvent = {
   featured: boolean;
   date: string;
   coverPath: string | null;
-  lineup: { id: string; name: string }[];
+  lineup: { id: string; name: string; headliner: boolean }[];
 };
 
 // Fără poster: cardul rămâne pe contur, ca pe ecran să fie un singur card erou colorat.
@@ -34,7 +35,7 @@ export function EventCard({ event }: { event: FeedEvent }) {
         </div>
       )}
       <p className="text-label text-snow/70 uppercase">
-        {event.date} · {event.kind === "club" ? "Club night" : "Festival"}
+        {event.date} · {kindLabel(event.kind)}
       </p>
       <h2 className="pr-24 font-display text-title">{event.name}</h2>
       <p className="text-body-sm text-snow/70">
@@ -50,7 +51,14 @@ export function EventCard({ event }: { event: FeedEvent }) {
               </AvatarFallback>
             </Avatar>
           ))}
-          <span className="ml-3 truncate text-body-sm text-snow/70">{event.lineup.map((a) => a.name).join(", ")}</span>
+          <span className="ml-3 truncate text-body-sm text-snow/70">
+            {event.lineup.map((a, i) => (
+              <span key={a.id} className={a.headliner ? "font-bold text-snow" : undefined}>
+                {i > 0 && ", "}
+                {a.name}
+              </span>
+            ))}
+          </span>
         </div>
       )}
     </Link>
