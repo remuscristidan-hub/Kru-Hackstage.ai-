@@ -73,9 +73,9 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 | `POST /api/drops/[id]/end` | Backend | nimic | `201 { drop_edit_id }`: drop-ul trece pe `ended`, pleacă `ended` pe canal și se creează rândul `queued` din `drop_edits`. Se poate apela de mai multe ori: un al doilea apel întoarce `200` cu același `drop_edit_id`. `404` drop inexistent, `409` drop care nu e live. *Gata* |
 | `POST /api/ai/drop-edit` | AI | `{ drop_id }` | `{ status }` |
 | `POST /api/ai/caption` | AI | `{ drop_id }` | `{ caption, hashtags }` |
-| `GET /api/time` | Backend (*propus*, vezi „Ceasul comun”) | nimic | `{ server_ms }` |
+| `GET /api/time` | Backend (vezi „Ceasul comun”) | nimic | `200 { server_ms }`, fără cache (`no-store`). *Gata* |
 
-## Ceasul comun (*propunere Backend, se confirmă la 10:30*)
+## Ceasul comun
 `starts_at` vine în ora serverului, dar fiecare telefon numără după ceasul lui. Ceasurile telefoanelor pot diferi între ele, iar un clip pornit mai devreme sau mai târziu strică montajul cu mai multe unghiuri.
 
 - `GET /api/time` răspunde `{ server_ms }`: ora serverului în milisecunde (epoch, UTC). Răspunsul nu se cache-uiește nicăieri, altfel telefoanele primesc o oră veche.
@@ -83,7 +83,7 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 - La pasul 4, telefonul numără până la `starts_at` după `ora locală + offset`.
 - Dacă ruta nu răspunde, telefonul folosește ceasul lui (`offset = 0`), ca acum. Fluxul de aur nu depinde de ea.
 
-Ruta o face Backend. Frontend o folosește doar dacă echipa e de acord la 10:30; fără ea, totul merge ca până acum.
+Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()`, care face cele 5 măsurători și întoarce `offset` (0 dacă ruta nu răspunde), și `serverNow(offset)`. Pe `/drop`: `const offset = await measureServerOffset()` o dată, înainte de DROP, iar la countdown `Date.parse(starts_at) - serverNow(offset)` dă milisecundele până la start. Testat: un telefon cu ceasul dat înainte cu 5 s ajunge la eroare 0 ms. Frontend decide dacă îl folosește; fără el, totul merge ca până acum.
 
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:

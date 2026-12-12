@@ -71,9 +71,9 @@ Reguli pentru toate:
 Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
 - **Acum:** schema v0 și feed-ul de evenimente sunt pe Supabase: tabelele, RLS-ul, realtime, cele 3 bucket-uri și datele demo (10 evenimente, 3 artiști, 12 squad-uri). Testate pe roluri și cu advisors. Vezi [[contracte]].
 - **Pe main:** `lib/supabase/types.ts` (tipurile DB), `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server, cu sesiunea fanului), `lib/supabase/admin.ts` (cheia secretă, doar în rutele API) și `lib/db/demo.ts` (ID-urile demo). Variabilele Supabase sunt pe Vercel.
-- **Pe producție:** `POST /api/drops` (drop-ul plus `countdown`) și `POST /api/drops/[id]/clips` (clipul plus signed upload URL). Testate pe kru-xi.vercel.app.
-- **Gata local:** `POST /api/drops/[id]/end`: drop-ul trece pe `ended`, pleacă `ended` pe canal și se creează `drop_edits` `queued`. Testată cu telefonul și cu dashboard-ul pe realtime. Toate trei rutele Backend din fluxul de aur sunt scrise; vezi [[contracte]].
-- **Urmează:** leaderboard-ul din `squad_points` (Frontend îl citește deja), apoi chatul realtime.
+- **Pe producție:** toate trei rutele fluxului de aur: `POST /api/drops` (drop + `countdown`), `POST /api/drops/[id]/clips` (clip + signed upload URL) și `POST /api/drops/[id]/end` (`ended` + `drop_edits` `queued`). Testate; vezi [[contracte]].
+- **Gata local:** `GET /api/time` și `lib/db/server-clock.ts` (`measureServerOffset()`, `serverNow()`), pentru ceasul comun al telefoanelor. Testate, inclusiv cu un telefon cu ceasul dat înainte.
+- **Urmează:** Checkpoint 1 împreună cu Frontend, apoi curățarea datelor de test înainte de demo. Leaderboard-ul (`squad_points`) și chatul (`messages`) sunt deja în schemă.
 - **Blocat de:** —
-- **Am nevoie de la:** Frontend: `/drop` legat la canal (countdown) și la `/clips` + `uploadToSignedUrl`, pentru Checkpoint 1. Design+Pitch: dashboard-ul cheamă `/end` la `starts_at + 30 s` și ascultă `drop_edits`. AI: rândurile `queued` din `drop_edits`. Cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul.
-- **Actualizat:** 2026-12-12 11:48
+- **Am nevoie de la:** Frontend: `/drop` legat la canal (countdown), la `/clips` + `uploadToSignedUrl` și, dacă vreți, la `measureServerOffset()`, pentru Checkpoint 1. Design+Pitch: dashboard-ul cheamă `/end` la `starts_at + 30 s` și ascultă `drop_edits`. AI: rândurile `queued` din `drop_edits`. Cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul.
+- **Actualizat:** 2026-12-12 11:53
