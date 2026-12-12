@@ -23,8 +23,13 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 4. **Filmare** (Frontend). Fiecare telefon numără până la `starts_at` și filmează 15 s.
 5. **Upload** (Frontend → Backend). Telefonul cheamă `POST /api/drops/[id]/clips`. Ruta creează rândul din `drop_clips` și răspunde cu un signed upload URL (`path`, `token`). Telefonul urcă fișierul cu `uploadToSignedUrl(path, token, file)` și arată „clip trimis”. Dashboard-ul primește rândul nou din `drop_clips` și crește contorul de clipuri de pe proiector.
 6. **Sfârșit** (Design+Pitch → Backend → AI). La `starts_at + 30 s`, dashboard-ul cheamă `POST /api/drops/[id]/end`. Ruta pune `drops.status = ended`, trimite `{ type: "ended", drop_id }` și creează rândul din `drop_edits` cu `queued`. Apoi dashboard-ul cheamă `POST /api/ai/drop-edit`. Dacă AI a ales la spike worker-ul local, worker-ul ia singur rândurile `queued` și apelul ăsta nu mai e nevoie. `/end` oprește doar clipurile noi: un telefon care are deja signed upload URL-ul își termină upload-ul și după `ended`. Măsurat la testul din 12 dec, 13:38: un clip de 12 MB a ajuns în Storage la `starts_at + 40 s`, deci după `/end`.
-7. **Tăiere** (AI). Pune `processing` și așteaptă fișierele: pentru fiecare rând din `drop_clips` al drop-ului trebuie să existe fișierul de la `storage_path`. Verifici la ~2 s, cel mult 60 s de la `queued`, apoi folosești doar clipurile care chiar există în `drop-clips/{drop_id}/`. Scrie `drop-edits/{drop_id}.mp4`, apoi pune `ready` cu `video_path`, `caption` și `hashtags`. Pe clipurile din `drop_clips` care au intrat în montaj pune `used_in_edit = true`. `ready_at` se pune singur. Dacă pică: `failed`.
-8. **Rezultat** (Design+Pitch, Frontend). Dashboard-ul primește schimbarea pe `drop_edits` și arată „Ready to post”: video-ul, `caption` și `hashtags`. Rezumatul drop-ului vine din `drop_stats`, iar leaderboard-ul din `squad_points`. Telefonul fanului primește UPDATE-ul pe clipul lui și, dacă `used_in_edit` e `true`, arată „Clipul tău e în montajul final”.
+7. **Tăiere** (AI). Pune `processing` și așteaptă fișierele: pentru fiecare rând din `drop_clips` al drop-ului trebuie să existe fișierul de la `storage_path`. Verifici la ~2 s, cel mult 60 s de la `queued`, apoi folosești doar clipurile care chiar există în `drop-clips/{drop_id}/`. Ordinea la final:
+   - urci `drop-edits/{drop_id}.mp4`;
+   - pui `used_in_edit = true` pe clipurile din `drop_clips` folosite în montaj;
+   - abia apoi pui `ready` cu `video_path`, `caption` și `hashtags`, într-un singur update. Nu trimiți `ready_at`: se pune singur.
+
+   `video_path` e cheia din bucket, fără numele bucket-ului: `{drop_id}.mp4` (`data.path` din `upload`, nu `fullPath`), ca `drop_clips.storage_path`. `hashtags` sunt cuvinte fără „#”, `[]` dacă nu sunt, niciodată `null`; `caption` nu conține hashtag-uri. Dacă pică doar textul, pui oricum `ready` cu `video_path`. Dacă pică montajul: `failed`, fără să atingi `used_in_edit`.
+8. **Rezultat** (Design+Pitch, Frontend). Dashboard-ul primește schimbarea pe `drop_edits` și arată „Ready to post”: video-ul, `caption` și `hashtags`. Rezumatul drop-ului vine din `drop_stats`, iar leaderboard-ul din `squad_points`. Telefonul fanului urmărește montajul drop-ului și, la `ready`, își citește o dată clipul: cu `used_in_edit = true` arată „Clipul tău e în montajul final”, altfel „Montajul e gata” (§1).
 
 ## Date (Supabase Postgres)
 | Tabel | Câmpuri cheie | Note |
@@ -38,9 +43,9 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 | `messages` | id, squad_id, profile_id, body, created_at | chat. body are 1–500 caractere |
 | `drops` | id, event_id, artist_id, status (`armed` / `live` / `ended`), starts_at, created_at | starts_at e null doar cât drop-ul e `armed` |
 | `drop_clips` | id, drop_id, squad_id, profile_id, storage_path, duration_ms, ai_score, used_in_edit, created_at | un clip de fan. Unic pe (drop_id, profile_id): retry-ul e upsert. `used_in_edit` (implicit `false`) îl pune AI pe `true` când clipul intră în montajul final |
-| `drop_edits` | id, drop_id, status (`queued` / `processing` / `ready` / `failed`), video_path, caption, hashtags `text[]`, ready_at, created_at, updated_at | rezultatul AI. Ăsta e „Drop clip”-ul din UI; `drop_clips` are doar clipurile brute ale fanilor. Unul singur per drop (drop_id unic). `hashtags` sunt fără „#” (îl pune UI-ul), implicit `{}`. `updated_at` și `ready_at` se pun singure: `ready_at` la prima trecere pe `ready` |
+| `drop_edits` | id, drop_id, status (`queued` / `processing` / `ready` / `failed`), video_path, caption, hashtags `text[]`, ready_at, created_at, updated_at | rezultatul AI. Ăsta e „Drop clip”-ul din UI; `drop_clips` are doar clipurile brute ale fanilor. Unul singur per drop (drop_id unic). `hashtags` sunt fără „#” (îl pune UI-ul), implicit `{}`. `updated_at` și `ready_at` se pun singure: `ready_at` = ultima trecere pe `ready` (AI nu-l trimite) |
 | `squad_points` | squad_id, event_id, points | view: 10 puncte pentru fiecare clip din `drop_clips` |
-| `drop_stats` | drop_id, event_id, clips, fans, squads, cities, edit_status, ready_at, seconds_to_ready | view: rezumatul unui drop, pentru dashboard. `fans` = `clips` (un fan are un singur clip pe drop). `cities` numără doar profilurile cu `city` completat; join-ul nu-l cere acum, deci e 0. `seconds_to_ready` = de la `starts_at` până la `ready_at` |
+| `drop_stats` | drop_id, event_id, clips, fans, squads, cities, edit_status, ready_at, seconds_to_ready | view: rezumatul unui drop, pentru dashboard. `fans` = `clips` (un fan are un singur clip pe drop). `cities` numără doar profilurile cu `city` completat; join-ul nu-l cere acum, deci e 0 și îl arăți doar dacă e > 0. `seconds_to_ready` = de la `starts_at` până la `ready_at` (DROP, filmare, așteptarea de 30 s și AI), doar când `edit_status = 'ready'`; timpul doar al AI-ului e `ready_at − created_at` din `drop_edits` |
 
 Cine scrie ce (RLS): toată lumea citește tot. Fanul (sesiune anonimă = rolul `authenticated`) își creează și își schimbă doar profilul lui, intră și iese doar el din squad și scrie mesaje doar în squad-urile în care e membru. `events`, `event_artists`, `artists`, `squads`, `drops`, `drop_clips` și `drop_edits` le scrie doar serverul, cu `SUPABASE_SECRET_KEY`.
 
@@ -65,7 +70,9 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
   - `countdown`: `.on('broadcast', { event: 'countdown' }, ({ payload }) => ...)`, cu payload `{ type: 'countdown', drop_id, starts_at }`. `starts_at` e un string ISO în UTC (ex. `2026-12-12T09:34:09.960Z`); telefonul îl citește cu `Date.parse(starts_at)`. Mesajul ajunge cu ~1,5–2,5 s înainte de start (1,6 s la testul din 12 dec, 13:38).
   - `ended`: `.on('broadcast', { event: 'ended' }, ({ payload }) => ...)`, cu payload `{ type: 'ended', drop_id }`. Vine o singură dată, la `POST /api/drops/[id]/end`.
 - Postgres changes pe `drop_clips` și `drop_edits` → dashboard-ul artistului (contorul de clipuri și rezultatul AI), și pe `messages` → chatul squad-ului. Backend adaugă toate trei tabelele în publicația `supabase_realtime`, în migrație, cu politică RLS de SELECT pentru `anon` și `authenticated`. Fără ea evenimentele nu ajung, iar eroare nu apare nicăieri. Testat: dashboard-ul abonat ca `anon` primește INSERT-ul din `drop_edits` în timp real. Testat și pe 12 dec, 13:53: un mesaj trimis din chatul unui squad (`/squads/[id]`) ajunge la un al doilea client abonat cu `filter: 'squad_id=eq.' + squadId`, în ~0,5 s. Abonarea: `supabase.channel('orice-nume').on('postgres_changes', { event: '*', schema: 'public', table: 'drop_edits', filter: 'drop_id=eq.' + dropId }, cb)`.
-- UPDATE pe `drop_clips`, filtrat pe `profile_id` → telefonul fanului (creditul de la pasul 8): `.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'drop_clips', filter: 'profile_id=eq.' + profileId }, ({ new: clip }) => ...)`. `clip.used_in_edit` e `true` când clipul a intrat în montaj. Testat pe 12 dec, 13:40: UPDATE-ul filtrat pe `profile_id` ajunge la un client abonat, la fel ca UPDATE-urile pe `drop_edits` (`processing`, apoi `ready` cu `ready_at` și `hashtags`).
+- UPDATE pe `drop_clips`, filtrat pe `profile_id` → telefonul fanului (creditul de la pasul 8): `.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'drop_clips', filter: 'profile_id=eq.' + profileId }, ({ new: clip }) => ...)`. `clip.used_in_edit` e `true` când clipul a intrat în montaj. Testat pe 12 dec, 13:40: UPDATE-ul filtrat pe `profile_id` ajunge la un client abonat, la fel ca UPDATE-urile pe `drop_edits` (`processing`, apoi `ready` cu `ready_at` și `hashtags`). Două reguli:
+  - Fiecare abonare postgres_changes are canalul ei (ex. `credit:` + dropId); nu pui niciodată postgres_changes pe `drop:{event_id}`, unde stau countdown-ul și presence.
+  - Postgres changes nu se reiau: un telefon care nu era abonat în momentul update-ului nu-l mai primește. La `SUBSCRIBED` și la revenirea în aplicație (`visibilitychange`) citești o dată rândul.
 - Realtime nu merge pe view-uri (`squad_points`, `drop_stats`): le recitești la INSERT în `drop_clips` și la UPDATE în `drop_edits`.
 
 ## API (route handlers Next.js)
@@ -91,8 +98,10 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 13:50)
+### Ce e nou pentru Frontend (12 dec, 14:05)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Creditul, revizuit** (§1, 14:05): pe lângă UPDATE-ul pe clipul tău, urmărești montajul (`drop_edits` pe `drop_id`, canal separat) și la `ready` îți citești clipul o dată. Așa acoperi și „Montajul e gata” (clip nefolosit), `failed` și telefonul care nu era abonat în momentul update-ului.
+- **Dashboard, precizări** (§2, pașii 6 și 8): textul de postat cu hashtag-uri, `cities` doar dacă e > 0, `seconds_to_ready` doar la `ready`.
 - **Clip mai mic** (§1): 720p și `videoBitsPerSecond: 2_500_000`. La testul de la 13:38, un clip de 15 s a avut 12 MB și a ajuns în Storage după `/end`. *Făcut în `881346a`.*
 - **Creditul fanului** (§1): „+10 pentru squad” după upload și „Clipul tău e în montajul final” din UPDATE pe `drop_clips` (`used_in_edit`). Testat. *Făcut în `881346a`.*
 - **Dashboard** (§2, pașii 6 și 8): `hashtags` lângă `caption`, download-ul și rezumatul din `drop_stats`.
@@ -111,7 +120,13 @@ Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
 - Dacă upload-ul pică, se cheamă `/clips` din nou: același clip, token nou.
 - `401`: fără sesiune, trimiți fanul la join. `403`: `squad_id` greșit.
 - La `ended`: starea de final.
-- Creditul (după fluxul de aur): „+10 pentru squad” se poate arăta imediat ce clipul e urcat, pentru că punctele vin din `drop_clips`. Pentru „Clipul tău e în montajul final”: abonare la UPDATE pe `drop_clips` cu `filter: 'profile_id=eq.' + profile_id` (vezi „Realtime”).
+- Creditul (după fluxul de aur): „+10 pentru squad” se poate arăta imediat ce clipul e urcat, pentru că punctele vin din `drop_clips`. Pentru montaj (revizuit la 14:00):
+  - după „clip trimis”, deschizi un canal separat (ex. `supabase.channel('edit:' + dropId)`) cu UPDATE pe `drop_edits` și `filter: 'drop_id=eq.' + dropId`;
+  - la `SUBSCRIBED` și la `visibilitychange` (pagina redevine vizibilă) citești o dată `drop_edits.status` pentru drop;
+  - la `ready` îți citești o dată clipul: `.from('drop_clips').select('used_in_edit').eq('drop_id', dropId).eq('profile_id', profileId).maybeSingle()`. `true` → „Clipul tău e în montajul final”, `false` → „Montajul e gata”;
+  - la `failed`: un mesaj de rezervă.
+
+  AI pune `used_in_edit` înainte de `ready`, deci citirea de la `ready` vede valoarea finală. UPDATE-ul pe `drop_clips` filtrat pe `profile_id` (vezi „Realtime”) merge și el, dar singur nu acoperă „nefolosit”, `failed` sau un telefon care nu era abonat în acel moment.
 
 ### 2. Dashboard-ul artistului (`app/(artist)/artist/`), până la Checkpoint 2 (19:00)
 **Înainte:** dashboard-ul trece de la Design+Pitch la Frontend. Pașii:
@@ -124,9 +139,9 @@ Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/c
 3. **Butonul DROP:** `POST /api/drops` → `201 { drop_id, starts_at }`. `409` înseamnă că rulează deja un drop: starea „running”, cu `drop_id`-ul primit.
 4. **DropStage:** countdown-ul din `starts_at` cu `serverNow(offset)`, în aceeași secundă cu telefoanele. Contorul „clips in” = un `select count` inițial pe `drop_clips` + realtime INSERT pe `drop_clips` cu `filter: 'drop_id=eq.' + dropId`.
 5. **La `starts_at + 30 s`:** `POST /api/drops/${drop_id}/end` → `{ drop_edit_id }`, apoi `POST /api/ai/drop-edit { drop_id }`, dacă AI nu folosește worker. Dublu-click-ul nu strică nimic (`200`, același id).
-6. **„AI edit in progress”:** realtime pe `drop_edits` (filter `drop_id`). `processing`, apoi `ready`, cu `video_path` (URL public: `supabase.storage.from('drop-edits').getPublicUrl(video_path)`; pentru download, `getPublicUrl(video_path, { download: 'kru-drop.mp4' })`), `caption` și `hashtags` (fără „#”). La `failed`, un mesaj de rezervă.
+6. **„AI edit in progress”:** realtime pe `drop_edits` (filter `drop_id`). `processing`, apoi `ready`, cu `video_path` (URL public: `supabase.storage.from('drop-edits').getPublicUrl(video_path)`; pentru download, `getPublicUrl(video_path, { download: 'kru-drop.mp4' })`), `caption` și `hashtags` (fără „#”). Textul de postat: `[caption, ...hashtags.map((h) => '#' + h)].filter(Boolean).join(' ')`. La `failed`, un mesaj de rezervă.
 7. **Leaderboard:** `squad_points` pentru eveniment. Realtime nu merge pe view, deci îl recitești la fiecare INSERT din `drop_clips`.
-8. **Rezumatul** (după `ready`): `.from('drop_stats').select('*').eq('drop_id', dropId).single()` dă clipurile, squad-urile, orașele și `seconds_to_ready` (de la DROP până la „ready”). Îl recitești la INSERT în `drop_clips` și la UPDATE în `drop_edits`.
+8. **Rezumatul** (după `ready`): `.from('drop_stats').select('*').eq('drop_id', dropId).single()` dă clipurile, squad-urile, orașele (doar dacă sunt > 0; join-ul nu cere orașul) și `seconds_to_ready` (de la DROP până la „ready”, doar când `edit_status = 'ready'`). Îl recitești la INSERT în `drop_clips` și la UPDATE în `drop_edits`.
 
 ### 3. Feed-ul de evenimente, după fluxul de aur
 - **Lista:** cele 10 evenimente, featured primele, apoi după dată. Filtrele sunt la „Feed de evenimente”, iar filtrul de tip are trei valori: festival, club și concert. Chips-urile de oraș se scot din date.
