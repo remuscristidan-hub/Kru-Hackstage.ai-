@@ -4,7 +4,8 @@ import { SnapFeed } from "@/components/fan/snaps";
 
 // Prietenii și pozele pentru prieteni (contracte.md, Ghid §12), doar cu cont (gardul e în layout-ul tab-urilor)
 export default async function Page({ searchParams }: PageProps<"/friends">) {
-  const photos = (await searchParams).view === "photos";
+  // feed-ul de poze e prima vedere; lista de oameni e la ?view=people
+  const photos = (await searchParams).view !== "people";
   return (
     <>
       <h1 className="font-display text-display-sm">Friends</h1>

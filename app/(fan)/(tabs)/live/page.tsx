@@ -1,14 +1,6 @@
-import { LiveMap } from "@/components/fan/live-map";
+import { LiveRedirect } from "@/components/fan/live-redirect";
 
+// Harta cu SOS e acum vederea Map din pagina squad-ului (13 dec, 01:50); /live rămâne doar ca redirect.
 export default function Page() {
-  return (
-    <>
-      <header className="flex items-center gap-3">
-        <h1 className="font-display text-display-sm">Live</h1>
-        {/* punctul bate în ritmul DROP-ului (2,4 s), ca REC-ul și punctele live din restul aplicației */}
-        <span aria-hidden className="size-3 animate-beat rounded-full bg-pink" />
-      </header>
-      <LiveMap />
-    </>
-  );
+  return <LiveRedirect />;
 }

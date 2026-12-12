@@ -4,13 +4,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { Compass, Flame, MapPin, User, Users } from "lucide-react";
+import { Compass, Flame, HeartHandshake, User, Users } from "lucide-react";
 import { enter } from "@/components/fan/motion";
 
+// Live a intrat în pagina squad-ului (a treia vedere, Map); în locul lui, Friends cu feed-ul de poze (13 dec, 01:50)
 const tabs = [
   { href: "/discover", label: "Discover", Icon: Compass },
   { href: "/squads", label: "Squads", Icon: Users },
-  { href: "/live", label: "Live", Icon: MapPin },
+  { href: "/friends", label: "Friends", Icon: HeartHandshake },
   { href: "/hype", label: "Hype", Icon: Flame },
   { href: "/me", label: "Me", Icon: User },
 ] as const;

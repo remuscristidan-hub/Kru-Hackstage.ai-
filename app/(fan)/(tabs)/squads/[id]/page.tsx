@@ -3,14 +3,16 @@ import { Users } from "lucide-react";
 import { CountUp } from "@/components/fan/count-up";
 import { SquadMembers } from "@/components/fan/member-photos";
 import { SquadChat } from "@/components/fan/squad-chat";
+import { SquadMap } from "@/components/fan/squad-map";
 import { SquadTitle } from "@/components/fan/squad-title";
-import { SquadViewSwitch } from "@/components/fan/squad-view-switch";
+import { SquadViewSwitch, type SquadView } from "@/components/fan/squad-view-switch";
 import { SnapFeed } from "@/components/fan/snaps";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function Page({ params, searchParams }: PageProps<"/squads/[id]">) {
   const { id } = await params;
-  const photos = (await searchParams).view === "photos";
+  const requested = (await searchParams).view;
+  const view: SquadView = requested === "photos" || requested === "map" ? requested : "chat";
   const supabase = await createClient();
   // un ID care nu e uuid dă eroare de la Postgres, deci tot 404
   const { data: squad } = await supabase
@@ -50,13 +52,15 @@ export default async function Page({ params, searchParams }: PageProps<"/squads/
 
       {members.length > 0 && <SquadMembers squadId={squad.id} members={members} />}
 
-      <SquadViewSwitch squadId={squad.id} photos={photos} />
+      <SquadViewSwitch squadId={squad.id} view={view} />
 
-      {/* key: la Chat ↔ Photos conținutul nou apare cu un fade (doar opacitate: nu mută composer-ul lipit de tab bar).
+      {/* key: la Chat ↔ Photos ↔ Map conținutul nou apare cu un fade (doar opacitate: nu mută composer-ul lipit de tab bar).
           key pe chat și poze: la trecerea directă de la un squad la altul, chatul și pozele pornesc goale, nu cu ale celuilalt */}
-      <div key={photos ? "photos" : "chat"} className="flex animate-fade-in flex-col gap-4">
-        {photos ? (
+      <div key={view} className="flex animate-fade-in flex-col gap-4">
+        {view === "photos" ? (
           <SnapFeed key={squad.id} source={{ kind: "squad", squadId: squad.id }} />
+        ) : view === "map" ? (
+          <SquadMap key={squad.id} squadId={squad.id} />
         ) : (
           <SquadChat key={squad.id} squadId={squad.id} handles={Object.fromEntries(members.map((m) => [m.id, m.handle]))} />
         )}

@@ -84,6 +84,9 @@ export function Friends() {
       .channel(`friends:${me}:${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "friendships", filter: `addressee_id=eq.${me}` }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "friendships", filter: `requester_id=eq.${me}` }, () => load())
+      // DELETE-ul (cerere refuzată sau retrasă, prieten scos) are în `old` doar id-ul (cheia primară din 13 dec, 01:30),
+      // deci nu trece de filtrele de mai sus: îl ascultăm nefiltrat și recitim lista. Nu află nimic despre alții.
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "friendships" }, () => load())
       .subscribe((status) => status !== "CLOSED" && load());
     const onVisible = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", onVisible);
