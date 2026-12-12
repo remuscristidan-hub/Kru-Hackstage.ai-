@@ -10,16 +10,16 @@ Tu (Claude) lucrezi cu ___, care are rolul **Frontend** în echipa kru. Construi
 Ce fișiere sunt ale tale și ce nu atingi: [[ownership]].
 
 ## Prima oră (sâmbătă)
-1. **10:00 Scaffold.** `create-next-app` refuză un folder care are deja fișiere, așa că îl faci în `/tmp` și îl copiezi peste repo fără `.gitignore` (al nostru are deja liniile de Next) și fără `README.md`:
-   - `npx create-next-app@latest /tmp/kru-tmp --ts --tailwind --eslint --app --no-src-dir --use-npm --disable-git`
-   - `rsync -a --exclude .git --exclude node_modules --exclude .gitignore --exclude README.md --exclude CLAUDE.md /tmp/kru-tmp/ ./`
+1. **10:00 Scaffold, în repo-ul de frontend** (`kru/frontend/`, gol până acum, deci `create-next-app` merge direct în el):
+   - `cd frontend && npx create-next-app@latest . --ts --tailwind --eslint --app --no-src-dir --use-npm --disable-git`
+   - În `.gitignore`-ul generat, sub linia `.env*`, adaugi `!.env.example`: altfel `.env.example` nu intră în git.
    - `npm install && npx shadcn@latest init -d`
    - `npx shadcn@latest add button card badge avatar input progress` (primitivele pe care Design+Pitch le restilizează)
    - `npm install @supabase/supabase-js @supabase/ssr motion qrcode.react`
 
-   Dacă `next.config.ts` are `cacheComponents: true`, îl scoți: cu el, `cookies()` din clienții Supabase cere `Suspense` peste tot. `AGENTS.md`-ul generat îl păstrezi și adaugi `@AGENTS.md` în `CLAUDE.md`, ca toți Claude-ii să citească ghidul pentru versiunea asta de Next. `app/page.tsx` doar trimite la `/discover`.
+   Dacă `next.config.ts` are `cacheComponents: true`, îl scoți: cu el, `cookies()` din clienții Supabase cere `Suspense` peste tot. `AGENTS.md`-ul generat îl păstrezi. Dacă lângă el nu s-a generat și un `CLAUDE.md`, creezi `frontend/CLAUDE.md` cu o singură linie, `@AGENTS.md`: Claude îl citește singur când lucrează în `frontend/`, deci toți Claude-ii văd ghidul pentru versiunea asta de Next. `app/page.tsx` doar trimite la `/discover`.
    Scaffold-ul e singura excepție de la ownership: creezi și fișiere ale altora (`app/globals.css`, `app/layout.tsx`, `components/ui/`). După push, fiecare preia ce e al lui.
-2. Push pe `main`, legi repo-ul de un proiect în echipa Vercel (Pro trial) și oprești Vercel Authentication (Settings → Deployment Protection), altfel link-urile de preview cer login și nu se deschid pe telefoane. Anunți `[FE] scaffold pe main`. Abia apoi ceilalți încep să lucreze în cod.
+2. Push pe `main` în repo-ul de frontend, legi **repo-ul de frontend** de un proiect în echipa Vercel (Pro trial) și oprești Vercel Authentication (Settings → Deployment Protection), altfel link-urile de preview cer login și nu se deschid pe telefoane. Anunți `[FE] scaffold pe main`. Abia apoi ceilalți încep să lucreze în cod.
 3. Shell-ul aplicației de fan în `app/(fan)/layout.tsx`: coloană de max 560 px, TabBar (mock până îl face Design), rutele goale din [[kru]].
 
 ## Backlog, în ordine
