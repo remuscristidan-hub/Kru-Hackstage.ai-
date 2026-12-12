@@ -60,6 +60,8 @@ def envelope(y: np.ndarray) -> np.ndarray:
     mag = np.log1p(np.abs(np.fft.rfft(fr, axis=1)) * 10)
     flux = np.maximum(0, np.diff(mag, axis=0, prepend=mag[:1])).sum(axis=1)
     flux -= np.convolve(flux, np.ones(25) / 25, mode="same")       # remove slow loudness drift
+    flux[:13] = 0                                                    # edges of the drift filter are
+    flux[-13:] = 0                                                   # biased: keep them out of matches
     return flux
 
 
@@ -87,15 +89,27 @@ class Synced:
     stop: float | None = None  # track time where the music stops in this clip
 
 
+def best_match(env: np.ndarray, ref: np.ndarray, win: float = HEAD, step: float = 2.0) -> tuple[float, float]:
+    """Slide `win`-second windows of `env` over `ref`. Returns (offset, confidence) with
+    ref_time = env_time + offset. The first window is tried first: in a real DROP all phones
+    start together, but a clip that started earlier or later than the track still matches."""
+    w, st_step = int(win * RATE), int(step * RATE)
+    best = (0.0, 0.0)
+    for st in range(0, max(1, len(env) - w + 1), st_step):
+        scan = ncc_scan(env[st: st + w], ref)
+        if len(scan):
+            i = int(np.argmax(scan))
+            if scan[i] > best[1] + (0.05 if st else 0):   # small bonus for the clip's first seconds
+                best = ((i - st) / RATE, float(scan[i]))
+    return best
+
+
 def sync(clips: list, track_env: np.ndarray) -> list[Synced]:
     out = []
     for c in clips:
         s = Synced(c, envelope(mono(c.path)) if c.has_audio else np.zeros(0))
-        head = s.env[: int(HEAD * RATE)]
-        scan = ncc_scan(head, track_env)
-        if len(scan):
-            i = int(np.argmax(scan))
-            s.offset, s.conf = i / RATE, float(scan[i])
+        if len(s.env):
+            s.offset, s.conf = best_match(s.env, track_env)
         out.append(s)
 
     good = [s for s in out if s.conf >= MIN_CONF]
@@ -105,13 +119,10 @@ def sync(clips: list, track_env: np.ndarray) -> list[Synced]:
             continue
         if ref is not None and len(s.env) > 2 * RATE and s is not ref:
             # align the whole clip against the best synced clip (crowd sound + singing)
-            n = min(len(s.env), int(8 * RATE))
-            scan = ncc_scan(s.env[:n], ref.env)
-            if len(scan):
-                i = int(np.argmax(scan))
-                if scan[i] >= MIN_CONF:
-                    s.offset, s.conf, s.method = ref.offset + i / RATE, float(scan[i]), "clip"
-                    continue
+            off, conf = best_match(s.env, ref.env)
+            if conf >= MIN_CONF:
+                s.offset, s.conf, s.method = ref.offset + off, conf, "clip"
+                continue
         s.offset, s.method = 0.0, "none"
     return out
 
@@ -121,7 +132,7 @@ def music_stop(s: Synced, track_env: np.ndarray, win: float = 1.5) -> float | No
     w = int(win * RATE)
     o = int(round(s.offset * RATE))
     sims = []
-    for i in range(0, len(s.env) - w, RATE // 4):
+    for i in range(max(0, -o), len(s.env) - w, RATE // 4):   # only where the track exists
         a = s.env[i: i + w]
         b = track_env[o + i: o + i + w]
         if len(b) < w:
@@ -140,7 +151,7 @@ def music_stop(s: Synced, track_env: np.ndarray, win: float = 1.5) -> float | No
         return None
     # refine inside that window with short windows: first short window that lost the track
     sw = int(0.5 * RATE)
-    for j in range(max(0, coarse - w // 2), coarse + w, RATE // 20):
+    for j in range(max(0, -o, coarse - w // 2), coarse + w, RATE // 20):
         a = s.env[j: j + sw]
         b = track_env[o + j: o + j + sw]
         if len(a) < sw or len(b) < sw or a.std() == 0 or b.std() == 0:
@@ -189,20 +200,23 @@ def main() -> None:
 
     ok = [s for s in synced if s.method != "none"] or synced
     # the voice: cleanest synced clip with sound (confidence, then quality)
-    voiced = [s for s in ok if s.clip.has_audio]
+    # a clip that matches the track perfectly IS the track (e.g. a test track cut from a clip):
+    # it carries no fan voices, so it is never the voice
+    voiced = [s for s in ok if s.clip.has_audio and s.conf < 0.97] or [s for s in ok if s.clip.has_audio]
     if not voiced:
         sys.exit("no clip with sound: cannot hear the fans")
-    voice = max(voiced, key=lambda s: s.conf)  # best match = cleanest recording
+    # selfie clips first (their mic is closest to the fans singing), then the cleanest match
+    voice = max(voiced, key=lambda s: (s.clip.kind == "front", s.conf))
     stop = music_stop(voice, track_env)
     # the voice has to keep recording through the whole a cappella part: prefer clips that do
     if stop is not None:
         full = [s for s in voiced if covers(s, stop, stop + SECTIONS[1] - SECTIONS[0])]
         if full and voice not in full:
-            better = max(full, key=lambda s: s.conf)
+            better = max(full, key=lambda s: (s.clip.kind == "front", s.conf))
             st2 = music_stop(better, track_env)
             voice, stop = better, (st2 if st2 is not None else stop)
     if stop is None:
-        stop = voice.offset + HEAD
+        stop = max(0.0, voice.offset) + HEAD
         print(f"music stop not found in the audio, using offset + {HEAD:.0f} s = {stop:.2f} s")
     else:
         print(f"music stops at track time {stop:.2f} s (found in {Path(voice.clip.path).name})")
