@@ -177,10 +177,16 @@ def main() -> None:
     ap.add_argument("--clips", required=True)
     ap.add_argument("--track", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--artist", default="LYSA VORN")
+    ap.add_argument("--artist", help="artist name on the chip; default: read from the DB with --drop")
+    ap.add_argument("--drop", metavar="DROP_ID", help="read the artist of this drop from the DB")
     ap.add_argument("--title", default="Pass the Mic")
     ap.add_argument("--tier", choices=["free", "pro"], default="free")
     a = ap.parse_args()
+    if a.artist is None:
+        if not a.drop:
+            sys.exit("give --drop DROP_ID (artist read from the DB) or --artist NAME")
+        import drop_worker as dw
+        a.artist = dw.drop_meta(dw.SB(*dw.load_env()), a.drop)["artist"] or ""
 
     files = sorted(str(p) for p in Path(a.clips).iterdir() if p.suffix.lower() in ke.VIDEO_EXT)
     clips = [c for c in (ke.analyze_clip(f) for f in files) if c.duration > 0.5]

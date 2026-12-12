@@ -1,47 +1,70 @@
 #!/usr/bin/env python3
 """kru AI worker: turns every queued DROP into drop-edits/{drop_id}.mp4 (contract step 7).
 
-Supabase mode (the demo runs this on a laptop that stays online):
+Supabase mode (the demo runs this on a laptop that stays online and awake):
     python3 scripts/ai/drop_worker.py
-  reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from .env.local (never printed),
-  picks up queued rows at start, then polls drop_edits every second.
+  reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from the environment or .env.local
+  (never printed), picks up queued rows at start, then polls drop_edits every second.
+
+One drop:
+    python3 scripts/ai/drop_worker.py --once DROP_ID             # a queued drop, for real
+    python3 scripts/ai/drop_worker.py --once DROP_ID --dry-run   # any drop: reads, renders to --out,
+                                                                  # writes nothing to Supabase
 
 Local mode (test without Supabase):
     python3 scripts/ai/drop_worker.py --local CLIPS_DIR --out out.mp4 [--track t.mp3] [--beats b.json]
+  [--drop DROP_ID] reads the artist and the event for the caption from the DB; without it the
+  caption is neutral. No artist name is written in the code.
 
 Order per drop, as in the contract:
   1. claim: queued -> processing with a conditional update (two workers never take the same drop)
   2. wait for the files: every drop_clips.storage_path must exist in drop-clips; check every ~2 s,
      at most 60 s from queued; then use only what exists (and decodes)
-  3. montage (scripts/ai/montage.py): beat-locked loop, only the track as audio
-  4. upload drop-edits/{drop_id}.mp4 (video/mp4, upsert)
-  5. used_in_edit = true on exactly the clips in the plan
-  6. one update: status=ready, video_path={drop_id}.mp4, caption (no '#'), hashtags (<=5, never null)
+  3. sync (scripts/ai/clipsync.py): every clip on one shared timeline, from the room sound;
+     a clip without usable sound keeps the server clock (all phones start at starts_at)
+  4. montage (scripts/ai/montage.py): beat-locked loop, only the track as audio
+  5. flash check (drop-editor/flashcheck.py, at most 3 flashes per second, WCAG 2.3.1): on FAIL the
+     montage is rendered again with deflicker; if it still fails it is published with a warning
+  6. upload drop-edits/{drop_id}.mp4 (video/mp4, upsert)
+  7. used_in_edit = true on exactly the clips in the plan
+  8. one update: status=ready, video_path={drop_id}.mp4, caption (no '#'), hashtags (<=5, never null)
   Montage fails -> status=failed, used_in_edit untouched. Only the text fails -> still ready.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
 import traceback
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import clipsync  # noqa: E402
 import montage  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-TRACK_LOCAL = ROOT / "scripts" / "ai" / "assets" / "track.mp3"     # fallback copy of drop-assets/track.mp3
-BEATS = ROOT / "lib" / "ai" / "track-beats.json"
+TRACK_LOCAL = ROOT / "scripts" / "ai" / "assets" / "track.mp3"     # copy of drop-assets/track.mp3
+BEATS = ROOT / "lib" / "ai" / "track-beats.json"                    # grid of that track (sha256 inside)
 WAIT_MAX, WAIT_STEP, POLL = 60.0, 2.0, 1.0
 LABEL = {"free": "made with kru · AI edit", "pro": "AI edit"}
+DEFLICKER = "deflicker=size=5:mode=pm"
+
+try:                                    # Dan's flash-rate check (drop-editor/), used as is
+    sys.path.insert(0, str(ROOT / "drop-editor"))
+    import flashcheck  # noqa: E402
+except Exception:  # noqa: BLE001
+    flashcheck = None
 
 
 def log(*a) -> None:
@@ -64,8 +87,8 @@ def load_env() -> tuple[str, str]:
 
 
 class SB:
-    def __init__(self, url: str, key: str):
-        self.url, self.s = url, requests.Session()
+    def __init__(self, url: str, key: str, dry: bool = False):
+        self.url, self.dry, self.s = url, dry, requests.Session()
         self.s.headers.update({"apikey": key, "Authorization": f"Bearer {key}"})
 
     def _ok(self, r: requests.Response) -> requests.Response:
@@ -77,6 +100,9 @@ class SB:
         return self._ok(self.s.get(f"{self.url}/rest/v1/{table}", params=params, timeout=20)).json()
 
     def update(self, table: str, params: dict, body: dict) -> list:
+        if self.dry:
+            log(f"  [dry-run] would PATCH {table} {params} {json.dumps(body, ensure_ascii=False)}")
+            return [body]
         return self._ok(self.s.patch(f"{self.url}/rest/v1/{table}", params=params, json=body,
                                      headers={"Prefer": "return=representation"}, timeout=20)).json()
 
@@ -93,6 +119,9 @@ class SB:
                     f.write(chunk)
 
     def upload(self, bucket: str, path: str, src: str, ctype: str) -> str:
+        if self.dry:
+            log(f"  [dry-run] would upload {bucket}/{path} ({os.path.getsize(src) / 2 ** 20:.1f} MB)")
+            return path
         with open(src, "rb") as f:
             r = self._ok(self.s.post(f"{self.url}/storage/v1/object/{bucket}/{path}", data=f,
                                      headers={"Content-Type": ctype, "x-upsert": "true", "cache-control": "60"},
@@ -105,6 +134,14 @@ class SB:
 def slug(s: str) -> str:
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]", "", s)
+
+
+def drop_meta(sb: SB, drop_id: str) -> dict:
+    """Artist and event of a drop, read from the DB (names are never written in the code)."""
+    d = sb.select("drops", {"id": f"eq.{drop_id}", "select": "artists(name),events(name,city,genres)"})[0]
+    ev = d.get("events") or {}
+    return {"artist": (d.get("artists") or {}).get("name"), "event": ev.get("name"),
+            "city": ev.get("city"), "genres": ev.get("genres") or []}
 
 
 def caption_for(artist: str | None, event: str | None, city: str | None, genres: list, n: int) -> tuple[str, list]:
@@ -126,16 +163,78 @@ def caption_for(artist: str | None, event: str | None, city: str | None, genres:
     return cap, out[:5]
 
 
+# --------------------------------------------------------------------------- track, montage, flash check
+def sha256(path: str | Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def pick_track(candidates: list[str], beats_path: str) -> str:
+    """The first track whose sha256 is the one the beat grid was made from: cuts land on its beats."""
+    want = json.loads(Path(beats_path).read_text()).get("sha256")
+    have = [c for c in candidates if c and os.path.exists(c)]
+    if not have:
+        raise RuntimeError("no track (drop-assets/track.mp3 nor scripts/ai/assets/track.mp3)")
+    if want:
+        for c in have:
+            if sha256(c) == want:
+                return c
+        log(f"  WARNING: no track matches the beat grid ({Path(beats_path).name}); cuts may miss the beat")
+    return have[0]
+
+
+def flash(out: str) -> tuple[bool, float, float | None]:
+    """(ok, worst flashes per second, from s). ok=True when flashcheck is not available."""
+    if flashcheck is None:
+        log("  WARNING: drop-editor/flashcheck.py not found, flash check skipped")
+        return True, 0.0, None
+    try:
+        n, t0 = flashcheck.worst(flashcheck.yavg(out))
+    except SystemExit as e:                     # yavg exits when it reads no frame
+        log(f"  WARNING: flash check could not read the montage ({e}); skipped")
+        return True, 0.0, None
+    return n <= flashcheck.MAX_SWINGS, n / 2, t0
+
+
+def edit(clips: list[tuple[str, str]], track: str, beats: str, out: str, tier: str) -> dict:
+    """sync -> montage -> flash check (-> deflicker). Raises if the montage itself fails."""
+    t = time.time()
+    offsets, sync_rep = clipsync.sync(clips, log=log)
+    t_sync = time.time() - t
+    res = montage.make_drop_clip(clips, track, beats, out, LABEL[tier], offsets=offsets, log=lambda s: None)
+    ok, fps, at = flash(out)
+    res["flash"] = {"ok": ok, "flashes_per_s": fps, "at": at, "deflicker": False}
+    if not ok:
+        log(f"  flash check FAIL: {fps:.1f} flashes/s from {at} s; rendering again with deflicker")
+        res = montage.make_drop_clip(clips, track, beats, out, LABEL[tier], offsets=offsets,
+                                     log=lambda s: None, post=DEFLICKER)
+        ok, fps, at = flash(out)
+        res["flash"] = {"ok": ok, "flashes_per_s": fps, "at": at, "deflicker": True}
+        if not ok:
+            log(f"  WARNING: still {fps:.1f} flashes/s from {at} s after deflicker; publishing anyway")
+    res["sync"] = sync_rep
+    res["seconds"]["sync"] = round(t_sync, 2)
+    log(f"  plan: {len(res['shots'])} shots from {len(res['used'])} clips, {res['length']} s, "
+        f"check={res['check']}, flash={res['flash']}, seconds={res['seconds']}")
+    if not res["check"]["ok"]:
+        raise RuntimeError(f"output check failed: {res['check']}")
+    return res
+
+
 # --------------------------------------------------------------------------- one drop
-def process(sb: SB, edit: dict, tier: str) -> None:
-    drop_id, edit_id = edit["drop_id"], edit["id"]
-    claimed = sb.update("drop_edits", {"id": f"eq.{edit_id}", "status": "eq.queued"}, {"status": "processing"})
-    if not claimed:
-        return                                       # another worker took it
-    log(f"drop {drop_id}: processing")
+def process(sb: SB, edit_row: dict, tier: str, keep: str | None = None) -> None:
+    drop_id, edit_id = edit_row["drop_id"], edit_row["id"]
+    if not sb.dry:
+        claimed = sb.update("drop_edits", {"id": f"eq.{edit_id}", "status": "eq.queued"}, {"status": "processing"})
+        if not claimed:
+            return                                   # another worker took it
+    log(f"drop {drop_id}: processing{' (dry-run: nothing is written)' if sb.dry else ''}")
     t_start = time.time()
     try:
-        queued_at = datetime.fromisoformat(edit["created_at"].replace("Z", "+00:00"))
+        queued_at = datetime.fromisoformat(edit_row["created_at"].replace("Z", "+00:00"))
         # 2. wait for the files
         while True:
             rows = sb.select("drop_clips", {"drop_id": f"eq.{drop_id}", "select": "id,storage_path,duration_ms"})
@@ -150,38 +249,35 @@ def process(sb: SB, edit: dict, tier: str) -> None:
             time.sleep(WAIT_STEP)
         if not have:
             raise RuntimeError("no clip file arrived")
+        log(f"  files: {len(have)}/{len(rows)} after {time.time() - t_start:.1f}s")
         with tempfile.TemporaryDirectory(prefix=f"kru_{drop_id[:8]}_") as tmp:
-            clips = []
-            for r in have:
+            def fetch(r: dict) -> tuple[str, str]:
                 dest = os.path.join(tmp, f"{r['id']}{Path(r['storage_path']).suffix}")
                 sb.download("drop-clips", r["storage_path"], dest)
-                clips.append((r["id"], dest))
-            track = os.path.join(tmp, "track.mp3")
+                return r["id"], dest
+            with ThreadPoolExecutor(max_workers=6) as ex:
+                clips = list(ex.map(fetch, have))
+            remote = os.path.join(tmp, "track.mp3")
             try:
-                sb.download("drop-assets", "track.mp3", track)
-            except RuntimeError:
-                if not TRACK_LOCAL.exists():
-                    raise
-                track = str(TRACK_LOCAL)
+                sb.download("drop-assets", "track.mp3", remote)
+            except (RuntimeError, requests.RequestException):
+                remote = ""
+            track = pick_track([remote, str(TRACK_LOCAL)], str(BEATS))
             out = os.path.join(tmp, f"{drop_id}.mp4")
-            # 3. montage
-            res = montage.make_drop_clip(clips, track, str(BEATS), out, LABEL[tier], log=lambda s: None)
-            log(f"  plan: {len(res['shots'])} shots from {len(res['used'])} clips, {res['length']} s, "
-                f"check={res['check']}")
-            if not res["check"]["ok"]:
-                raise RuntimeError(f"output check failed: {res['check']}")
-            # 4. upload
+            # 3-5. sync, montage, flash check
+            res = edit(clips, track, str(BEATS), out, tier)
+            if keep:
+                shutil.copy(out, keep)
+                log(f"  copy of the montage: {keep}")
+            # 6. upload
             video_path = sb.upload("drop-edits", f"{drop_id}.mp4", out, "video/mp4")
-        # 5. credit the fans whose clips are in the edit
+        # 7. credit the fans whose clips are in the edit
         used = res["used"]
         sb.update("drop_clips", {"id": f"in.({','.join(used)})"}, {"used_in_edit": True})
-        # 6. text (never blocks ready)
+        # 8. text (never blocks ready)
         try:
-            d = sb.select("drops", {"id": f"eq.{drop_id}",
-                                     "select": "artists(name),events(name,city,genres)"})[0]
-            ev = d.get("events") or {}
-            caption, hashtags = caption_for((d.get("artists") or {}).get("name"), ev.get("name"),
-                                            ev.get("city"), ev.get("genres") or [], len(used))
+            m = drop_meta(sb, drop_id)
+            caption, hashtags = caption_for(m["artist"], m["event"], m["city"], m["genres"], len(used))
         except Exception as e:  # noqa: BLE001
             log(f"  caption fallback ({e})")
             caption, hashtags = "One drop, the whole crowd · AI edit", []
@@ -199,7 +295,7 @@ def process(sb: SB, edit: dict, tier: str) -> None:
 
 def serve(tier: str) -> None:
     sb = SB(*load_env())
-    log(f"kru worker online (tier={tier}), watching drop_edits")
+    log(f"kru worker online (tier={tier}, flash check {'on' if flashcheck else 'MISSING'}), watching drop_edits")
     while True:
         try:
             for e in sb.select("drop_edits", {"status": "eq.queued", "select": "id,drop_id,created_at",
@@ -211,11 +307,14 @@ def serve(tier: str) -> None:
         time.sleep(POLL)
 
 
-def local(clips_dir: str, out: str, track: str, beats: str, tier: str) -> None:
+def local(clips_dir: str, out: str, track: str, beats: str, tier: str, drop: str | None) -> None:
     exts = {".mp4", ".webm", ".mov", ".m4v", ".mkv"}
     files = sorted(p for p in Path(clips_dir).iterdir() if p.suffix.lower() in exts)
-    montage.make_drop_clip([(p.name, str(p)) for p in files], track, beats, out, LABEL[tier])
-    cap, tags = caption_for("LYSA VORN", "Driftline 2027", "Costinești", ["pop"], len(files))
+    res = edit([(p.name, str(p)) for p in files], track, beats, out, tier)
+    print(json.dumps({k: res[k] for k in ("length", "shots", "used", "offsets", "flash", "check", "seconds")},
+                     indent=1))
+    m = drop_meta(SB(*load_env()), drop) if drop else {"artist": None, "event": None, "city": None, "genres": []}
+    cap, tags = caption_for(m["artist"], m["event"], m["city"], m["genres"], len(res["used"]))
     print("caption:", cap)
     print("hashtags:", tags)
 
@@ -227,16 +326,18 @@ def main() -> None:
     ap.add_argument("--track", default=str(TRACK_LOCAL))
     ap.add_argument("--beats", default=str(BEATS))
     ap.add_argument("--tier", choices=["free", "pro"], default="free")
-    ap.add_argument("--once", metavar="DROP_ID", help="process one queued drop and exit")
+    ap.add_argument("--drop", metavar="DROP_ID", help="--local: read artist and event from the DB")
+    ap.add_argument("--once", metavar="DROP_ID", help="process one drop and exit")
+    ap.add_argument("--dry-run", action="store_true", help="--once: read and render, write nothing")
     a = ap.parse_args()
     if a.local:
-        local(a.local, a.out, a.track, a.beats, a.tier)
+        local(a.local, a.out, a.track, a.beats, a.tier, a.drop)
     elif a.once:
-        sb = SB(*load_env())
+        sb = SB(*load_env(), dry=a.dry_run)
         rows = sb.select("drop_edits", {"drop_id": f"eq.{a.once}", "select": "id,drop_id,created_at,status"})
-        if not rows or rows[0]["status"] != "queued":
+        if not rows or (rows[0]["status"] != "queued" and not a.dry_run):
             sys.exit(f"no queued drop_edit for {a.once}")
-        process(sb, rows[0], a.tier)
+        process(sb, rows[0], a.tier, keep=a.out if a.dry_run else None)
     else:
         serve(a.tier)
 

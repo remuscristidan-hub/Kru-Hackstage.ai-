@@ -10,11 +10,13 @@
    Uses Beat This! (MIT, CPU) when it is installed (`pip install beat_this`); otherwise a
    built-in onset/tempo tracker (numpy) whose grid you should check with --click.
    start_downbeat = the downbeat with the strongest accent where a full 15 s window still fits.
+   sha256 = of the normalised track: the worker only cuts a track on the grid made from it.
 3. --click writes track_click.mp3 with a click on every beat (accent on downbeats) to check.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -145,7 +147,8 @@ def main() -> None:
         method = "builtin"
     k = strongest_downbeat(a.out, downbeats)
     data = {"bpm": bpm, "beats": beats, "downbeats": downbeats, "start_downbeat": k,
-            "method": method, "source": Path(a.src).name}
+            "method": method, "source": Path(a.src).name,
+            "sha256": hashlib.sha256(Path(a.out).read_bytes()).hexdigest()}   # the worker checks the pair
     Path(a.beats).parent.mkdir(parents=True, exist_ok=True)
     Path(a.beats).write_text(json.dumps(data))
     print(f"{method}: {bpm} BPM, {len(beats)} beats, {len(downbeats)} downbeats, "

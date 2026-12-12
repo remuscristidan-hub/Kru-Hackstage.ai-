@@ -36,13 +36,29 @@ SHAKE_Z = 2.5                         # [D] reject: robust z(motion) above this
 WEIGHTS = dict(sharp=1.0, Y=0.7, motion=-1.0, clipped=-0.5, stage=0.3)   # [D]
 NU, RHO = 0.8, 0.5                    # [D] penalty per previous use / for being in the last 3
 DHASH_MIN = 10                        # [D] min Hamming distance between cut frames (anti jump cut)
-SAFE_X, SAFE_Y = 90, 260              # [D] label position: intersection of community safe zones
+SAFE_X, SAFE_Y = 90, 280              # [D] label position: under the Instagram Story top bar (~250-270 px)
+                                      # and the TikTok top tabs; far from the bottom bars and TikTok's right column
 
 
 def run(cmd: list[str]) -> None:
     r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         raise RuntimeError(f"{cmd[0]} failed: {r.stderr[-1500:]}")
+
+
+def packet_duration(path: str) -> float | None:
+    """Duration from the last video packet's timestamp, for files whose header has none."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "packet=pts_time,duration_time", "-of", "csv=p=0", path], capture_output=True, text=True)
+    best = None
+    for line in r.stdout.splitlines():
+        parts = [p for p in line.split(",") if p and p != "N/A"]
+        try:
+            end = sum(float(p) for p in parts[:2])
+        except ValueError:
+            continue
+        best = end if best is None else max(best, end)
+    return best
 
 
 def probe(path: str) -> dict | None:
@@ -53,8 +69,13 @@ def probe(path: str) -> dict | None:
     try:
         j = json.loads(r.stdout)
         s = j["streams"][0]
-        dur = float(j["format"]["duration"])
     except (ValueError, KeyError, IndexError, TypeError):
+        return None
+    try:
+        dur = float(j["format"]["duration"])
+    except (ValueError, KeyError, TypeError):
+        dur = packet_duration(path)       # MediaRecorder webm (Chrome) often has no duration in the header
+    if dur is None:
         return None
     w, h = int(s.get("width", 0)), int(s.get("height", 0))
     rot = 0
@@ -219,7 +240,7 @@ class Shot:
     slot: int
 
 
-def select(clips: list[ClipSig], tau: list[float], cells: dict) -> list[Shot]:
+def select(clips: list[ClipSig], tau: list[float], cells: dict, offsets: dict | None = None) -> list[Shot]:
     n = len(tau) - 1
     keys = [c.key for c in clips]
     usable = [k for k in keys
@@ -238,7 +259,7 @@ def select(clips: list[ClipSig], tau: list[float], cells: dict) -> list[Shot]:
         tau = tau[::2] + ([tau[-1]] if (len(tau) - 1) % 2 else [])
         tau = sorted(set(tau))
         n = len(tau) - 1
-        cells = score_cells(clips, tau)
+        cells = score_cells(clips, tau, offsets)   # same shared timeline as the first pass
 
     ys = np.array([x.Y for x in cells.values()])
     sig_y = float(ys.std()) or 1.0
@@ -297,14 +318,18 @@ def label_png(path: str, text: str) -> None:
 
 
 def render(plan: list[Shot], track: str, m0: float, D: float, out: str, label: str,
-           preset: str = "veryfast", crf: int = 21) -> None:
+           preset: str = "veryfast", crf: int = 21, post: str = "") -> None:
+    """post: extra video filters after the cuts (e.g. deflicker when the flash check fails)."""
     with tempfile.TemporaryDirectory(prefix="kru_drop_") as tmp:
         png = os.path.join(tmp, "label.png")
         label_png(png, label)
         ins, fg = [], []
         for i, s in enumerate(plan):
             ins += ["-ss", f"{s.t0:.3f}", "-t", f"{s.dur + 0.1:.3f}", "-i", s.path]
-            tail = f"fps={FPS},setsar=1,format=yuv420p,trim=duration={s.dur:.4f},setpts=PTS-STARTPTS[v{i}]"
+            # iPhone (Safari) records full-range yuvj420p: every shot goes to limited (tv) range,
+            # so mixed phones match and the file is plain yuv420p for TikTok / Instagram
+            tail = (f"fps={FPS},setsar=1,scale=out_range=tv,format=yuv420p,"
+                    f"trim=duration={s.dur:.4f},setpts=PTS-STARTPTS[v{i}]")
             if s.landscape:   # blurred fill behind a centred landscape frame
                 fg.append(f"[{i}:v]split[bg{i}][fg{i}];[bg{i}]scale=270:480,boxblur=10,scale={W}:{H}[b{i}];"
                           f"[fg{i}]scale={W}:-2[f{i}];[b{i}][f{i}]overlay=(W-w)/2:(H-h)/2,{tail}")
@@ -312,39 +337,48 @@ def render(plan: list[Shot], track: str, m0: float, D: float, out: str, label: s
                 fg.append(f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},{tail}")
         K = len(plan)
         ins += ["-ss", f"{m0:.3f}", "-t", f"{D:.3f}", "-i", track, "-loop", "1", "-t", f"{D:.3f}", "-i", png]
-        fg.append("".join(f"[v{i}]" for i in range(K)) + f"concat=n={K}:v=1:a=0[vc]")
+        fg.append("".join(f"[v{i}]" for i in range(K)) + f"concat=n={K}:v=1:a=0" + (f",{post}" if post else "") + "[vc]")
         fg.append(f"[vc][{K + 1}:v]overlay={SAFE_X}:{SAFE_Y},format=yuv420p[vout]")
         fg.append(f"[{K}:a]asetpts=PTS-STARTPTS,afade=t=in:d=0.01,afade=t=out:st={D - 0.01:.3f}:d=0.01[aout]")
         run(["ffmpeg", "-y", "-v", "error", *ins, "-filter_complex", ";".join(fg),
              "-map", "[vout]", "-map", "[aout]", "-t", f"{D:.3f}",
              "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-maxrate", "10M", "-bufsize", "16M",
-             "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS), "-bf", "2", "-g", "60",
+             "-profile:v", "high", "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(FPS), "-bf", "2", "-g", "60",
              "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
              "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", out])
 
 
 def verify(out: str, D: float) -> dict:
     j = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries",
-                                   "stream=codec_name,profile,width,height,r_frame_rate,pix_fmt,sample_rate,channels:format=duration,size",
+                                   "stream=codec_name,profile,width,height,r_frame_rate,pix_fmt,color_range,"
+                                   "sample_aspect_ratio,sample_rate,channels:stream_side_data=rotation:format=duration,size",
                                    "-of", "json", out], capture_output=True, text=True).stdout)
     v = next(s for s in j["streams"] if s["codec_name"] == "h264")
     a = next(s for s in j["streams"] if s["codec_name"] == "aac")
     dur = float(j["format"]["duration"])
     with open(out, "rb") as fh:
         head = fh.read(4096)
-    ok = (v["width"], v["height"]) == (W, H) and v["r_frame_rate"] == "30/1" and v["pix_fmt"] == "yuv420p" \
+    # TikTok, Instagram Story and Reels take the same file: 1080x1920 (9:16, square pixels, no rotation flag),
+    # MP4 with moov first, H.264 yuv420p limited range, 30 fps, AAC 48 kHz stereo, 3-60 s (<= 15 s: one
+    # Story card even on the old limit), and under the 50 MB of the drop-edits bucket
+    rot = any(int(sd.get("rotation", 0) or 0) for sd in v.get("side_data_list", []) or [])
+    ok = (v["width"], v["height"]) == (W, H) and v.get("sample_aspect_ratio", "1:1") in ("1:1", "N/A") \
+        and not rot and v["r_frame_rate"] == "30/1" and v["pix_fmt"] == "yuv420p" \
+        and v.get("color_range", "tv") in ("tv", "unknown") \
         and a["sample_rate"] == "48000" and a["channels"] == 2 and abs(dur - D) <= 1 / FPS + 0.03 \
-        and head.find(b"moov") != -1 and int(j["format"]["size"]) < 50 * 1024 * 1024
+        and 3.0 <= dur <= 60.0 and head.find(b"moov") != -1 and int(j["format"]["size"]) < 50 * 1024 * 1024
     return {"ok": ok, "duration": round(dur, 3), "size_mb": round(int(j["format"]["size"]) / 2 ** 20, 2),
-            "profile": v.get("profile"), "fps": v["r_frame_rate"]}
+            "profile": v.get("profile"), "fps": v["r_frame_rate"],
+            "formats": ["tiktok", "instagram_story", "instagram_reels"] if ok else []}
 
 
 # --------------------------------------------------------------------------- one call
 def make_drop_clip(clips: list[tuple[str, str]], track: str, beats_path: str, out: str,
                    label: str = "made with kru · AI edit", offsets: dict | None = None,
                    preset: str = "veryfast", crf: int = 21, log=print, style: str = "plain",
-                   title: str = "", subtitle: str = "", keyword: str = "") -> dict:
-    """clips: [(key, path)]. Returns plan + checks; raises if nothing usable."""
+                   title: str = "", subtitle: str = "", keyword: str = "", post: str = "") -> dict:
+    """clips: [(key, path)]. offsets: {key: o} from clipsync (clip's first frame at shared time o;
+    missing = 0, the server clock). Returns plan + checks; raises if nothing usable."""
     import time
     t = time.time()
     infos = [(k, p, probe(p)) for k, p in clips]
@@ -358,7 +392,7 @@ def make_drop_clip(clips: list[tuple[str, str]], track: str, beats_path: str, ou
     beats = load_beats(beats_path)
     u, D, tau, m0 = plan_slots(beats, [s.duration for s in sigs])
     cells = score_cells(sigs, tau, offsets)
-    plan = select(sigs, tau, cells)
+    plan = select(sigs, tau, cells, offsets)
     t_plan = time.time() - t - t_sig
     if style == "cinematic":
         import styles
@@ -368,14 +402,14 @@ def make_drop_clip(clips: list[tuple[str, str]], track: str, beats_path: str, ou
                                 60.0 / float(beats["bpm"]), preset, crf)
         plan_keys = {k for st in styled for k in (st["burst"] or [st["shot"].key])}
     else:
-        render(plan, track, m0, D, out, label, preset, crf)
+        render(plan, track, m0, D, out, label, preset, crf, post)
         plan_keys = {s.key for s in plan}
     t_render = time.time() - t - t_sig - t_plan
     chk = verify(out, D)
     rejected = sorted({k for (k, _), c in cells.items() if c.rejected})
     res = {"length": round(D, 3), "unit": round(u, 3), "m0": round(m0, 3), "bpm": beats["bpm"],
            "cuts": [round(x, 3) for x in tau], "shots": [(s.key, round(s.t0, 2), round(s.dur, 3)) for s in plan],
-           "used": sorted(plan_keys), "style": style, "skipped_bad_file": bad,
+           "used": sorted(plan_keys), "style": style, "offsets": {k: (offsets or {}).get(k, 0.0) for k in plan_keys}, "skipped_bad_file": bad,
            "rejected_somewhere": rejected, "check": chk,
            "seconds": {"signals": round(t_sig, 2), "plan": round(t_plan, 2), "render": round(t_render, 2)}}
     log(json.dumps(res, indent=1))
