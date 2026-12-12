@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
-import { Heart, X } from "lucide-react";
+import { Eye, Heart, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { kindLabel } from "@/components/fan/event-date";
 import { SquadName } from "@/components/fan/squad-name";
+import { SquadPreview } from "@/components/fan/squad-preview";
 
 type FeedSquad = { id: string; name: string; maxMembers: number; members: number; tags: string[] };
 export type SwipeEvent = { name: string; kind: string; date: string; squads: FeedSquad[] };
@@ -50,6 +51,7 @@ function SquadDeck({ event, squad, onSkip }: { event: SwipeEvent; squad: FeedSqu
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-8, 8]);
   const spots = squad.maxMembers - squad.members;
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   // aruncă cardul în direcția swipe-ului (ease-exit, duration-slow), apoi: dreapta = join, stânga = următorul
   const fling = (dir: -1 | 1) =>
@@ -100,6 +102,13 @@ function SquadDeck({ event, squad, onSkip }: { event: SwipeEvent; squad: FeedSqu
           <X size={24} aria-hidden />
         </button>
         <button
+          aria-label={`Preview ${squad.name}`}
+          onClick={() => setPreviewOpen(true)}
+          className="flex size-14 items-center justify-center rounded-full bg-ink text-lime"
+        >
+          <Eye size={24} aria-hidden />
+        </button>
+        <button
           aria-label={`Join ${squad.name}`}
           onClick={() => fling(1)}
           className="flex size-14 items-center justify-center rounded-full bg-pink text-ink"
@@ -107,6 +116,7 @@ function SquadDeck({ event, squad, onSkip }: { event: SwipeEvent; squad: FeedSqu
           <Heart size={24} aria-hidden />
         </button>
       </div>
+      {previewOpen && <SquadPreview squadId={squad.id} onClose={() => setPreviewOpen(false)} />}
     </div>
   );
 }
