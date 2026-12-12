@@ -3,6 +3,8 @@ import { connection } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
+// Fișierul are GET /api/me (descris lângă funcția GET) și DELETE /api/me.
+//
 // DELETE /api/me (contracte.md, tabelul API, și Ghid §6, „Ștergerea”)
 // Primește { confirm: true }. Șterge fanul din sesiune, anonim sau cu cont:
 //   200 { deleted: true, clips_removed, photo_removed, montages_kept }
@@ -27,9 +29,97 @@ const NO_STORE = {
 }
 
 const REMOVE_CHUNK = 1000
+const PHOTO_EXPIRES_IN = 600
 
 function fail(status: number, error: string, reason?: string) {
   return Response.json(reason ? { error, reason } : { error }, { status, headers: NO_STORE })
+}
+
+// GET /api/me (contracte.md, tabelul API, și Ghid §6, „Pe alt telefon”)
+// Profilul fanului din sesiune, ca telefonul să-și refacă kru.profile după
+// signInWithPassword pe alt telefon:
+//   200 { profile_id, handle, avatar_color, is_anonymous, has_account,
+//         photo_url, photo_expires_in: 600,
+//         squads: [{ squad_id, event_id, squad_name, artist_name, joined_at }],
+//         solo_events: [{ event_id, event_name, joined_at }] }
+// squads și solo_events sunt cele mai noi primele. photo_url e poza lui, link
+// semnat de 10 minute, doar dacă are cont complet. Emailul nu se întoarce
+// niciodată. Fără cache.
+export async function GET() {
+  await connection()
+
+  const supabase = await createClient()
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims()
+  const claims = claimsData?.claims
+  if (claimsError || !claims?.sub) {
+    return fail(401, 'No session. Join a squad first.')
+  }
+
+  const admin = createAdminClient()
+  const { data: profile, error: profileError } = await admin
+    .from('profiles')
+    .select(
+      'id, handle, avatar_color, consent_at, age_confirmed_at, avatar_path, squad_members(joined_at, squads(id, name, event_id, artists(name))), event_fans(event_id, joined_at, events(name))',
+    )
+    .eq('id', claims.sub)
+    .maybeSingle()
+  if (profileError) {
+    console.error('GET /api/me: profile lookup failed', profileError.code)
+    return fail(500, 'Could not load your profile.')
+  }
+  if (!profile) {
+    return fail(404, 'Join a squad first.', 'no_profile')
+  }
+
+  const isAnonymous = claims.is_anonymous !== false
+  const hasAccount = !isAnonymous && Boolean(profile.consent_at && profile.age_confirmed_at && profile.avatar_path)
+
+  let photoUrl: string | null = null
+  if (hasAccount && profile.avatar_path) {
+    const { data: signed, error: signError } = await admin.storage
+      .from('avatars')
+      .createSignedUrl(profile.avatar_path, PHOTO_EXPIRES_IN)
+    if (signError) {
+      console.error('GET /api/me: signing failed', signError.message)
+    } else {
+      photoUrl = signed.signedUrl
+    }
+  }
+
+  const newestFirst = (a: { joined_at: string }, b: { joined_at: string }) =>
+    Date.parse(b.joined_at) - Date.parse(a.joined_at)
+
+  const squads = profile.squad_members
+    .filter((row) => row.squads !== null)
+    .sort(newestFirst)
+    .map((row) => ({
+      squad_id: row.squads!.id,
+      event_id: row.squads!.event_id,
+      squad_name: row.squads!.name,
+      artist_name: row.squads!.artists?.name ?? null,
+      joined_at: row.joined_at,
+    }))
+
+  const soloEvents = profile.event_fans.sort(newestFirst).map((row) => ({
+    event_id: row.event_id,
+    event_name: row.events?.name ?? null,
+    joined_at: row.joined_at,
+  }))
+
+  return Response.json(
+    {
+      profile_id: profile.id,
+      handle: profile.handle,
+      avatar_color: profile.avatar_color,
+      is_anonymous: isAnonymous,
+      has_account: hasAccount,
+      photo_url: photoUrl,
+      photo_expires_in: PHOTO_EXPIRES_IN,
+      squads,
+      solo_events: soloEvents,
+    },
+    { status: 200, headers: NO_STORE },
+  )
 }
 
 export async function DELETE(request: Request) {
