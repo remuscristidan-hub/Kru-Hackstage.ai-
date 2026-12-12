@@ -8,3 +8,4 @@ Regulamentul (Art. 5.2) cere să notăm ce tool-uri AI am folosit și ce părți
 
 | Ora | Tool | Ce a generat sau asistat | Fișiere |
 |---|---|---|---|
+| 10:12 | Claude Code + Figma MCP | schițe de paletă în Figma (9 combo-uri de referință + 5 propuse + 3 variante de verde pentru N3), contrastele calculate; propunerea N3a în decizii | `vault/decizii.md` |
