@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
+import { CountUp } from "@/components/fan/count-up";
 import { primaryButton } from "@/components/fan/fan-button";
 import { MemberAvatar, NoPhotosHint, useMemberPhotos } from "@/components/fan/member-photos";
+import { exit, slow, staggerDelay } from "@/components/fan/motion";
 import { createClient } from "@/lib/supabase/client";
 
 type Preview = {
@@ -23,6 +26,8 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
   const { photos, onBroken } = useMemberPhotos(squadId);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [closing, setClosing] = useState(false);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal();
@@ -52,21 +57,43 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
     };
   }, [squadId, attempt]);
 
+  // sheet-ul coboară întâi, apoi se închide dialogul (close → onClose îl scoate din pagină).
+  // La reduced motion nu e nimic de așteptat
+  const dismiss = () => {
+    if (reduce) return ref.current?.close();
+    setClosing(true);
+    // plasă de siguranță: un dialog modal rămas deschis în afara ecranului ar bloca toată pagina. close() pe unul închis nu face nimic
+    setTimeout(() => ref.current?.close(), 400);
+  };
+
   const full = preview ? preview.members.length >= preview.maxMembers : false;
+  // bara „X of Y in”: plină la squad-ul plin (și la max_members 0, ca să nu împartă la zero)
+  const fill = preview && preview.maxMembers > 0 ? Math.min(preview.members.length / preview.maxMembers, 1) : 1;
 
   return (
-    <dialog
+    <motion.dialog
       ref={ref}
+      // urcă de jos (duration-slow, ease-enter) și coboară la închidere (duration-fast, ease-exit)
+      initial={{ y: "100%" }}
+      animate={{ y: closing ? "100%" : "0%" }}
+      transition={closing ? exit : slow}
+      onAnimationComplete={() => closing && ref.current?.close()}
+      // Esc (și „înapoi” pe Android) trec prin aceeași coborâre; dacă browserul nu lasă amânarea, se închide direct
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
       onClose={onClose}
       // pe telefon nu există Esc: un tap pe fundal închide sheet-ul
       onClick={(e) => {
         // Enter / VoiceOver pe un buton din sheet dă un click cu coordonate 0: doar click-ul pe dialogul însuși contează
         if (e.target !== e.currentTarget) return;
         const box = e.currentTarget.getBoundingClientRect();
-        if (e.clientY < box.top || e.clientY > box.bottom || e.clientX < box.left || e.clientX > box.right) e.currentTarget.close();
+        if (e.clientY < box.top || e.clientY > box.bottom || e.clientX < box.left || e.clientX > box.right) dismiss();
       }}
       aria-label={preview ? `${preview.name} preview` : "Squad preview"}
-      className="mx-auto mt-auto mb-0 w-full max-w-140 rounded-t-sheet bg-ink p-6 text-snow backdrop:bg-black"
+      // fundalul se întunecă treptat și se luminează la loc când sheet-ul coboară
+      className={`mx-auto mt-auto mb-0 w-full max-w-140 rounded-t-sheet bg-ink p-6 text-snow backdrop:animate-fade-in backdrop:bg-black/70 backdrop:transition-opacity backdrop:duration-150 motion-reduce:backdrop:animate-none ${closing ? "backdrop:opacity-0" : ""}`}
       style={{ paddingBottom: "max(32px, env(safe-area-inset-bottom))" }}
     >
       <div className="flex flex-col gap-4">
@@ -74,15 +101,15 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
           <div className="flex min-w-0 flex-col gap-1">
             <p className="text-label text-snow/70 uppercase">{preview?.event ?? "Squad"}</p>
             {preview ? (
-              <h2 className="font-display text-title uppercase">{preview.name}</h2>
+              <h2 className="animate-fade-in font-display text-title uppercase">{preview.name}</h2>
             ) : (
               <div aria-hidden className="h-7.5 w-40 rounded-sticker bg-snow/12" />
             )}
           </div>
           <button
-            onClick={() => ref.current?.close()}
+            onClick={dismiss}
             aria-label="Close preview"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-pink"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-pink transition-transform duration-150 ease-out active:scale-90 motion-reduce:active:scale-100"
           >
             <X size={20} aria-hidden />
           </button>
@@ -107,9 +134,21 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
           <div className="h-32 rounded-tile bg-snow/12" />
         ) : (
           <>
-            <p className="text-body-lg tabular-nums">
-              {preview.members.length} of {preview.maxMembers} in{full && " · Full"}
-            </p>
+            <div className="flex flex-col gap-2">
+              <p className="text-body-lg">
+                <CountUp value={preview.members.length} from={0} className="font-display text-title-sm" /> of {preview.maxMembers} in
+                {full && " · Full"}
+              </p>
+              {/* ProgressBar (componente.md): pista închisă, umplerea lime crește din stânga după ce urcă sheet-ul */}
+              <div aria-hidden className="h-2 overflow-hidden rounded-full bg-black">
+                <motion.div
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: fill }}
+                  transition={{ ...slow, delay: 0.15 }}
+                  className="h-full origin-left bg-lime"
+                />
+              </div>
+            </div>
             {preview.tags.length > 0 && (
               <ul className="flex flex-wrap gap-2" aria-label="Vibe">
                 {preview.tags.map((tag) => (
@@ -123,8 +162,13 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
               <p className="text-body text-snow/70">No one here yet. Be the first.</p>
             ) : (
               <ul className="flex flex-col gap-2" aria-label="Members">
-                {preview.members.map((m) => (
-                  <li key={m.id} className="flex items-center gap-3">
+                {/* membrii vin pe rând, ca niște cărți împărțite pe masă (stagger de 50 ms, după bara de sus) */}
+                {preview.members.map((m, i) => (
+                  <li
+                    key={m.id}
+                    style={{ animationDelay: `${0.15 + staggerDelay(i)}s` }}
+                    className="flex min-h-14 animate-deal items-center gap-3 rounded-tile bg-black px-3 py-1.5"
+                  >
                     <MemberAvatar handle={m.handle} photo={photos?.byId[m.id]} onBroken={onBroken} />
                     <span className="truncate font-bold">{m.handle}</span>
                   </li>
@@ -140,6 +184,6 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
           </>
         )}
       </div>
-    </dialog>
+    </motion.dialog>
   );
 }

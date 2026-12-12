@@ -29,7 +29,11 @@ export default async function Page() {
       <main className="flex flex-1 flex-col gap-4 px-6 pt-14 pb-10">
         <header className="flex flex-col gap-2">
           {/* /match e în afara tab-urilor: fără săgeata asta, singura ieșire era butonul Back al browserului */}
-          <Link href="/discover" aria-label="Back to events" className="flex size-11 items-center justify-center rounded-full border border-pink">
+          <Link
+            href="/discover"
+            aria-label="Back to events"
+            className="flex size-11 items-center justify-center rounded-full border border-pink transition-transform duration-150 ease-out active:scale-90 motion-reduce:active:scale-100"
+          >
             <ArrowLeft size={20} aria-hidden />
           </Link>
           <p className="text-label text-snow/70 uppercase">Taste match</p>
