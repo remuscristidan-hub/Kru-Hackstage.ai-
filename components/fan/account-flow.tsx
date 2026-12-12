@@ -240,6 +240,8 @@ function ProfileStep({ onDone, onSignIn }: { onDone: (user: Awaited<ReturnType<t
       if (err instanceof SignInNeeded) return onSignIn("You have an account. Sign in.");
       // indexul unic: altcineva a luat username-ul între verificare și salvare
       if ((err as { code?: string }).code === "23505") return setError({ field: "username", message: HANDLE_MESSAGES.handle_taken });
+      // check-ul și trigger-ul din bază (din 19:08): format greșit sau nume rezervat, scăpat de verificarea live
+      if ((err as { code?: string }).code === "23514") return setError({ field: "username", message: HANDLE_MESSAGES.handle_invalid });
       console.error("profile failed", err);
       setError({ field: "form", message: "Couldn't continue. Check your connection and try again." });
     } finally {
