@@ -225,16 +225,14 @@ export function useDropStage(eventId: string) {
   useEffect(() => {
     if (!dropId || !editReady) return;
     let active = true;
-    // „*”: solo_fans vine cu migrația solo; până atunci lipsește, iar rezumatul merge fără el
     createClient()
       .from("drop_stats")
-      .select("*")
+      .select("clips, squads, solo_fans, cities, seconds_to_ready")
       .eq("drop_id", dropId)
       .maybeSingle()
       .then(({ data }) => {
         if (!active || !data) return;
-        const soloFans = (data as { solo_fans?: number | null }).solo_fans ?? 0;
-        setStats({ clips: data.clips ?? 0, squads: data.squads ?? 0, soloFans, cities: data.cities ?? 0, secondsToReady: data.seconds_to_ready });
+        setStats({ clips: data.clips ?? 0, squads: data.squads ?? 0, soloFans: data.solo_fans ?? 0, cities: data.cities ?? 0, secondsToReady: data.seconds_to_ready });
       });
     return () => {
       active = false;

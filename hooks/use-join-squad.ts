@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 
 // squadName și artistName le ținem local ca ecranul /drop să nu mai citească din DB.
@@ -35,14 +34,11 @@ function parseProfile(raw: string): FanProfile | null {
 // unde se reintră după o sesiune pierdută: squad-ul sau, solo, evenimentul
 export const joinHref = (target: JoinTarget) => (target.squadId ? `/join/${target.squadId}` : `/join/event/${target.eventId}`) as `/join/${string}`;
 
-// mock: event_fans și solo_points nu sunt încă în lib/supabase/types.ts; scoate cast-ul după supabase gen types
-export const untyped = (client: ReturnType<typeof createClient>) => client as unknown as SupabaseClient;
-
 // fanul iese din squad sau, dacă era solo, din event_fans. Punctele câștigate rămân în clasament
 async function leaveCurrent(supabase: ReturnType<typeof createClient>, from: JoinTarget, profileId: string) {
   return from.squadId
     ? supabase.from("squad_members").delete().eq("squad_id", from.squadId).eq("profile_id", profileId)
-    : untyped(supabase).from("event_fans").delete().eq("event_id", from.eventId).eq("profile_id", profileId);
+    : supabase.from("event_fans").delete().eq("event_id", from.eventId).eq("profile_id", profileId);
 }
 
 // Fluxul DROP, pasul 1: sesiune anonimă, rândul din profiles (id = auth.uid()), apoi squad_members sau, solo, event_fans
@@ -67,7 +63,7 @@ async function joinSquad(target: JoinTarget, nickname: string): Promise<FanProfi
       .upsert({ squad_id: target.squadId, profile_id: user.id }, { ignoreDuplicates: true })
       .throwOnError();
   } else {
-    await untyped(supabase)
+    await supabase
       .from("event_fans")
       .upsert({ event_id: target.eventId, profile_id: user.id }, { ignoreDuplicates: true })
       .throwOnError();

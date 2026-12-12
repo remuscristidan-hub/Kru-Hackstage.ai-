@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { untyped } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
 export type SquadPoints = { squadId: string; name: string; points: number };
@@ -19,17 +18,14 @@ async function fetchSquadPoints(eventId: string): Promise<SquadPoints[]> {
 
 // fanii solo, cu 0 puncte cât n-au filmat (contract „DROP solo”, punctul 3)
 async function fetchSoloPoints(eventId: string): Promise<SoloPoints[]> {
-  const { data } = await untyped(createClient())
+  const { data } = await createClient()
     .from("solo_points")
     .select("profile_id, handle, points")
     .eq("event_id", eventId)
     .order("points", { ascending: false })
     .throwOnError();
-  return (data as { profile_id: string; handle: string; points: number | null }[]).map((r) => ({
-    profileId: r.profile_id,
-    handle: r.handle,
-    points: r.points ?? 0,
-  }));
+  // un view are toate coloanele nullable în tipurile generate; un rând fără fan nu are ce arăta
+  return data.flatMap((r) => (r.profile_id ? [{ profileId: r.profile_id, handle: r.handle ?? "", points: r.points ?? 0 }] : []));
 }
 
 // squad_points și solo_points sunt view-uri, deci nu pot intra în publicația realtime: citim din nou la câteva secunde
