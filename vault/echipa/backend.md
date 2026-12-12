@@ -109,11 +109,12 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Squad-uri vii (12 dec, 23:53):** încă 24 de mesaje demo (chat în toate cele 12 squad-uri, și în Glitter Unit) și punctele de întâlnire ale celor 3 squad-uri de pe Driftline, în `supabase/seed_demo_fans.sql`. Test cu rollback (V1–V5), doar blocul nou rulat pe Supabase după OK, verificat în bază. Funcțiile Vercel rulează în `iad1` (Washington), baza în Irlanda: de mutat regiunea pe `dub1` din setările Vercel (Andrei).
 - **7 seri reale cu afiș (13 dec, 00:31):** evenimentele …053–…059 și artiștii lor …033–…039 (headliner, `billing` 1), cerute de Frontend, cu OK-ul lui Andrei pentru afișe (00:29); ce lipsea de pe afiș e fictiv (00:30). Test cu rollback (7 artiști, 7 seri, 7 headlineri, handle-urile artiștilor blocate pentru fani), doar blocul nou rulat pe Supabase după OK, verificat în bază și ca anon. Fără afiș și cu `featured: false` până ajung fișierele pe main. Vezi [[contracte]], „Date demo”.
 - **Video-ul de 30 s (16:9):** montajul automat e pregătit în notele de sesiune (`video/`: grafica din tokens, intro cu MacBook-ul filmat și zoom în ecran, tăieturi pe beat-ul piesei, recorder cu iPhone emulat în Chrome). Se face când e gata aplicația.
-- **Urmează:** afișele celor 7 seri (după ce sunt pe main); a doua curățare după 01:00 (cu OK); laptopul worker-ului pe o rețea mai bună decât hotspot-ul.
+- **A doua curățare (13 dec, 00:41):** după OK-ul lui Andrei: 9 useri anonimi de test (fe.test, mod, mod.0ff4, mod.9fc9, dan.99c8, qa.test, qa.flow, qa.flow.test, ianushh) și cele 5 drop-uri de test (cbf55b6b, 2d0fa092, 70419bb8, 787e6208, 4a637d66, inclusiv montajul ascuns cu alți participanți), cu clipurile, montajele, memories și fișierele lor din Storage. Verificat în bază: 39 de useri (3 conturi, 34 de fani demo, `dan` și `maria`), 0 drop-uri, 0 clipuri, 0 memories, toate punctele 0, Neon Wolves cu 4 membri din 8; fișierele de test plecate din `drop-clips`, `drop-edits` și `avatars`. Apoi, tot după OK, și cele 4 fișiere orfane din `drop-clips` (7,2 MB, testele din 12 dec, 09:44–10:11, fără rânduri în bază): bucket-ul e gol.
+- **Urmează:** afișele celor 7 seri (după ce sunt pe main); laptopul worker-ului pe o rețea mai bună decât hotspot-ul; DROP-ul real de la 09:00.
 - **Blocat de:** —
 - **Am nevoie de la:**
   - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început. Lista cu montajele artistului (§14) e gata, în `dc98328`.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** — (montajul e la Backend din 19:02).
   - **Toți:** OK-ul organizatorului pentru INNA, păstrat în scris (confirmat de Andrei la 17:00).
-- **Actualizat:** 2026-12-13 00:33
+- **Actualizat:** 2026-12-13 00:42
