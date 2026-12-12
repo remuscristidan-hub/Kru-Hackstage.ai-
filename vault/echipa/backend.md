@@ -75,5 +75,9 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Gata local:** `GET /api/time` și `lib/db/server-clock.ts` (`measureServerOffset()`, `serverNow()`), pentru ceasul comun al telefoanelor. Testate, inclusiv cu un telefon cu ceasul dat înainte.
 - **Urmează:** Checkpoint 1 împreună cu Frontend, apoi curățarea datelor de test înainte de demo. Leaderboard-ul (`squad_points`) și chatul (`messages`) sunt deja în schemă.
 - **Blocat de:** —
-- **Am nevoie de la:** Frontend: `/drop` legat la canal (countdown), la `/clips` + `uploadToSignedUrl` și, dacă vreți, la `measureServerOffset()`, pentru Checkpoint 1. Design+Pitch: dashboard-ul cheamă `/end` la `starts_at + 30 s` și ascultă `drop_edits`. AI: rândurile `queued` din `drop_edits`. Cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul.
-- **Actualizat:** 2026-12-12 11:53
+- **Am nevoie de la:**
+  - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**: `/drop` pentru Checkpoint 1, dashboard-ul (trece la tine după schimbarea de ownership) și feed-ul.
+  - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine.
+  - **AI:** rândurile `queued` din `drop_edits`.
+  - **Toți:** OK-ul scris al organizatorului pentru INNA.
+- **Actualizat:** 2026-12-12 12:17

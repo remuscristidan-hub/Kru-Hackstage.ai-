@@ -85,6 +85,50 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 
 Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()`, care face cele 5 măsurători și întoarce `offset` (0 dacă ruta nu răspunde), și `serverNow(offset)`. Pe `/drop`: `const offset = await measureServerOffset()` o dată, înainte de DROP, iar la countdown `Date.parse(starts_at) - serverNow(offset)` dă milisecundele până la start. Testat: un telefon cu ceasul dat înainte cu 5 s ajunge la eroare 0 ms. Frontend decide dacă îl folosește; fără el, totul merge ca până acum.
 
+## Ghid pentru Frontend (de la Backend, 12 dec)
+Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
+
+### 1. `/drop`, pentru Checkpoint 1 (14:00)
+- La intrarea pe pagină:
+  - `const offset = await measureServerOffset()`, o dată;
+  - abonare la `drop:${DEMO_EVENT_ID}`;
+  - după `SUBSCRIBED`, `channel.track({ profile_id, squad_id })` (presence: KPI-ul „fans ready to film” de pe dashboard).
+- La `countdown`: `msUntilStart = Date.parse(payload.starts_at) - serverNow(offset)`, apoi filmarea de 15 s.
+- Extensia: `ext: 'mp4'` dacă MediaRecorder dă `video/mp4` (Safari pe iPhone), altfel `'webm'`.
+- După filmare: `POST /api/drops/${drop_id}/clips` cu `{ squad_id, ext, duration_ms }` (`fetch` pe același domeniu, cookie-urile pleacă singure). Răspunsul are `{ path, token }`, iar upload-ul e `supabase.storage.from('drop-clips').uploadToSignedUrl(path, token, blob, { contentType: blob.type })`.
+- Dacă upload-ul pică, se cheamă `/clips` din nou: același clip, token nou.
+- `401`: fără sesiune, trimiți fanul la join. `403`: `squad_id` greșit.
+- La `ended`: starea de final.
+
+### 2. Dashboard-ul artistului (`app/(artist)/artist/`), până la Checkpoint 2 (19:00)
+**Înainte:** dashboard-ul trece de la Design+Pitch la Frontend. Pașii:
+- `vault/echipa/ownership.md` se schimbă, cu acordul echipei, plus un rând în `decizii.md`;
+- Frontend scoate cu mâna `Edit(/app/(artist)/**)` și `Edit(/components/artist/**)` din `.claude/settings.local.json` și din `setup/frontend.settings.json`. Altfel Claude-ul lui e refuzat.
+
+Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/componente.md`.
+1. **Header:** artistul cu id-ul `DEMO_ARTIST_ID`, cu `name`, `photo_path` și `photo_credit`. Ultimele două vin după următoarea migrație Backend; fără poză, inițiale pe punk sau ink.
+2. **„Fans ready to film”:** numărul de prezențe pe `drop:${DEMO_EVENT_ID}`.
+3. **Butonul DROP:** `POST /api/drops` → `201 { drop_id, starts_at }`. `409` înseamnă că rulează deja un drop: starea „running”, cu `drop_id`-ul primit.
+4. **DropStage:** countdown-ul din `starts_at` cu `serverNow(offset)`, în aceeași secundă cu telefoanele. Contorul „clips in” = un `select count` inițial pe `drop_clips` + realtime INSERT pe `drop_clips` cu `filter: 'drop_id=eq.' + dropId`.
+5. **La `starts_at + 30 s`:** `POST /api/drops/${drop_id}/end` → `{ drop_edit_id }`, apoi `POST /api/ai/drop-edit { drop_id }`, dacă AI nu folosește worker. Dublu-click-ul nu strică nimic (`200`, același id).
+6. **„AI edit in progress”:** realtime pe `drop_edits` (filter `drop_id`). `processing`, apoi `ready`, cu `video_path` (URL public: `supabase.storage.from('drop-edits').getPublicUrl(video_path)`) și `caption`. La `failed`, un mesaj de rezervă.
+7. **Leaderboard:** `squad_points` pentru eveniment. Realtime nu merge pe view, deci îl recitești la fiecare INSERT din `drop_clips`.
+
+### 3. Feed-ul de evenimente, după fluxul de aur
+- **Lista:** cele 10 evenimente, featured primele, apoi după dată. Filtrele sunt la „Feed de evenimente”; chips-urile de oraș se scot din date.
+- **EventCard:**
+  - cu poster: `cover_path`, imaginea din `public/`;
+  - fără poster: card colorat din tokens (6 din 10 rămân așa);
+  - sub imagine, `cover_credit` (ex. „Imagine generată AI”); câmpul vine după migrația Backend;
+  - avatarele din line-up (`event_artists`): `artists.photo_path` sau inițiale;
+  - Sticker „FEATURED” pe cele 4.
+- **Tap pe eveniment:** Discover cu squad-urile lui (`.eq('event_id', id)`). Doar cele 4 featured au squad-uri; restul primesc ecranul gol „No squads yet”.
+
+### 4. Artistul și imaginile
+- **Artistul de pe dashboard va fi INNA (Global Records),** după OK-ul scris al organizatorului. Numele vine **doar din DB**, după `DEMO_ARTIST_ID`; nu se scrie în cod, ca după eveniment să-l scoatem doar din seed.
+- **Imaginile le pune Design** în `public/brand/events/` și `public/brand/artists/`. Backend le leagă în DB (`cover_path`, `photo_path`, creditele), iar Frontend afișează mereu creditul lângă imagine.
+- **Toate numele sunt provizorii** și se citesc din DB.
+
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:
 
