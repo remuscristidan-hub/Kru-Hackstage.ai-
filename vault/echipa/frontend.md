@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** Battles (07): pe `/battles`, duelul squad-ul tău contra celui mai apropiat rival (din `squad_points`): punctele amândurora și câte clipuri îți trebuie ca să treci de el. Premiile nu au date. Gata pe main: creditul de pe `/drop` după contractul de la 14:05
+- **Acum:** Live/SOS (05): hartă mock cu 6 zone (fără GPS, cum cere mvp-si-demo), membrii reali ai squad-ului pe ea, tap pe zona ta, „I'm lost” trimite un SOS real în chatul squad-ului. Gata pe main: Battles (07), duelul squad contra squad
 - **Urmează:** dashboard-ul artistului (după acordul echipei pe ownership), feed-ul cu EventCard, Squad + chat (03). Gata pe `/drop`: starea `ended` și „Join again” la 401/403
 - **Blocat de:** —
 - **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`), Button `lg` de 56 px, TabBar
-- **Actualizat:** 14:18
+- **Actualizat:** 14:23
