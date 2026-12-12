@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 export type FanProfile = { profileId: string; nickname: string; squadId: string };
 
@@ -20,9 +20,14 @@ async function joinSquad(squadId: string, nickname: string): Promise<FanProfile>
   return profile;
 }
 
-export function getFanProfile(): FanProfile | null {
-  const raw = localStorage.getItem(PROFILE_KEY);
-  return raw ? (JSON.parse(raw) as FanProfile) : null;
+// undefined = încă nu știm (randare pe server), null = fanul n-a intrat în niciun squad
+export function useFanProfile(): FanProfile | null | undefined {
+  const raw = useSyncExternalStore(
+    () => () => {},
+    () => localStorage.getItem(PROFILE_KEY),
+    () => undefined,
+  );
+  return useMemo(() => (typeof raw === "string" ? (JSON.parse(raw) as FanProfile) : raw), [raw]);
 }
 
 export function useJoinSquad(squadId: string) {
