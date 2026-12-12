@@ -84,7 +84,9 @@ export function DropScreen() {
             autoPlay
             muted
             playsInline
-            className="absolute inset-0 h-full w-full object-cover"
+            // previzualizarea în oglindă, ca la selfie; doar imaginea de pe ecran, clipul trimis rămâne neoglindit.
+            // Nu și camera din spate (scena ar apărea întoarsă); camera de laptop nu raportează facingMode
+            className={`absolute inset-0 h-full w-full object-cover ${camera.stream.getVideoTracks()[0]?.getSettings().facingMode === "environment" ? "" : "-scale-x-100"}`}
           />
         )}
         {/* rounded-[20px]: cadrul punctat din specificația Viewfinder (componente.md) */}
