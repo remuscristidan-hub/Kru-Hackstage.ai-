@@ -97,12 +97,13 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Montajele artistului (18:42):** rețeta pentru lista cu toate video-urile gata ale artistului e în [[contracte]], Ghid §14. Datele se citesc deja ca `anon` (testat), fără rută nouă; pagina e a lui Frontend.
 - **Test cap-coadă pentru social (19:00):** `GET /api/handles`, `PATCH /api/me`, pozele din squad, prietenii și pozele pentru prieteni, cu RLS, Storage și `DELETE /api/me`: 101/101, cu serverul local pe baza comună, după OK-ul lui Andrei. Cei 4 useri de test (în …027) au fost șterși la final (verificat în bază: 0 profiluri, 0 useri, 0 poze, 0 prietenii, folderele din Storage goale).
 - **Montajele vechi de test (18:55):** `787e6208` și `70419bb8` (Subgrid) trecute din `queued` în `failed`, după OK, ca worker-ul să nu le ia înaintea repetiției și să nu apară în `/artist/drops`.
-- **Noua Unspe la Beach, Please! (19:18):** evenimentul real …020 (concert, Costinești, 8–12 iulie 2026, featured, pe hartă) și artistul …019 (headliner), cerute de Frontend, cu OK-ul de la Beach, Please! (Andrei a confirmat la 19:16 că acoperă și numele trupei). Doar blocul nou din seed a rulat pe Supabase, după testul cu rollback (N1–N4); verificat în bază. Afișul (`cover_path`, `cover_credit`) intră când fișierul e pe main.
-- **Urmează:** afișul lui …020 în bază, când `public/brand/events/noua-unspe-live.webp` e pe main; repetiția DROP urmărită în bază, când e gata editorul; a doua curățare după 01:00 (cu OK).
+- **Noua Unspe la Beach, Please! (19:18):** evenimentul real …020 (concert, Costinești, 8–12 iulie 2026, featured, pe hartă) și artistul …019 (headliner), cerute de Frontend, cu OK-ul de la Beach, Please! (Andrei a confirmat la 19:16 că acoperă și numele trupei). Doar blocul nou din seed a rulat pe Supabase, după testul cu rollback (N1–N4); verificat în bază. Afișul e legat în bază la 19:27, după ce fișierul a ajuns pe main.
+- **Pozele de profil (19:27):** se salvează corect (fișierul în `avatars`, `avatar_path` pus; verificat pe contul lui Dan), dar Me le arată doar din memorie până la reîncărcare și nu citește `photo_url` din `GET /api/me`; lista membrilor nu folosește `GET /api/squads/[id]/members`. Fix-ul e la Frontend.
+- **Urmează:** repetiția DROP urmărită în bază, când e gata editorul; a doua curățare după 01:00 (cu OK).
 - **Blocat de:** —
 - **Am nevoie de la:**
   - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început. Lista cu montajele artistului (§14) e gata, în `dc98328`.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul organizatorului pentru INNA, păstrat în scris (confirmat de Andrei la 17:00).
-- **Actualizat:** 2026-12-12 19:18
+- **Actualizat:** 2026-12-12 19:27

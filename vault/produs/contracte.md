@@ -171,7 +171,7 @@ Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai 
 
 ### Ce e nou pentru Frontend (12 dec, 19:16)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
-- **Noua Unspe: Live la Beach, Please!** („Date demo”, 19:16): evenimentul …020 (concert, Costinești, 8–12 iulie 2026, featured, pe hartă lângă …001) și artistul …019 (headliner, `billing` 1) sunt pe Supabase. `cover_path` și `cover_credit` sunt null până ajunge afișul pe main (`public/brand/events/noua-unspe-live.webp`); atunci le pun în bază. Fără squad-uri, deci tap-ul duce la „No squads yet”.
+- **Noua Unspe: Live la Beach, Please!** („Date demo”, 19:16): evenimentul …020 (concert, Costinești, 8–12 iulie 2026, featured, pe hartă lângă …001) și artistul …019 (headliner, `billing` 1) sunt pe Supabase. Afișul e și el în bază din 19:27: `cover_path` = `/brand/events/noua-unspe-live.webp`, `cover_credit` = „Afiș: Beach, Please!”. Fără squad-uri, deci tap-ul duce la „No squads yet”.
 - **Testate cap-coadă** (19:00, pe baza comună, 101/101): `GET /api/handles`, `PATCH /api/me`, pozele din squad (§11), prietenii și pozele pentru prieteni (§12), cu RLS-ul, Storage și `DELETE /api/me`. Userii de test au fost șterși la final.
 - **Montajele artistului, pe dashboard** (§14, 18:42): lista cu toate video-urile gata ale artistului (video, caption, hashtags, download, rezumat). Datele se citesc deja direct din Supabase, fără rută nouă. E și rezerva pentru prejurizare: „Ready to post” dispare la reîncărcarea paginii, lista nu.
 - **@username și numele real** (§13, 18:07): `full_name` (numele real, doar prin server), `GET /api/handles` (verificare și sugestii), `PATCH /api/me`. Căutarea de prieteni merge și după nume.
@@ -437,7 +437,7 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 - KAI SOLEN: Live: KAI SOLEN · Bass Mamas
 - Noua Unspe: Live: Noua Unspe
 
-**Excepția de la Art. 9.1 pentru …019 și …020** (12 dec, 19:16): Beach, Please! permite folosirea afișului original al concertului și a numelui trupei, doar pentru eveniment, ca la INNA și NIBIRU (`vault/decizii.md`, 19:10; Andrei păstrează OK-ul în scris). Datele sunt cele reale de pe afiș (8–12 iulie 2026, deci în trecut): fără ediție 2027 inventată, fără squad-uri, fără premii, iar …019 nu intră în alte line-up-uri. Afișul (`cover_path` = `/brand/events/noua-unspe-live.webp`, `cover_credit` = „Afiș: Beach, Please!”) intră în bază abia când fișierul e pe main; până atunci cardul e varianta fără imagine. După eveniment, …019, …020 și afișul ies din seed și din repo, ca materialele INNA.
+**Excepția de la Art. 9.1 pentru …019 și …020** (12 dec, 19:16): Beach, Please! permite folosirea afișului original al concertului și a numelui trupei, doar pentru eveniment, ca la INNA și NIBIRU (`vault/decizii.md`, 19:10; Andrei păstrează OK-ul în scris). Datele sunt cele reale de pe afiș (8–12 iulie 2026, deci în trecut): fără ediție 2027 inventată, fără squad-uri, fără premii, iar …019 nu intră în alte line-up-uri. Afișul (`cover_path` = `/brand/events/noua-unspe-live.webp`, `cover_credit` = „Afiș: Beach, Please!”) e în bază din 19:27, după ce fișierul a ajuns pe main (`67649ee`). După eveniment, …019, …020 și afișul ies din seed și din repo, ca materialele INNA.
 
 Celelalte 6 evenimente au line-up (pentru Match), dar nu au afiș și nici squad-uri. Line-up-urile lor, după genurile evenimentelor:
 - Pixel Bloom Club Night: Glass Heron Club · Tin Lantern Parade · IRON LATTICE

@@ -246,8 +246,8 @@ values
   -- 8 iulie, 18:00 ora României (UTC+3 vara) → 12 iulie, 23:00
   ('00000000-0000-0000-0000-000000000020', 'Noua Unspe: Live', 'Beach, Please!', 'Costinești',
    '2026-07-08 15:00:00+00', '2026-07-12 20:00:00+00', 'concert', array['pop', 'rock', 'indie'], true,
-   -- afișul: '/brand/events/noua-unspe-live.webp', 'Afiș: Beach, Please!', când fișierul e pe main
-   null, null, 43.9520, 28.6385)
+   -- afișul original, pe main din 19:22 (67649ee)
+   '/brand/events/noua-unspe-live.webp', 'Afiș: Beach, Please!', 43.9520, 28.6385)
 on conflict (id) do update set
   name         = excluded.name,
   venue        = excluded.venue,
