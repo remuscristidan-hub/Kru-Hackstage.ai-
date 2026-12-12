@@ -2,8 +2,8 @@
 -- Aceleași ID-uri sunt constante în lib/db/demo.ts.
 -- Fără profiles și messages: le creează fanii la join.
 --
--- 10 evenimente în feed. Primele 4 (featured) au design, line-up cu cei
--- 3 artiști și câte 3 squad-uri. Celelalte 6 apar doar în feed.
+-- 10 evenimente în feed. Primele 4 (featured) au afiș, line-up (ca pe afiș)
+-- și câte 3 squad-uri. Celelalte 6 apar doar în feed. Evenimentul …004 e concert.
 --
 -- NUMELE ȘI IMAGINILE SUNT PROVIZORII. Le dau alții (nu Backend), nu știm
 -- când. Sunt inventate (Art. 9.1). Când vin cele finale:
@@ -21,10 +21,12 @@ values
    '2027-07-16 15:00:00+00', '2027-07-18 23:00:00+00', 'festival', array['pop', 'house', 'hip-hop'], true, null),
   ('00000000-0000-0000-0000-000000000002', 'Copperline Fest 2027', 'Copperline Park Stage', 'Cluj-Napoca',
    '2027-08-06 14:00:00+00', '2027-08-08 22:00:00+00', 'festival', array['indie', 'pop', 'hip-hop'], true, null),
+  -- porți 23:00 ora României (UTC+2 iarna)
   ('00000000-0000-0000-0000-000000000003', 'Subgrid Night', 'Subgrid', 'București',
-   '2027-01-22 20:00:00+00', '2027-01-23 04:00:00+00', 'club', array['house', 'techno'], true, null),
-  ('00000000-0000-0000-0000-000000000004', 'Echo Vault Night', 'Echo Vault', 'Timișoara',
-   '2027-02-12 20:00:00+00', '2027-02-13 03:00:00+00', 'club', array['hip-hop', 'trap'], true, null),
+   '2027-01-22 21:00:00+00', '2027-01-23 04:00:00+00', 'club', array['house', 'techno'], true, null),
+  -- concert: porți 20:00 ora României (UTC+2 iarna)
+  ('00000000-0000-0000-0000-000000000004', 'KAI SOLEN: Live', 'Echo Vault', 'Timișoara',
+   '2027-02-12 18:00:00+00', '2027-02-12 21:00:00+00', 'concert', array['hip-hop', 'trap'], true, null),
   ('00000000-0000-0000-0000-000000000005', 'Pixel Bloom Club Night', 'Atelier 21', 'Cluj-Napoca',
    '2027-03-05 20:00:00+00', '2027-03-06 03:00:00+00', 'club', array['indie', 'electronic'], false, null),
   ('00000000-0000-0000-0000-000000000006', 'Greenvale Weekender 2027', 'Câmpul Greenvale', 'Sibiu',
@@ -57,16 +59,34 @@ on conflict (id) do update set
   name   = excluded.name,
   handle = excluded.handle;
 
--- Line-up: cei 3 artiști cântă la toate cele 4 evenimente cu design.
-insert into public.event_artists (event_id, artist_id)
-select e.id, a.id
-from public.events e
-cross join public.artists a
-where e.id in ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002',
-               '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000004')
-  and a.id in ('00000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000012',
-               '00000000-0000-0000-0000-000000000013')
-on conflict (event_id, artist_id) do nothing;
+-- Line-up-urile celor 4 evenimente featured, exact ca pe afișe.
+-- billing = poziția pe afiș: 1 = headliner, apoi 2, 3 în ordinea de pe afiș.
+-- Artistul …011 e headliner-ul festivalurilor (INNA, după OK-ul organizatorului).
+insert into public.event_artists (event_id, artist_id, billing)
+values
+  -- Driftline 2027: …011 · Bass Mamas · KAI SOLEN
+  ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000011', 1),
+  ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 2),
+  ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000013', 3),
+  -- Copperline Fest 2027: …011 · KAI SOLEN · Bass Mamas
+  ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000011', 1),
+  ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000013', 2),
+  ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000012', 3),
+  -- Subgrid Night: Bass Mamas (all night long) · KAI SOLEN (live)
+  ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000012', 1),
+  ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000013', 2),
+  -- KAI SOLEN: Live · special guest Bass Mamas
+  ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000013', 1),
+  ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000012', 2)
+on conflict (event_id, artist_id) do update set
+  billing = excluded.billing;
+
+-- Artistul …011 nu mai e în line-up-ul de la Subgrid și de la concertul KAI SOLEN.
+delete from public.event_artists
+where (event_id, artist_id) in (
+  ('00000000-0000-0000-0000-000000000003'::uuid, '00000000-0000-0000-0000-000000000011'::uuid),
+  ('00000000-0000-0000-0000-000000000004'::uuid, '00000000-0000-0000-0000-000000000011'::uuid)
+);
 
 -- Câte 3 squad-uri pe fiecare eveniment cu design.
 insert into public.squads (id, event_id, artist_id, name, max_members, vibe_tags)
@@ -89,14 +109,14 @@ values
   ('00000000-0000-0000-0000-000000000027', '00000000-0000-0000-0000-000000000003',
    '00000000-0000-0000-0000-000000000012', 'Strobe Squad', 6, array['techno', 'dark room', 'all night']),
   ('00000000-0000-0000-0000-000000000028', '00000000-0000-0000-0000-000000000003',
-   '00000000-0000-0000-0000-000000000011', 'Glitter Unit', 6, array['house', 'dance', 'glitter']),
+   '00000000-0000-0000-0000-000000000012', 'Glitter Unit', 6, array['house', 'dance', 'glitter']),
   ('00000000-0000-0000-0000-000000000029', '00000000-0000-0000-0000-000000000003',
    '00000000-0000-0000-0000-000000000013', 'București Crew', 8, array['locals', 'afterparty', 'bass']),
-  -- Echo Vault Night · Timișoara
+  -- KAI SOLEN: Live · Echo Vault, Timișoara
   ('00000000-0000-0000-0000-000000000030', '00000000-0000-0000-0000-000000000004',
    '00000000-0000-0000-0000-000000000013', 'Trap Pack', 6, array['hip-hop', 'trap', 'front row']),
   ('00000000-0000-0000-0000-000000000031', '00000000-0000-0000-0000-000000000004',
-   '00000000-0000-0000-0000-000000000011', 'Bars & Stars', 6, array['hip-hop', 'singalong', 'pop']),
+   '00000000-0000-0000-0000-000000000013', 'Bars & Stars', 6, array['hip-hop', 'singalong', 'pop']),
   ('00000000-0000-0000-0000-000000000032', '00000000-0000-0000-0000-000000000004',
    '00000000-0000-0000-0000-000000000012', 'Timișoara Crew', 8, array['locals', 'bass', 'all night'])
 on conflict (id) do update set

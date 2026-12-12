@@ -31,8 +31,8 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 |---|---|---|
 | `profiles` | id (= `auth.uid()`, sesiune anonimă), handle, display_name, city, avatar_color, created_at | handle are 2–24 caractere și nu e unic |
 | `artists` | id, name, handle, created_at | fictivi în demo |
-| `events` | id, name, venue, city, starts_at, ends_at, kind (`festival` / `club`), genres `text[]`, featured, cover_path, created_at | feed-ul de evenimente. `featured` = cele 4 cu design. `cover_path` = calea imaginii din `public/` sau null |
-| `event_artists` | event_id, artist_id | line-up-ul unui eveniment; cheie primară compusă |
+| `events` | id, name, venue, city, starts_at, ends_at, kind (`festival` / `club` / `concert`), genres `text[]`, featured, cover_path, created_at | feed-ul de evenimente. `featured` = cele 4 cu afiș. `cover_path` = calea afișului din `public/` sau null |
+| `event_artists` | event_id, artist_id, billing | line-up-ul unui eveniment; cheie primară compusă. `billing` = poziția pe afiș: 1 = headliner, apoi 2, 3 |
 | `squads` | id, event_id, artist_id, name, max_members, vibe_tags `text[]`, created_at | artist_id poate fi null |
 | `squad_members` | squad_id, profile_id, joined_at | cheie primară compusă |
 | `messages` | id, squad_id, profile_id, body, created_at | chat. body are 1–500 caractere |
@@ -47,10 +47,10 @@ Cine scrie ce (RLS): toată lumea citește tot. Fanul (sesiune anonimă = rolul 
 Frontend citește `events` direct cu clientul Supabase. Filtre:
 - oraș: `.eq('city', 'București')`
 - dată: `.gte('starts_at', from).lt('starts_at', to)`, ordonat cu `.order('starts_at')`
-- tip: `.eq('kind', 'club')`
+- tip: `.eq('kind', 'club')`; valorile sunt `festival`, `club` și `concert`
 - gen: `.contains('genres', ['techno'])` (le are pe toate) sau `.overlaps('genres', ['techno', 'house'])` (măcar unul)
-- cu design: `.eq('featured', true)`
-- line-up: `.select('*, event_artists(artists(*))')`
+- cu afiș: `.eq('featured', true)`
+- line-up, în ordinea de pe afiș: `.select('*, event_artists(billing, artists(*))').order('billing', { referencedTable: 'event_artists' })`. Headliner-ul are `billing = 1`.
 
 Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path` e null, cardul arată varianta fără imagine.
 
@@ -115,13 +115,14 @@ Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/c
 7. **Leaderboard:** `squad_points` pentru eveniment. Realtime nu merge pe view, deci îl recitești la fiecare INSERT din `drop_clips`.
 
 ### 3. Feed-ul de evenimente, după fluxul de aur
-- **Lista:** cele 10 evenimente, featured primele, apoi după dată. Filtrele sunt la „Feed de evenimente”; chips-urile de oraș se scot din date.
-- **EventCard:**
-  - cu poster: `cover_path`, imaginea din `public/`;
-  - fără poster: card colorat din tokens (6 din 10 rămân așa);
+- **Lista:** cele 10 evenimente, featured primele, apoi după dată. Filtrele sunt la „Feed de evenimente”, iar filtrul de tip are trei valori: festival, club și concert. Chips-urile de oraș se scot din date.
+- **EventCard:** arată ca o postare cu afișul evenimentului.
+  - cu afiș: `cover_path`, imaginea din `public/`;
+  - fără afiș: card colorat din tokens (6 din 10 rămân așa);
   - sub imagine, `cover_credit` (ex. „Imagine generată AI”); câmpul vine după migrația Backend;
-  - avatarele din line-up (`event_artists`): `artists.photo_path` sau inițiale;
+  - line-up-ul ordonat după `billing`, cu headliner-ul (`billing = 1`) primul și mai mare. Avatarele: `artists.photo_path` sau inițiale;
   - Sticker „FEATURED” pe cele 4.
+  - **„Postat de”** apare doar la artiștii inventați (ex. „postat de KAI SOLEN”). La un artist real (INNA) ar fi o acțiune inventată a unei persoane reale, deci cardul scrie doar „Headliner: INNA”.
 - **Tap pe eveniment:** Discover cu squad-urile lui (`.eq('event_id', id)`). Doar cele 4 featured au squad-uri; restul primesc ecranul gol „No squads yet”.
 
 ### 4. Artistul și imaginile
@@ -149,21 +150,27 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 | eveniment ★ | Driftline 2027 · Costinești · festival | `00000000-0000-0000-0000-000000000001` |
 | eveniment ★ | Copperline Fest 2027 · Cluj-Napoca · festival | `00000000-0000-0000-0000-000000000002` |
 | eveniment ★ | Subgrid Night · București · club | `00000000-0000-0000-0000-000000000003` |
-| eveniment ★ | Echo Vault Night · Timișoara · club | `00000000-0000-0000-0000-000000000004` |
+| eveniment ★ | KAI SOLEN: Live · Echo Vault, Timișoara · concert | `00000000-0000-0000-0000-000000000004` |
 | eveniment | Pixel Bloom Club Night · Cluj-Napoca · club | `00000000-0000-0000-0000-000000000005` |
 | eveniment | Greenvale Weekender 2027 · Sibiu · festival | `00000000-0000-0000-0000-000000000006` |
 | eveniment | Glowmark District · Iași · club | `00000000-0000-0000-0000-000000000007` |
 | eveniment | Neon Criș Fest 2027 · Oradea · festival | `00000000-0000-0000-0000-000000000008` |
 | eveniment | Lowlight Sessions · Brașov · club | `00000000-0000-0000-0000-000000000009` |
 | eveniment | Driftline Winter Session · București · club | `00000000-0000-0000-0000-000000000010` |
-| artist (pe dashboard) | LYSA VORN (pop) | `00000000-0000-0000-0000-000000000011` |
+| artist (pe dashboard) | LYSA VORN (pop); devine INNA după OK-ul scris al organizatorului | `00000000-0000-0000-0000-000000000011` |
 | artist | Bass Mamas (duo DJ) | `00000000-0000-0000-0000-000000000012` |
 | artist | KAI SOLEN (hip-hop) | `00000000-0000-0000-0000-000000000013` |
 | squad (Driftline) | Neon Wolves · Bass Mamas Crew · Costinești Crew | `…021` · `…022` · `…023` |
 | squad (Copperline) | Copper Kids · Indie Owls · Cluj Crew | `…024` · `…025` · `…026` |
 | squad (Subgrid) | Strobe Squad · Glitter Unit · București Crew | `…027` · `…028` · `…029` |
-| squad (Echo Vault) | Trap Pack · Bars & Stars · Timișoara Crew | `…030` · `…031` · `…032` |
+| squad (KAI SOLEN: Live) | Trap Pack · Bars & Stars · Timișoara Crew | `…030` · `…031` · `…032` |
 
-★ = `featured`: are design, line-up cu toți cei 3 artiști și 3 squad-uri. Celelalte 6 evenimente apar doar în feed, fără line-up și fără squad-uri. Toate ID-urile au forma `00000000-0000-0000-0000-0000000000NN`.
+★ = `featured`: are afiș, line-up și 3 squad-uri. Line-up-urile, în ordinea de pe afiș (`billing`):
+- Driftline: …011 · Bass Mamas · KAI SOLEN
+- Copperline: …011 · KAI SOLEN · Bass Mamas
+- Subgrid: Bass Mamas · KAI SOLEN
+- KAI SOLEN: Live: KAI SOLEN · Bass Mamas
+
+Celelalte 6 evenimente apar doar în feed, fără line-up și fără squad-uri. Toate ID-urile au forma `00000000-0000-0000-0000-0000000000NN`.
 
 Piesa e liberă de drepturi sau generată și o trecem în README. Dacă organizatorii ne dau voie să folosim nume reale, schimbăm doar seed-ul.

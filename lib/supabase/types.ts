@@ -209,15 +209,18 @@ export type Database = {
       event_artists: {
         Row: {
           artist_id: string
+          billing: number
           event_id: string
         }
         ComputedFields: never
         Insert: {
           artist_id: string
+          billing?: number
           event_id: string
         }
         Update: {
           artist_id?: string
+          billing?: number
           event_id?: string
         }
         Relationships: [

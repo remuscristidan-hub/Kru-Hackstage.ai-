@@ -74,6 +74,7 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Pe producție:** toate trei rutele fluxului de aur: `POST /api/drops` (drop + `countdown`), `POST /api/drops/[id]/clips` (clip + signed upload URL) și `POST /api/drops/[id]/end` (`ended` + `drop_edits` `queued`). Testate; vezi [[contracte]].
 - **Tot pe producție:** `GET /api/time` și `lib/db/server-clock.ts` (`measureServerOffset()`, `serverNow()`), pentru ceasul comun.
 - **Date de test șterse (12:22):** cei 6 utilizatori anonimi, cu profilurile, membership-urile și clipurile lor, plus cele 8 drop-uri. Leaderboard-ul e la 0, iar seed-ul e intact. Fișierele din Storage au rămas (CLAUDE.md interzice ștergerile din Storage); nu le mai citește nimic. **Telefoanele de test:** ștergeți datele site-ului pentru kru-xi.vercel.app (sau intrați în incognito) și refaceți join-ul.
+- **Concerte și headliner (12:49):** `events.kind` acceptă acum și `concert`, iar `event_artists.billing` dă poziția pe afiș (1 = headliner). Evenimentul …004 e „KAI SOLEN: Live”, iar line-up-urile sunt ca pe cele 4 afișe. Tipurile sunt regenerate; detaliile sunt în [[contracte]].
 - **Urmează:** testul cu 2 telefoane pentru Checkpoint 1, apoi a doua curățare, înainte de demo. Leaderboard-ul (`squad_points`) și chatul (`messages`) sunt deja în schemă.
 - **Blocat de:** —
 - **Am nevoie de la:**
@@ -81,4 +82,4 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine.
   - **AI:** rândurile `queued` din `drop_edits`.
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 12:22
+- **Actualizat:** 2026-12-12 12:50
