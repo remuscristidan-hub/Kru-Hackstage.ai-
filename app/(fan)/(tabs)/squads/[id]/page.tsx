@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Camera, MessageCircle } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { initials } from "@/components/fan/initials";
+import { SquadMembers } from "@/components/fan/member-photos";
 import { SquadChat } from "@/components/fan/squad-chat";
 import { SnapFeed } from "@/components/fan/snaps";
 import { createClient } from "@/lib/supabase/server";
@@ -35,18 +34,7 @@ export default async function Page({ params, searchParams }: PageProps<"/squads/
         </p>
       </header>
 
-      {members.length > 0 && (
-        <ul className="-mx-6 flex gap-3 overflow-x-auto px-6" aria-label="Members">
-          {members.map((m) => (
-            <li key={m.id} className="flex w-14 shrink-0 flex-col items-center gap-1">
-              <Avatar className="size-11">
-                <AvatarFallback className="bg-snow font-bold text-ink">{initials(m.handle)}</AvatarFallback>
-              </Avatar>
-              <span className="w-full truncate text-center text-tab">{m.handle}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {members.length > 0 && <SquadMembers squadId={squad.id} members={members} />}
 
       <nav aria-label="View" className="flex gap-2">
         {[

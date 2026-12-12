@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { primaryButton } from "@/components/fan/fan-button";
-import { initials } from "@/components/fan/initials";
+import { MemberAvatar, NoPhotosHint, useMemberPhotos } from "@/components/fan/member-photos";
 import { createClient } from "@/lib/supabase/client";
 
 type Preview = {
@@ -21,6 +20,7 @@ type Preview = {
 export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const { photos, onBroken } = useMemberPhotos(squadId);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -125,14 +125,13 @@ export function SquadPreview({ squadId, onClose }: { squadId: string; onClose: (
               <ul className="flex flex-col gap-2" aria-label="Members">
                 {preview.members.map((m) => (
                   <li key={m.id} className="flex items-center gap-3">
-                    <Avatar className="size-11">
-                      <AvatarFallback className="bg-snow font-bold text-ink">{initials(m.handle)}</AvatarFallback>
-                    </Avatar>
+                    <MemberAvatar handle={m.handle} photo={photos?.byId[m.id]} onBroken={onBroken} />
                     <span className="truncate font-bold">{m.handle}</span>
                   </li>
                 ))}
               </ul>
             )}
+            <NoPhotosHint photos={photos} />
             {!full && (
               <Link href={`/join/${squadId}`} className={primaryButton}>
                 Join squad

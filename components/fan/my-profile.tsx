@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { hotButton, outlineButton, primaryButton } from "@/components/fan/fan-button";
@@ -35,8 +35,33 @@ export function MyProfile() {
   const [leave, setLeave] = useState<"idle" | "confirm" | "leaving" | "error">("idle");
   const [erase, setErase] = useState<"idle" | "confirm" | "deleting" | "error">("idle");
   const router = useRouter();
+  // poza ta din GET /api/me: link de 10 minute, deci se recitește la revenire și când nu se mai încarcă
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const photoReload = useRef(0);
   const profileId = profile?.profileId;
   const squadId = profile?.squadId;
+
+  const loadPhoto = useCallback(() => {
+    fetch("/api/me", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<{ photo_url: string | null }>) : null))
+      .then((body) => body && setPhotoUrl(body.photo_url))
+      // fără răspuns rămân inițialele
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadPhoto();
+    const onVisible = () => document.visibilityState === "visible" && loadPhoto();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [loadPhoto]);
+
+  // link expirat: o recitire cel mult la 30 s, ca o poză stricată să nu ceară /api/me în buclă
+  const onPhotoBroken = () => {
+    if (Date.now() - photoReload.current < 30_000) return;
+    photoReload.current = Date.now();
+    loadPhoto();
+  };
 
   useEffect(() => {
     // fanul solo are doar clipurile lui: squad_points nu-l privește
@@ -113,6 +138,7 @@ export function MyProfile() {
     );
   }
 
+  const photo = myPhoto.url ?? photoUrl;
   const leaveLabel = profile.squadId ? "Leave squad" : "Leave solo";
   const deleteLabel = profile.hasAccount ? "Delete my account and data" : "Delete my data";
 
@@ -120,7 +146,7 @@ export function MyProfile() {
     <>
       <header className="flex items-center gap-3">
         <Avatar className="size-16">
-          {myPhoto.url && <AvatarImage src={myPhoto.url} alt="" />}
+          {photo && <AvatarImage src={photo} alt="" onLoadingStatusChange={(status) => status === "error" && onPhotoBroken()} />}
           <AvatarFallback className="bg-lime font-bold text-ink">
             <span className="text-title-sm">{initials(profile.nickname)}</span>
           </AvatarFallback>
