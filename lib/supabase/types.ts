@@ -71,6 +71,7 @@ export type Database = {
           profile_id: string
           squad_id: string
           storage_path: string
+          used_in_edit: boolean
         }
         ComputedFields: never
         Insert: {
@@ -82,6 +83,7 @@ export type Database = {
           profile_id: string
           squad_id: string
           storage_path: string
+          used_in_edit?: boolean
         }
         Update: {
           ai_score?: number | null
@@ -92,8 +94,16 @@ export type Database = {
           profile_id?: string
           squad_id?: string
           storage_path?: string
+          used_in_edit?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: "drop_clips_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drop_stats"
+            referencedColumns: ["drop_id"]
+          },
           {
             foreignKeyName: "drop_clips_drop_id_fkey"
             columns: ["drop_id"]
@@ -129,7 +139,9 @@ export type Database = {
           caption: string | null
           created_at: string
           drop_id: string
+          hashtags: string[]
           id: string
+          ready_at: string | null
           status: string
           updated_at: string
           video_path: string | null
@@ -139,7 +151,9 @@ export type Database = {
           caption?: string | null
           created_at?: string
           drop_id: string
+          hashtags?: string[]
           id?: string
+          ready_at?: string | null
           status?: string
           updated_at?: string
           video_path?: string | null
@@ -148,12 +162,21 @@ export type Database = {
           caption?: string | null
           created_at?: string
           drop_id?: string
+          hashtags?: string[]
           id?: string
+          ready_at?: string | null
           status?: string
           updated_at?: string
           video_path?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "drop_edits_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: true
+            referencedRelation: "drop_stats"
+            referencedColumns: ["drop_id"]
+          },
           {
             foreignKeyName: "drop_edits_drop_id_fkey"
             columns: ["drop_id"]
@@ -447,6 +470,29 @@ export type Database = {
       }
     }
     Views: {
+      drop_stats: {
+        Row: {
+          cities: number | null
+          clips: number | null
+          drop_id: string | null
+          edit_status: string | null
+          event_id: string | null
+          fans: number | null
+          ready_at: string | null
+          seconds_to_ready: number | null
+          squads: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "drops_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       squad_points: {
         Row: {
           event_id: string | null

@@ -75,11 +75,13 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Tot pe producție:** `GET /api/time` și `lib/db/server-clock.ts` (`measureServerOffset()`, `serverNow()`), pentru ceasul comun.
 - **Date de test șterse (12:22):** cei 6 utilizatori anonimi, cu profilurile, membership-urile și clipurile lor, plus cele 8 drop-uri. Leaderboard-ul e la 0, iar seed-ul e intact. Fișierele din Storage au rămas (CLAUDE.md interzice ștergerile din Storage); nu le mai citește nimic. **Telefoanele de test:** ștergeți datele site-ului pentru kru-xi.vercel.app (sau intrați în incognito) și refaceți join-ul.
 - **Concerte și headliner (12:49):** `events.kind` acceptă acum și `concert`, iar `event_artists.billing` dă poziția pe afiș (1 = headliner). Evenimentul …004 e „KAI SOLEN: Live”, iar line-up-urile sunt ca pe cele 4 afișe. Tipurile sunt regenerate; detaliile sunt în [[contracte]].
-- **Urmează:** testul cu 2 telefoane pentru Checkpoint 1, apoi a doua curățare, înainte de demo. Leaderboard-ul (`squad_points`) și chatul (`messages`) sunt deja în schemă.
+- **Ready to post, creditul fanului, rezumatul (13:28):** migrația `drop_extras` e pe Supabase. `drop_edits` are `hashtags` (fără „#”) și `ready_at` (se pune singur la `ready`), `drop_clips` are `used_in_edit`, iar view-ul `drop_stats` dă rezumatul drop-ului. Testată cu rollback, advisors fără erori, tipurile regenerate. Detaliile sunt în [[contracte]], pașii 7–8.
+- **Chatul lui Frontend (13:05):** verificat pe partea de bază (RLS, grant-uri, realtime pe `messages`); mesajul de test de la 12:55 a trecut de RLS.
+- **Urmează:** planul pentru conturi reale și Memories (punctele 5–6 de mai sus), apoi testul cu 2 telefoane (Checkpoint 1) și a doua curățare, înainte de demo.
 - **Blocat de:** —
 - **Am nevoie de la:**
-  - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**: `/drop` pentru Checkpoint 1, dashboard-ul (trece la tine după schimbarea de ownership) și feed-ul.
-  - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine.
-  - **AI:** rândurile `queued` din `drop_edits`.
+  - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**: `/drop` pentru Checkpoint 1, dashboard-ul (trece la tine după schimbarea de ownership) și feed-ul. Nou: creditul pe `/drop` și rezumatul din `drop_stats`.
+  - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
+  - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 12:50
+- **Actualizat:** 2026-12-12 13:30
