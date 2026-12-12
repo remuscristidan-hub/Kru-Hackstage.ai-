@@ -77,11 +77,13 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Concerte și headliner (12:49):** `events.kind` acceptă acum și `concert`, iar `event_artists.billing` dă poziția pe afiș (1 = headliner). Evenimentul …004 e „KAI SOLEN: Live”, iar line-up-urile sunt ca pe cele 4 afișe. Tipurile sunt regenerate; detaliile sunt în [[contracte]].
 - **Ready to post, creditul fanului, rezumatul (13:28):** migrația `drop_extras` e pe Supabase. `drop_edits` are `hashtags` (fără „#”) și `ready_at` (se pune singur la `ready`), `drop_clips` are `used_in_edit`, iar view-ul `drop_stats` dă rezumatul drop-ului. Testată cu rollback, advisors fără erori, tipurile regenerate. Detaliile sunt în [[contracte]], pașii 7–8.
 - **Chatul lui Frontend (13:05):** verificat pe partea de bază (RLS, grant-uri, realtime pe `messages`); mesajul de test de la 12:55 a trecut de RLS.
-- **Urmează:** planul pentru conturi reale și Memories (punctele 5–6 de mai sus), apoi testul cu 2 telefoane (Checkpoint 1) și a doua curățare, înainte de demo.
+- **Testul cu un telefon (13:38–13:40):** fluxul de aur pe producție, cu un al doilea client pe laptop. Au mers presence, `countdown` (a ajuns cu 1,6 s înainte de start), clipul (mp4, 12 MB) în bază și în Storage, +10 puncte, `ended` și `queued`. Simularea AI (`processing`, apoi `ready` și `used_in_edit`) ajunge prin realtime, inclusiv filtrată pe `profile_id`. **Problemă găsită:** upload-ul s-a terminat la `starts_at + 40 s`, după `/end`. AI trebuie să aștepte fișierele, iar Frontend să micșoreze clipul ([[contracte]], pașii 6–7 și ghidul pentru `/drop`).
+- **Date de test pentru a doua curățare:** 2 utilizatori anonimi (12:55 și 13:37), cu profilurile și membership-urile lor în …021, mesajul de la 12:55, drop-ul `cbf55b6b…`, clipul `6701b52e…` (fișierul din Storage rămâne) și montajul `343a2a1f…` (`ready`, fără video).
+- **Urmează:** planul pentru conturi reale și Memories (punctele 5–6 de mai sus), testul cu 2 telefoane (Checkpoint 1), apoi a doua curățare, înainte de demo.
 - **Blocat de:** —
 - **Am nevoie de la:**
   - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**: `/drop` pentru Checkpoint 1, dashboard-ul (trece la tine după schimbarea de ownership) și feed-ul. Nou: creditul pe `/drop` și rezumatul din `drop_stats`.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 13:30
+- **Actualizat:** 2026-12-12 13:41
