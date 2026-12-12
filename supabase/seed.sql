@@ -125,3 +125,31 @@ on conflict (id) do update set
   name        = excluded.name,
   max_members = excluded.max_members,
   vibe_tags   = excluded.vibe_tags;
+
+-- Premiile din Battles: câte 3 pe fiecare eveniment cu design (rank 1 = primul loc).
+-- Fără nume de artiști în titluri (Art. 9.1). Meet & greet doar unde headliner-ul
+-- e inventat (Subgrid: Bass Mamas, KAI SOLEN: Live: KAI SOLEN); la Driftline și
+-- Copperline headliner-ul e …011 (va fi INNA), deci acolo premiul 1 e backstage.
+insert into public.rewards (id, event_id, rank, kind, title)
+values
+  -- Driftline 2027
+  ('00000000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000001', 1, 'backstage', 'Backstage access for the whole squad'),
+  ('00000000-0000-0000-0000-000000000042', '00000000-0000-0000-0000-000000000001', 2, 'merch',     'kru merch for the whole squad'),
+  ('00000000-0000-0000-0000-000000000043', '00000000-0000-0000-0000-000000000001', 3, 'shoutout',  'Shoutout on the big screen at the next DROP'),
+  -- Copperline Fest 2027
+  ('00000000-0000-0000-0000-000000000044', '00000000-0000-0000-0000-000000000002', 1, 'backstage', 'Backstage access for the whole squad'),
+  ('00000000-0000-0000-0000-000000000045', '00000000-0000-0000-0000-000000000002', 2, 'merch',     'kru merch for the whole squad'),
+  ('00000000-0000-0000-0000-000000000046', '00000000-0000-0000-0000-000000000002', 3, 'shoutout',  'Shoutout on the big screen at the next DROP'),
+  -- Subgrid Night
+  ('00000000-0000-0000-0000-000000000047', '00000000-0000-0000-0000-000000000003', 1, 'meet_greet', 'Meet & greet with the headliner'),
+  ('00000000-0000-0000-0000-000000000048', '00000000-0000-0000-0000-000000000003', 2, 'merch',      'kru merch for the whole squad'),
+  ('00000000-0000-0000-0000-000000000049', '00000000-0000-0000-0000-000000000003', 3, 'shoutout',   'Shoutout on the big screen at the next DROP'),
+  -- KAI SOLEN: Live
+  ('00000000-0000-0000-0000-000000000050', '00000000-0000-0000-0000-000000000004', 1, 'meet_greet', 'Meet & greet with the headliner'),
+  ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000004', 2, 'merch',      'kru merch for the whole squad'),
+  ('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-000000000004', 3, 'shoutout',   'Shoutout on the big screen at the next DROP')
+on conflict (id) do update set
+  event_id = excluded.event_id,
+  rank     = excluded.rank,
+  kind     = excluded.kind,
+  title    = excluded.title;

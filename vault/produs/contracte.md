@@ -46,8 +46,9 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 | `drop_edits` | id, drop_id, status (`queued` / `processing` / `ready` / `failed`), video_path, caption, hashtags `text[]`, ready_at, created_at, updated_at | rezultatul AI. Ăsta e „Drop clip”-ul din UI; `drop_clips` are doar clipurile brute ale fanilor. Unul singur per drop (drop_id unic). `hashtags` sunt fără „#” (îl pune UI-ul), implicit `{}`. `updated_at` și `ready_at` se pun singure: `ready_at` = ultima trecere pe `ready` (AI nu-l trimite) |
 | `squad_points` | squad_id, event_id, points | view: 10 puncte pentru fiecare clip din `drop_clips` |
 | `drop_stats` | drop_id, event_id, clips, fans, squads, cities, edit_status, ready_at, seconds_to_ready | view: rezumatul unui drop, pentru dashboard. `fans` = `clips` (un fan are un singur clip pe drop). `cities` numără doar profilurile cu `city` completat; join-ul nu-l cere acum, deci e 0 și îl arăți doar dacă e > 0. `seconds_to_ready` = de la `starts_at` până la `ready_at` (DROP, filmare, așteptarea de 30 s și AI), doar când `edit_status = 'ready'`; timpul doar al AI-ului e `ready_at − created_at` din `drop_edits` |
+| `rewards` | id, event_id, rank (1–3), kind (`meet_greet` / `backstage` / `merch` / `shoutout`), title, created_at | premiile din Battles: câte 3 pe fiecare eveniment cu design. `rank` 1 = premiul squad-ului de pe primul loc în `squad_points`; un singur premiu pe loc. Titlurile nu conțin nume de artiști (Art. 9.1) |
 
-Cine scrie ce (RLS): toată lumea citește tot. Fanul (sesiune anonimă = rolul `authenticated`) își creează și își schimbă doar profilul lui, intră și iese doar el din squad și scrie mesaje doar în squad-urile în care e membru. `events`, `event_artists`, `artists`, `squads`, `drops`, `drop_clips` și `drop_edits` le scrie doar serverul, cu `SUPABASE_SECRET_KEY`.
+Cine scrie ce (RLS): toată lumea citește tot. Fanul (sesiune anonimă = rolul `authenticated`) își creează și își schimbă doar profilul lui, intră și iese doar el din squad și scrie mesaje doar în squad-urile în care e membru. `events`, `event_artists`, `artists`, `squads`, `drops`, `drop_clips`, `drop_edits` și `rewards` le scrie doar serverul, cu `SUPABASE_SECRET_KEY`.
 
 ### Feed de evenimente
 Frontend citește `events` direct cu clientul Supabase. Filtre:
@@ -98,8 +99,9 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 14:35)
+### Ce e nou pentru Frontend (12 dec, 14:40)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Premiile din Battles** (§7, 14:40): tabelul `rewards` e pe Supabase, cu câte 3 premii pe fiecare eveniment cu design.
 - **Creditul și după ce închizi pagina** (§1, 14:35): la testul cu 3 telefoane, fanii au închis `/drop` după „Clip sent” și nu au mai văzut creditul. Arată-l și pe Me, pe fiecare clip, și la redeschiderea `/drop`.
 - **Creditul, revizuit** (§1, 14:05): pe lângă UPDATE-ul pe clipul tău, urmărești montajul (`drop_edits` pe `drop_id`, canal separat) și la `ready` îți citești clipul o dată. Așa acoperi și „Montajul e gata” (clip nefolosit), `failed` și telefonul care nu era abonat în momentul update-ului. *Făcut în `ff2600c`.*
 - **Dashboard, precizări** (§2, pașii 6 și 8): textul de postat cu hashtag-uri, `cities` doar dacă e > 0, `seconds_to_ready` doar la `ready`.
@@ -173,6 +175,12 @@ Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/c
 - Contul vine după DROP, peste sesiunea anonimă, deci `auth.uid()` și `profile_id` rămân aceleași.
 - Backend face acum designul: câmpurile, rutele, bucket-ul pentru poze și cine vede pozele. Vin aici, în contract, după OK-ul lui Andrei. Până atunci nu lega nimic de cont.
 - Știut deja: vârsta nu se estimează din poză cu un model AI (Art. 9.5: fără date personale reale în tool-uri AI), iar poza se pune doar cu acordul explicit al fanului (Art. 9.1).
+
+### 7. Premiile din Battles (pe Supabase din 12 dec, 14:40)
+- `.from('rewards').select('rank, kind, title').eq('event_id', eventId).order('rank')`. Le poate citi oricine, cu sau fără sesiune. Cele 4 evenimente cu design au 3 premii fiecare, celelalte niciunul: atunci nu arăți secțiunea.
+- `rank` 1 = premiul squad-ului de pe primul loc în `squad_points` pentru eveniment; la fel 2 și 3. Lângă duel poți scrie ce câștigă squad-ul dacă trece de rival.
+- `kind` e pentru iconiță: `meet_greet`, `backstage`, `merch`, `shoutout`. `title` e textul gata de afișat, în engleză, ca restul aplicației.
+- Nu pui nume de artist lângă premiu: „Meet & greet with the headliner” rămâne fără nume (Art. 9.1). Meet & greet există doar unde headliner-ul e inventat; la Driftline și Copperline premiul 1 e backstage.
 
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:
