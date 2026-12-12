@@ -1,0 +1,122 @@
+import { connection } from 'next/server'
+
+import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
+
+// DELETE /api/me (contracte.md, tabelul API, și Ghid §6, „Ștergerea”)
+// Primește { confirm: true }. Șterge fanul din sesiune, anonim sau cu cont:
+//   200 { deleted: true, clips_removed, photo_removed, montages_kept }
+// Ordinea contează: căile clipurilor se citesc ÎNAINTE ca ștergerea userului să
+// șteargă în cascadă singurele rânduri care le conțin.
+// 1. Clipurile fanului din drop-clips (și ambele extensii pe fiecare drop: un
+//    retry cu altă extensie lasă un fișier nelistat).
+// 2. Poza din avatars (și dacă avatar_path e null: poate rămâne de la un flux
+//    neterminat).
+// 3. Userul din Auth, hard delete. Cascada: profiles, squad_members, event_fans,
+//    messages, drop_clips, memories.
+// 4. Cookie-urile de sesiune se șterg în același răspuns.
+// O eroare la 1 sau 2 oprește totul înainte de user, deci un retry e sigur.
+// Montajele publice din drop-edits rămân: sunt rezultatul tuturor fanilor din
+// drop (montages_kept = câte clipuri de-ale fanului erau în montaje).
+// Niciodată SQL pe storage.objects și fără after(): ștergerea se face în request.
+
+const NO_STORE = {
+  'Cache-Control': 'private, no-store',
+  'CDN-Cache-Control': 'no-store',
+  'Vercel-CDN-Cache-Control': 'no-store',
+}
+
+const REMOVE_CHUNK = 1000
+
+function fail(status: number, error: string, reason?: string) {
+  return Response.json(reason ? { error, reason } : { error }, { status, headers: NO_STORE })
+}
+
+export async function DELETE(request: Request) {
+  await connection()
+
+  // getUser() întreabă Auth: un user șters sau o sesiune închisă dau 401.
+  const supabase = await createClient()
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
+  if (userError || !user) {
+    return fail(401, 'No session.')
+  }
+  const uid = user.id
+
+  let body: unknown = null
+  try {
+    body = await request.json()
+  } catch {
+    body = null
+  }
+  if (typeof body !== 'object' || body === null || (body as Record<string, unknown>).confirm !== true) {
+    return fail(400, 'Send { confirm: true } to delete your account.', 'confirm_required')
+  }
+
+  const admin = createAdminClient()
+
+  // 1. Clipurile: căile întâi, din rânduri.
+  const { data: clips, error: clipsError } = await admin
+    .from('drop_clips')
+    .select('drop_id, storage_path, used_in_edit')
+    .eq('profile_id', uid)
+  if (clipsError) {
+    console.error('DELETE /api/me: clip lookup failed', clipsError.code)
+    return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
+  }
+  const montagesKept = clips.filter((clip) => clip.used_in_edit).length
+
+  const clipPaths = new Set<string>()
+  for (const clip of clips) {
+    clipPaths.add(clip.storage_path)
+    clipPaths.add(`${clip.drop_id}/${uid}.webm`)
+    clipPaths.add(`${clip.drop_id}/${uid}.mp4`)
+  }
+  const allClipPaths = [...clipPaths]
+  let clipsRemoved = 0
+  for (let start = 0; start < allClipPaths.length; start += REMOVE_CHUNK) {
+    const { data: removed, error: removeError } = await admin.storage
+      .from('drop-clips')
+      .remove(allClipPaths.slice(start, start + REMOVE_CHUNK))
+    if (removeError) {
+      console.error('DELETE /api/me: clip removal failed', removeError.message)
+      return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
+    }
+    clipsRemoved += removed.length
+  }
+
+  // 2. Poza.
+  const { data: photoRemoved, error: photoError } = await admin.storage.from('avatars').remove([`${uid}.jpg`])
+  if (photoError) {
+    console.error('DELETE /api/me: photo removal failed', photoError.message)
+    return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
+  }
+
+  // 3. Userul (hard delete: un soft delete n-ar șterge nimic în cascadă).
+  const { error: deleteError } = await admin.auth.admin.deleteUser(uid)
+  if (deleteError && deleteError.code !== 'user_not_found' && deleteError.status !== 404) {
+    console.error('DELETE /api/me: deleteUser failed', deleteError.status, deleteError.code)
+    return fail(500, 'Your files were deleted, but the account was not. Try again.')
+  }
+
+  // 4. Cookie-urile. Auth răspunde cu eroare pentru un user șters; auth-js scoate
+  // oricum sesiunea locală, iar clientul de server scrie cookie-urile expirate.
+  try {
+    await supabase.auth.signOut({ scope: 'local' })
+  } catch {
+    // Userul e deja șters; cookie-urile le scoate și telefonul, cu signOut local.
+  }
+
+  return Response.json(
+    {
+      deleted: true,
+      clips_removed: clipsRemoved,
+      photo_removed: photoRemoved.length > 0,
+      montages_kept: montagesKept,
+    },
+    { status: 200, headers: NO_STORE },
+  )
+}
