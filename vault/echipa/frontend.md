@@ -43,5 +43,5 @@ Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce l
 - **Acum:** Discover cu swipe (02)
 - **Urmează:** legarea la Supabase când apare `lib/supabase`. Gata pe mock, testat pe telefon: Join (`/join/[squadId]`), Drop (`/drop`: cameră + wakeLock, countdown 3 s, 15 s cu `MediaRecorder`, „Clip sent”, buton „Test DROP” în loc de canal), leaderboard pe `/battles` (polling la 5 s). Mock-uri de înlocuit: `joinSquad` din `hooks/use-join-squad.ts`, canalul și `uploadClip` din `hooks/use-drop.ts`, `fetchSquadPoints` din `hooks/use-squad-points.ts`
 - **Blocat de:** —
-- **Am nevoie de la:** Backend: proiectul Supabase cu sign-in anonim activat, cheile pe Vercel, `POST /api/drops/[id]/clips` până pe la 12:00. Design+Pitch: tokens în `globals.css` și TabBar
-- **Actualizat:** 11:17
+- **Am nevoie de la:** Backend: proiectul Supabase cu sign-in anonim activat, cheile pe Vercel, `POST /api/drops/[id]/clips` până pe la 12:00. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`, cu valorile din Figma N3a), Button `lg` de 56 px, TabBar
+- **Actualizat:** 11:25

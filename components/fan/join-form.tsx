@@ -18,10 +18,11 @@ export function JoinForm({ squadId }: { squadId: string }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
-      <label htmlFor="nickname" className="text-label uppercase text-ink/70">
+      <label htmlFor="nickname" className="text-label uppercase">
         Your nickname
       </label>
       <Input
+        className="h-12 rounded-input border-ink bg-snow px-4 text-base text-ink focus-visible:border-ink focus-visible:ring-ink"
         id="nickname"
         name="nickname"
         autoComplete="nickname"
@@ -31,11 +32,11 @@ export function JoinForm({ squadId }: { squadId: string }) {
         aria-describedby={error ? "nickname-error" : undefined}
       />
       {error && (
-        <p id="nickname-error" role="alert" className="text-body font-semibold text-red">
+        <p id="nickname-error" role="alert" className="text-body font-semibold">
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+      <Button type="submit" size="lg" className="h-14 w-full rounded-full px-6 text-button font-bold" disabled={pending}>
         {pending ? "Joining…" : "Join squad"}
       </Button>
     </form>
