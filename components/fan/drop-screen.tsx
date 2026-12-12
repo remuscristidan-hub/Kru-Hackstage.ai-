@@ -1,6 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DEMO_SQUADS } from "@/components/fan/demo-squads";
 import { useCamera } from "@/hooks/use-camera";
 import { useDrop, type DropPhase } from "@/hooks/use-drop";
@@ -87,7 +88,12 @@ export function DropScreen() {
           </Button>
         </>
       ) : phase === "sent" ? (
-        <p className="text-body-lg">+10 points for {DEMO_SQUADS[profile.squadId] ?? "your squad"}.</p>
+        <>
+          <p className="text-body-lg">+10 points for {DEMO_SQUADS[profile.squadId] ?? "your squad"}.</p>
+          <Link href="/battles" className={buttonVariants({ size: "lg", className: "w-full" })}>
+            See the leaderboard
+          </Link>
+        </>
       ) : phase === "error" ? (
         <>
           <p role="alert" className="text-body font-semibold text-red">Couldn&apos;t send your clip.</p>
