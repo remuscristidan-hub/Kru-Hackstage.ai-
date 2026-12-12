@@ -17,12 +17,12 @@ Contractele sunt singurul loc unde se întâlnesc bucățile fiecăruia. După c
 ## Fluxul DROP, pas cu pas
 Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract.
 
-1. **Join** (Frontend → Backend). Fanul scanează QR-ul și ajunge pe `/join/[squadId]`. Aplicația face sign-in anonim în Supabase, fanul își scrie un nickname, apoi se creează rândul din `profiles` (id = `auth.uid()`) și cel din `squad_members`. Fanul ajunge pe `/drop`.
+1. **Join** (Frontend → Backend). Fanul scanează QR-ul și ajunge pe `/join/[squadId]`. Aplicația face sign-in anonim în Supabase, fanul își scrie un nickname, apoi se creează rândul din `profiles` (id = `auth.uid()`) și cel din `squad_members`. Fanul ajunge pe `/drop`. Fanul rămâne anonim. Contul vine după DROP (pasul 9), peste aceeași sesiune, deci `auth.uid()` și `profile_id` nu se schimbă. Join-ul rămâne exact cum e: `upsert` pe `profiles` cu `{ id, handle, display_name }`, apoi rândul din `squad_members`.
 2. **Gata de filmat** (Frontend). Pe `/drop` fanul dă voie la cameră și intră în Presence pe canalul `drop:{event_id}`, cu `{ profile_id, squad_id }`. Dashboard-ul numără prezențele: ăsta e KPI-ul „fans ready to film”. Un fan care nu e pe `/drop` cu camera pornită nu filmează nimic.
 3. **DROP** (Design+Pitch → Backend). Butonul de pe dashboard cheamă `POST /api/drops`. Ruta creează rândul din `drops` (`live`) și trimite pe canal `{ type: "countdown", drop_id, starts_at }`, cu `starts_at` = ora serverului + 5 s (3 s până la 12 dec, 14:15; la test broadcast-ul ajunsese doar cu 1,6 s înainte).
 4. **Filmare** (Frontend). Fiecare telefon numără până la `starts_at` și filmează 15 s.
 5. **Upload** (Frontend → Backend). Telefonul cheamă `POST /api/drops/[id]/clips`. Ruta creează rândul din `drop_clips` și răspunde cu un signed upload URL (`path`, `token`). Telefonul urcă fișierul cu `uploadToSignedUrl(path, token, file)` și arată „clip trimis”. Dashboard-ul primește rândul nou din `drop_clips` și crește contorul de clipuri de pe proiector.
-6. **Sfârșit** (Design+Pitch → Backend → AI). La `starts_at + 30 s`, dashboard-ul cheamă `POST /api/drops/[id]/end`. Ruta pune `drops.status = ended`, trimite `{ type: "ended", drop_id }` și creează rândul din `drop_edits` cu `queued`. Apoi dashboard-ul cheamă `POST /api/ai/drop-edit`. Dacă AI a ales la spike worker-ul local, worker-ul ia singur rândurile `queued` și apelul ăsta nu mai e nevoie. `/end` oprește doar clipurile noi: un telefon care are deja signed upload URL-ul își termină upload-ul și după `ended`. Măsurat la testul din 12 dec, 13:38: un clip de 12 MB a ajuns în Storage la `starts_at + 40 s`, deci după `/end`.
+6. **Sfârșit** (Design+Pitch → Backend → AI). La `starts_at + 30 s`, dashboard-ul cheamă `POST /api/drops/[id]/end`. Ruta pune `drops.status = ended`, trimite `{ type: "ended", drop_id }` și creează rândul din `drop_edits` cu `queued`. Apoi dashboard-ul cheamă `POST /api/ai/drop-edit`. Dacă AI a ales la spike worker-ul local, worker-ul ia singur rândurile `queued` și apelul ăsta nu mai e nevoie. `/end` oprește doar clipurile noi: un telefon care are deja signed upload URL-ul își termină upload-ul și după `ended`. Măsurat la testul din 12 dec, 13:38: un clip de 12 MB a ajuns în Storage la `starts_at + 40 s`, deci după `/end`. Tot `/end` creează memories: câte un rând în `memories` pentru fiecare clip din `drop_clips` al drop-ului, cu `unlock_at = drops.starts_at + 21 de zile`. Un al doilea apel adaugă doar ce lipsește. Dacă pasul ăsta pică, `/end` răspunde la fel. *În lucru.*
 7. **Tăiere** (AI). Pune `processing` și așteaptă fișierele: pentru fiecare rând din `drop_clips` al drop-ului trebuie să existe fișierul de la `storage_path`. Verifici la ~2 s, cel mult 60 s de la `queued`, apoi folosești doar clipurile care chiar există în `drop-clips/{drop_id}/`. Ordinea la final:
    - urci `drop-edits/{drop_id}.mp4`;
    - pui `used_in_edit = true` pe clipurile din `drop_clips` folosite în montaj;
@@ -30,11 +30,33 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 
    `video_path` e cheia din bucket, fără numele bucket-ului: `{drop_id}.mp4` (`data.path` din `upload`, nu `fullPath`), ca `drop_clips.storage_path`. `hashtags` sunt cuvinte fără „#”, `[]` dacă nu sunt, niciodată `null`; `caption` nu conține hashtag-uri. Dacă pică doar textul, pui oricum `ready` cu `video_path`. Dacă pică montajul: `failed`, fără să atingi `used_in_edit`.
 8. **Rezultat** (Design+Pitch, Frontend). Dashboard-ul primește schimbarea pe `drop_edits` și arată „Ready to post”: video-ul, `caption` și `hashtags`. Rezumatul drop-ului vine din `drop_stats`, iar leaderboard-ul din `squad_points`. Telefonul fanului urmărește montajul drop-ului și, la `ready`, își citește o dată clipul: cu `used_in_edit = true` arată „Clipul tău e în montajul final”, altfel „Montajul e gata” (§1).
+9. **Contul, după DROP** (Frontend → Backend). Contul e opțional, pentru fanul care vrea să-și păstreze memory-ul și să vadă pozele celorlalți.
+   - Se face peste sesiunea anonimă: același `auth.uid()`, același `profile_id`, aceleași clipuri, squad-uri și memories.
+   - Fără acord, fără vârsta de 14+ și fără poză nu există cont.
+   - Nu pleacă niciun email.
+
+   Pașii:
+   1. **Acordul**, pe un ecran separat, cu două bife obligatorii: „Accept termenii kru” și „Sunt de acord ca poza mea să fie păstrată și văzută de fanii kru cu cont”.
+   2. **Vârsta.** Fanul scrie data nașterii; la 14–15 ani apare bifa „Părintele meu e de acord”. Telefonul cheamă `POST /api/me/photo`.
+      - Serverul calculează vârsta cu data de azi din București.
+      - Sub 14 ani refuză, iar la 14–15 ani cere bifa părintelui.
+      - Data nașterii nu se salvează nicăieri.
+      - Răspunsul e linkul de upload pentru poză.
+   3. **Poza**, făcută pe loc cu camera frontală: un cadru JPEG, urcat cu `uploadToSignedUrl` în `avatars`.
+   4. **Emailul și parola** → `POST /api/me/account`. Serverul verifică acordul, vârsta și poza, apoi face din sesiunea anonimă un cont.
+   5. **Imediat după**, telefonul face `signInWithPassword({ email, password })`. Când serverul pune parola, Supabase închide toate sesiunile fanului, inclusiv pe cea anonimă. Rezultatul e același id, acum cu `is_anonymous: false`.
+
+10. **Memories** (Backend → Frontend). Fiecare clip al unui drop devine un memory, deblocat la `drops.starts_at + 21 de zile`.
+   - Până atunci nu apare deloc.
+   - Ecranul Me citește `GET /api/me/memories`.
+   - Merge și pentru fanii anonimi; contul îl păstrează pe alt telefon.
+   - Fără push: doar card sau banner.
+   - La demo, `POST /api/drops/[id]/memories/unlock` le deschide pe loc, doar cu `KRU_DEMO_UNLOCK=1` pe server.
 
 ## Date (Supabase Postgres)
 | Tabel | Câmpuri cheie | Note |
 |---|---|---|
-| `profiles` | id (= `auth.uid()`, sesiune anonimă), handle, display_name, city, avatar_color, created_at | handle are 2–24 caractere și nu e unic |
+| `profiles` | id (= `auth.uid()`: întâi sesiunea anonimă, apoi contul, cu același id), handle, display_name, city, avatar_color, created_at, consent_at, age_confirmed_at, parental_consent_at, avatar_path | handle are 2–24 caractere și nu e unic. **Din browser se citesc doar** `id, handle, display_name, city, avatar_color, created_at`: `select('*')` sau `profiles(*)` dau `42501`. Fanul scrie doar `id, handle, display_name, city, avatar_color`. Ultimele patru coloane sunt ale contului și le scrie și le citește doar serverul: `consent_at` (cele două bife de acord), `age_confirmed_at` (vârsta de 14+ verificată pe server), `parental_consent_at` (bifa părintelui, doar la 14–15 ani), `avatar_path` (`{id}.jpg` în `avatars`, pus de `POST /api/me/account`). Data nașterii nu se salvează nicăieri |
 | `artists` | id, name, handle, created_at | fictivi în demo |
 | `events` | id, name, venue, city, starts_at, ends_at, kind (`festival` / `club` / `concert`), genres `text[]`, featured, cover_path, created_at | feed-ul de evenimente. `featured` = cele 4 cu afiș. `cover_path` = calea afișului din `public/` sau null |
 | `event_artists` | event_id, artist_id, billing | line-up-ul unui eveniment; cheie primară compusă. `billing` = poziția pe afiș: 1 = headliner, apoi 2, 3 |
@@ -47,8 +69,16 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 | `squad_points` | squad_id, event_id, points | view: 10 puncte pentru fiecare clip din `drop_clips` |
 | `drop_stats` | drop_id, event_id, clips, fans, squads, cities, edit_status, ready_at, seconds_to_ready | view: rezumatul unui drop, pentru dashboard. `fans` = `clips` (un fan are un singur clip pe drop). `cities` numără doar profilurile cu `city` completat; join-ul nu-l cere acum, deci e 0 și îl arăți doar dacă e > 0. `seconds_to_ready` = de la `starts_at` până la `ready_at` (DROP, filmare, așteptarea de 30 s și AI), doar când `edit_status = 'ready'`; timpul doar al AI-ului e `ready_at − created_at` din `drop_edits` |
 | `rewards` | id, event_id, rank (1–3), kind (`meet_greet` / `backstage` / `merch` / `shoutout`), title, created_at | premiile din Battles: câte 3 pe fiecare eveniment cu design. `rank` 1 = premiul squad-ului de pe primul loc în `squad_points`; un singur premiu pe loc. Titlurile nu conțin nume de artiști (Art. 9.1) |
+| `memories` | id, profile_id, event_id, drop_id, clip_id, unlock_at, seen_at, created_at | clipul fanului dintr-un drop, ca amintire. Unic pe (profile_id, drop_id) și pe clip_id. Îl creează `/end`, cu `unlock_at = drops.starts_at + 21 de zile` (nu `events.ends_at`: evenimentele demo sunt în 2027). Fanul vede doar rândurile lui deja deblocate și schimbă doar `seen_at`. Merge și pentru fanii anonimi. Nu e în realtime |
 
-Cine scrie ce (RLS): toată lumea citește tot. Fanul (sesiune anonimă = rolul `authenticated`) își creează și își schimbă doar profilul lui, intră și iese doar el din squad și scrie mesaje doar în squad-urile în care e membru. `events`, `event_artists`, `artists`, `squads`, `drops`, `drop_clips`, `drop_edits` și `rewards` le scrie doar serverul, cu `SUPABASE_SECRET_KEY`.
+Cine scrie ce (RLS): toată lumea citește tot, cu două excepții: din `profiles` se citesc doar coloanele publice, iar `memories` le vede fiecare fan doar pe ale lui, deblocate. Fanul are rolul `authenticated`, fie că e anonim, fie că are cont. El:
+- își creează și își schimbă doar profilul lui, și doar `handle`, `display_name`, `city` și `avatar_color`;
+- intră și iese doar el din squad;
+- scrie mesaje doar în squad-urile în care e membru;
+- pune `seen_at` doar pe memories lui deblocate.
+`events`, `event_artists`, `artists`, `squads`, `drops`, `drop_clips`, `drop_edits`, `rewards`, `memories` și coloanele contului din `profiles` le scrie doar serverul, cu `SUPABASE_SECRET_KEY`.
+
+Migrația `accounts_memories` (coloanele contului, grant-urile pe coloane la `profiles`, `memories`, bucket-ul `avatars`) e pe Supabase din 12 dec, 15:18.
 
 ### Feed de evenimente
 Frontend citește `events` direct cu clientul Supabase. Filtre:
@@ -62,9 +92,14 @@ Frontend citește `events` direct cu clientul Supabase. Filtre:
 Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path` e null, cardul arată varianta fără imagine.
 
 ## Storage
-- `drop-clips/{drop_id}/{profile_id}.{webm|mp4}`: clipurile fanilor. Bucket privat, maximum 50 MB, `video/webm` sau `video/mp4`. Fanul urcă doar prin signed upload URL. La `uploadToSignedUrl` se trimite `contentType: 'video/webm'` sau `'video/mp4'`. Tipul cu `;codecs=...` de la MediaRecorder e acceptat și el (testat: se salvează ca `video/webm`).
+- `drop-clips/{drop_id}/{profile_id}.{webm|mp4}`: clipurile fanilor. Bucket privat, maximum 50 MB, `video/webm` sau `video/mp4`. Fanul urcă doar prin signed upload URL. La `uploadToSignedUrl` se trimite `contentType: 'video/webm'` sau `'video/mp4'`. Tipul cu `;codecs=...` de la MediaRecorder e acceptat și el (testat: se salvează ca `video/webm`). Fanul își revede clipul ca memory, prin linkul semnat de 10 minute din `GET /api/me/memories`. `DELETE /api/me` șterge clipurile fanului.
 - `drop-edits/{drop_id}.mp4`: video-ul final. Bucket public, maximum 50 MB (limita globală pe planul Free), `video/mp4`.
 - `drop-assets/track.mp3`: piesa de sub video. O urcă AI. Bucket privat, maximum 20 MB, `audio/mpeg`.
+- `avatars/{profile_id}.jpg`: poza din cont. Bucket privat, maximum 2 MB, `image/jpeg` (acceptă și `image/png` și `image/webp`, dar aplicația trimite JPEG).
+  - Se urcă doar prin signed upload URL-ul de la `POST /api/me/photo`, cu `contentType: 'image/jpeg'`. Refacerea pozei suprascrie fișierul.
+  - Se vede doar prin linkuri semnate de 10 minute, create de server doar pentru fanii cu cont (`GET /api/squads/[id]/members`, `GET /api/me`). Fără cont vezi inițiale.
+  - Fără politici pe `storage.objects`.
+  - Poza nu ajunge niciodată la un model AI (Art. 9.5), iar worker-ul AI nu citește bucket-ul.
 
 ## Realtime
 - Canalul `drop:{event_id}`: broadcast (`countdown`, `ended`) și presence (`{ profile_id, squad_id }`). Canalul e public: telefonul se abonează cu clientul din `lib/supabase/client.ts`.
@@ -75,16 +110,25 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
   - Fiecare abonare postgres_changes are canalul ei (ex. `credit:` + dropId); nu pui niciodată postgres_changes pe `drop:{event_id}`, unde stau countdown-ul și presence.
   - Postgres changes nu se reiau: un telefon care nu era abonat în momentul update-ului nu-l mai primește. La `SUBSCRIBED` și la revenirea în aplicație (`visibilitychange`) citești o dată rândul.
 - Realtime nu merge pe view-uri (`squad_points`, `drop_stats`): le recitești la INSERT în `drop_clips` și la UPDATE în `drop_edits`.
+- `memories` nu e în `supabase_realtime`: un rând care se deblochează odată cu timpul nu scrie nimic, deci nu vine niciun eveniment. Ecranul Me recitește `GET /api/me/memories` la deschidere și la `visibilitychange`.
+- Pe canalul `drop:{event_id}` apare broadcast-ul `memories`, doar la deblocarea de demo: `.on('broadcast', { event: 'memories' }, ({ payload }) => ...)`, cu payload `{ type: 'memories', drop_id }`. Telefonul care îl prinde recitește memories.
 
 ## API (route handlers Next.js)
 | Rută | Cine o face | Primește | Răspunde |
 |---|---|---|---|
 | `POST /api/drops` | Backend | `{ event_id }`, opțional: fără body se folosește evenimentul demo | `201 { drop_id, starts_at }`. `409 { error, drop_id, starts_at }` dacă pe eveniment rulează deja un drop din ultimele 30 s (dublu-click). `404` dacă evenimentul nu există. *Gata* |
 | `POST /api/drops/[id]/clips` | Backend | `{ squad_id, ext, duration_ms }`, cu `ext` = `'webm'` / `'mp4'`. Fanul vine din sesiunea lui, nu din body: `fetch` din browser pe același domeniu, iar cookie-urile de sesiune pleacă singure | `201 { clip_id, path, token }`, apoi `supabase.storage.from('drop-clips').uploadToSignedUrl(path, token, blob, { contentType })`. Un retry întoarce același `clip_id` și suprascrie fișierul. `401` fără sesiune, `403` dacă fanul nu e în squad, `404` drop inexistent, `409` drop terminat. *Gata* |
-| `POST /api/drops/[id]/end` | Backend | nimic | `201 { drop_edit_id }`: drop-ul trece pe `ended`, pleacă `ended` pe canal și se creează rândul `queued` din `drop_edits`. Se poate apela de mai multe ori: un al doilea apel întoarce `200` cu același `drop_edit_id`. `404` drop inexistent, `409` drop care nu e live. *Gata* |
+| `POST /api/drops/[id]/end` | Backend | nimic | `201 { drop_edit_id }`: drop-ul trece pe `ended`, pleacă `ended` pe canal și se creează rândul `queued` din `drop_edits`. Se poate apela de mai multe ori: un al doilea apel întoarce `200` cu același `drop_edit_id`. `404` drop inexistent, `409` drop care nu e live. *Gata*. Creează și memories, câte unul pentru fiecare clip, blocate până la `starts_at + 21 de zile`; un al doilea apel le completează pe cele care lipsesc; dacă pasul ăsta pică, răspunsul e același. *În lucru* |
 | `POST /api/ai/drop-edit` | AI | `{ drop_id }` | `{ status }` |
 | `POST /api/ai/caption` | AI | `{ drop_id }` | `{ caption, hashtags }` |
 | `GET /api/time` | Backend (vezi „Ceasul comun”) | nimic | `200 { server_ms }`, fără cache (`no-store`). *Gata* |
+| `POST /api/me/photo` | Backend | `{ birth_date: 'YYYY-MM-DD', parental_consent: boolean, accept_terms: true, photo_consent: true }`. Fanul vine din sesiune, anonimă sau cont | `201 { path, token }`, apoi `supabase.storage.from('avatars').uploadToSignedUrl(path, token, blob, { contentType: 'image/jpeg' })`. Serverul calculează vârsta cu data de azi din București și nu salvează data nașterii; pune `consent_at`, `age_confirmed_at` și, la 14–15 ani, `parental_consent_at`. Erorile au `{ error, reason }`: `400` (`invalid_body`, `consent_required`, `invalid_birth_date`), `401` fără sesiune, `403` (`under_14`, `parental_consent_required`; la `403` nu se salvează nimic), `409` (`no_profile`). *În lucru* |
+| `POST /api/me/account` | Backend | `{ email, password }`; parola are 8–72 de bytes | `201 { profile_id, has_account: true }`: sesiunea anonimă a devenit cont, cu același `profile_id`. **Imediat după:** `supabase.auth.signInWithPassword({ email, password })`, fiindcă serverul a închis toate sesiunile fanului. `200` cu același corp dacă e deja cont. `400` (`invalid_body`, `invalid_email`, `weak_password`), `401`, `409` (`no_profile`, `age_required`, `photo_missing`, `email_taken`), `500` (cu sau fără `reason: 'conversion_failed'`). Emailul nu se verifică și nu pleacă niciun email. *În lucru* |
+| `GET /api/squads/[id]/members` | Backend | nimic; sesiunea e opțională | `200 { squad_id, viewer_has_account, photo_expires_in: 600, members: [{ profile_id, handle, avatar_color, joined_at, photo_url }] }`, în ordinea intrării. `photo_url` e link semnat de 10 minute doar dacă tu ai cont și membrul are poză; altfel `null`. Fără cont nu afli cine are poză. `400` id greșit, `404` squad inexistent. *În lucru* |
+| `GET /api/me/memories` | Backend | nimic | `200 { memories: [{ id, drop_id, event: { id, name, city }, dropped_at, unlock_at, seen_at, created_at, clip_url }], locked: { count, next_unlock_at }, url_expires_in: 600 }`. Doar memories tale deblocate, cele mai noi primele. `clip_url` e link semnat de 10 minute sau `null` dacă fișierul n-a ajuns. `locked` e pentru banner. `401`. *În lucru* |
+| `POST /api/drops/[id]/memories/unlock` | Backend (doar demo) | nimic | Fără `KRU_DEMO_UNLOCK=1` pe server: `404`. Altfel completează memories care lipsesc, le deschide pe toate ale drop-ului și trimite broadcast-ul `memories`: `200 { unlocked }` (`0` la al doilea apel). `400`, `404` drop inexistent, `409` drop care nu e `ended`. *În lucru* |
+| `DELETE /api/me` | Backend | `{ confirm: true }` | `200 { deleted: true, clips_removed, photo_removed, montages_kept }`. Întâi pleacă clipurile tale și poza din Storage, apoi contul, cu profilul, squad-urile, mesajele, clipurile și memories. Cookie-urile de sesiune se șterg. Montajele publice din `drop-edits` rămân (`montages_kept` = câte clipuri de-ale tale erau în montaje). `400` fără `confirm`, `401`, `500` (repeți; nu rămâne nimic pe jumătate). Merge și pentru fanii anonimi. *În lucru* |
+| `GET /api/me` | Backend (dacă rămâne timp) | nimic | `200 { profile_id, handle, avatar_color, is_anonymous, has_account, photo_url, squads: [{ squad_id, event_id, squad_name, artist_name, joined_at }] }`, fără cache. Pe alt telefon: după `signInWithPassword`, refaci `kru.profile` din `squads[0]`. `401`. *În lucru* |
 
 ## Ceasul comun
 `starts_at` vine în ora serverului, dar fiecare telefon numără după ceasul lui. Ceasurile telefoanelor pot diferi între ele, iar un clip pornit mai devreme sau mai târziu strică montajul cu mai multe unghiuri.
@@ -99,8 +143,11 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 15:10)
+### Ce e nou pentru Frontend (12 dec, 15:19)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Atenție, migrația `accounts_memories` e pe Supabase (15:18):** din `profiles` citești doar coloane explicite; `select('*')` și `profiles(*)` dau eroare `42501`. Select-urile de acum (`profiles(id, handle)`, `profiles(id, handle, avatar_color)`) și join-ul merg la fel (testat).
+- **Cont cu poză și vârstă 14+** (§6) și **Memories** (§8): contractul e scris, iar rutele sunt *În lucru*: Memories pe producție pe la ~18:00, contul pe la ~21:00. Lucrezi pe mock după exemplele de aici.
+- **Pozele în preview** (§5): `GET /api/squads/[id]/members` (*În lucru*).
 - **Match și feed-ul, cu mai mulți artiști** („Date demo”, 15:10): în bază sunt acum 8 artiști inventați, iar toate cele 10 evenimente au line-up. Match și EventCard le citesc singure, fără schimbare de cod. Cele 6 evenimente fără afiș au acum line-up pe card, dar tot fără squad-uri.
 - **Premiile din Battles** (§7, 14:40): tabelul `rewards` e pe Supabase, cu câte 3 premii pe fiecare eveniment cu design.
 - **Creditul și după ce închizi pagina** (§1, 14:35): la testul cu 3 telefoane, fanii au închis `/drop` după „Clip sent” și nu au mai văzut creditul. Arată-l și pe Me, pe fiecare clip, și la redeschiderea `/drop`. *Făcut în `1add5ec`.*
@@ -110,7 +157,6 @@ Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
 - **Creditul fanului** (§1): „+10 pentru squad” după upload și „Clipul tău e în montajul final” din UPDATE pe `drop_clips` (`used_in_edit`). Testat. *Făcut în `881346a`.*
 - **Dashboard** (§2, pașii 6 și 8): `hashtags` lângă `caption`, download-ul și rezumatul din `drop_stats`.
 - **Preview la squad** (§5): cerut de Andrei. *Făcut în `d3e5b0d` (handle și inițiale, fără sesiune); pozele vin cu §6.*
-- **Cont cu poză și vârstă 14+** (§6): în lucru la Backend. Nu lega nimic de cont până nu vine contractul.
 
 ### 1. `/drop`, pentru Checkpoint 1 (14:00)
 - La intrarea pe pagină:
@@ -167,19 +213,61 @@ Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/c
 ### 5. Preview la squad, pe lângă swipe (cerut de Andrei, 13:45)
 - Pe cardul din Discover, pe lângă swipe, un „Preview” care arată squad-ul fără să intri în el: numele, evenimentul, câți sunt din `max_members`, `vibe_tags` și membrii.
 - Datele există deja și le poate citi oricine, cu sau fără sesiune. E același select ca în `/squads/[id]`: `.from('squads').select('id, name, max_members, vibe_tags, events(name, city), squad_members(joined_at, profiles(id, handle, avatar_color))').eq('id', squadId).maybeSingle()`.
-- Membrii se văd acum cu `handle` și inițiale pe `avatar_color`. Pozele vin odată cu conturile (§6); câmpul și cine le poate vedea se stabilesc acolo.
+- **Pozele membrilor:** `fetch('/api/squads/' + squadId + '/members')`.
+  - Când `photo_url` nu e `null`, îl pui într-un `<img>` simplu sau în `AvatarImage`. Nu folosești `next/image`: ar cere `remotePatterns` în `next.config`, care e fișier comun.
+  - Când e `null`, arăți inițialele pe `avatar_color`, ca acum. Dacă tu n-ai cont, răspunsul nu spune cine are poză.
+  - La `viewer_has_account: false`, rândul „Fă-ți cont ca să vezi pozele”.
+  - Linkul expiră în 10 minute: nu-l salvezi, iar la `onError` pe `<img>` ceri lista din nou.
+  - Select-ul direct de mai sus merge în continuare, fără poze.
 
-### 6. Contul: poză cu tine și vârsta 14+ (în lucru la Backend)
-- Cerut de Andrei: la crearea contului, fanul își pune obligatoriu o poză cu el, iar vârsta de 14+ se verifică.
-- Contul vine după DROP, peste sesiunea anonimă, deci `auth.uid()` și `profile_id` rămân aceleași.
-- Backend face acum designul: câmpurile, rutele, bucket-ul pentru poze și cine vede pozele. Vin aici, în contract, după OK-ul lui Andrei. Până atunci nu lega nimic de cont.
-- Știut deja: vârsta nu se estimează din poză cu un model AI (Art. 9.5: fără date personale reale în tool-uri AI), iar poza se pune doar cu acordul explicit al fanului (Art. 9.1).
+### 6. Contul: poză cu tine și vârsta 14+ (după DROP)
+Pașii sunt la „Fluxul DROP” (pasul 9), iar rutele și erorile la „API”. Ecranele sunt ale tale; textele de acord le dă Design+Pitch.
+- **Intrarea:** din starea „clip trimis” de pe `/drop` și din Me: „Păstrează-ți memory-ul: fă-ți cont”.
+- **Ecranul 1, acordul:** două bife separate, ambele obligatorii: „Accept termenii kru” și „Sunt de acord ca poza mea să fie păstrată și văzută de fanii kru cu cont”. Fără ambele nu treci mai departe.
+- **Ecranul 2, vârsta:** `<input type="date">`, care dă `YYYY-MM-DD`. Pragul nu-l scrii pe ecran.
+  - Calculezi vârsta doar ca să știi dacă arăți bifa „Părintele meu e de acord” (14–15 ani). Decide serverul.
+  - Data stă doar în starea componentei: nu în `localStorage`, nu în loguri.
+  - Trimiți `POST /api/me/photo` cu `{ birth_date, parental_consent, accept_terms: true, photo_consent: true }`.
+  - `201 { path, token }` → ecranul 3.
+  - `403 under_14` → ecran neutru („Accounts aren't available”), fără pragul scris. Fanul rămâne anonim, iar DROP-ul și memories merg mai departe.
+  - `403 parental_consent_required` → arăți bifa părintelui.
+  - `409 no_profile` → trimiți fanul la join.
+- **Ecranul 3, poza:** doar camera, fără galerie și fără file picker. E o regulă de UI: serverul verifică doar că poza există, nu cine e în ea (fără verificări cu AI, Art. 9.5).
+  - Oprești întâi stream-ul de pe `/drop`, apoi `getUserMedia({ video: { facingMode: 'user' }, audio: false })`.
+  - Un cadru pe un canvas de 480×480, apoi `canvas.toBlob(cb, 'image/jpeg', 0.8)`: ~50–100 KB, urcă repede pe Wi-Fi-ul sălii.
+  - Upload: `supabase.storage.from('avatars').uploadToSignedUrl(path, token, blob, { contentType: 'image/jpeg' })`.
+  - „Refă poza” = același upload, cu același link (valabil 2 ore); fișierul se suprascrie.
+- **Ecranul 4, emailul și parola** (minimum 8 caractere): `POST /api/me/account` cu `{ email, password }`.
+  - La `201` sau `200`: **imediat** `await supabase.auth.signInWithPassword({ email, password })`. Serverul închide toate sesiunile fanului când pune parola; fără sign-in, telefonul rămâne fără sesiune.
+  - La `500`, la o eroare de rețea sau la `401` după ce ai trimis: încerci o dată `signInWithPassword`.
+    - Dacă merge, contul s-a făcut: chemi din nou `POST /api/me/account`, care dă `200`.
+    - Dacă nu merge, contul nu s-a făcut: fanul e tot anonim și poate încerca din nou.
+  - Cât rulează fluxul ăsta, ignori `SIGNED_OUT` din `onAuthStateChange`: nu trimiți fanul la join.
+  - `409 photo_missing` → ecranul 3; `409 age_required` → ecranul 2; `409 email_taken` → „Ai deja cont? Intră”; `400 invalid_email` sau `weak_password` → mesaj lângă câmp.
+- **Emailul** nu se verifică și nu trimitem emailuri: e doar pentru login. Parola nu se poate reseta, deci textul spune „ține minte parola”.
+- **Are cont?** După sign-in, `session.user.is_anonymous === false`. Poza ta pe Me e blob-ul pe care tocmai l-ai urcat (sau `GET /api/me`, dacă există).
+- **După cont, un `401` duce la sign-in** (email și parolă), nu la join-ul anonim: un join nou ar face alt profil. Pe `/join`, cu o sesiune de cont, nu mai chemi `signInAnonymously()`.
+- **Pe alt telefon:** `signInWithPassword`, apoi `GET /api/me`, și refaci `kru.profile` din `squads[0]` (`nickname` = `handle`).
+- **Ștergerea** (Me → „Șterge contul și datele mele”): confirmare, apoi `fetch('/api/me', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: true }) })` → `200` → `localStorage.removeItem('kru.profile')` și `supabase.auth.signOut({ scope: 'local' })`, apoi `/discover`. Merge și pentru fanii anonimi.
+- **Pe `/drop`**, lângă butonul de filmare, o linie: „Your clip may appear in this drop's public video.”
+- **Fără:** `select('*')` sau `profiles(*)`, poze din galerie, data nașterii în `localStorage`, `updateUser` sau `linkIdentity` din browser.
 
 ### 7. Premiile din Battles (pe Supabase din 12 dec, 14:40)
 - `.from('rewards').select('rank, kind, title').eq('event_id', eventId).order('rank')`. Le poate citi oricine, cu sau fără sesiune. Cele 4 evenimente cu design au 3 premii fiecare, celelalte niciunul: atunci nu arăți secțiunea.
 - `rank` 1 = premiul squad-ului de pe primul loc în `squad_points` pentru eveniment; la fel 2 și 3. Lângă duel poți scrie ce câștigă squad-ul dacă trece de rival.
 - `kind` e pentru iconiță: `meet_greet`, `backstage`, `merch`, `shoutout`. `title` e textul gata de afișat, în engleză, ca restul aplicației.
 - Nu pui nume de artist lângă premiu: „Meet & greet with the headliner” rămâne fără nume (Art. 9.1). Meet & greet există doar unde headliner-ul e inventat; la Driftline și Copperline premiul 1 e backstage.
+
+### 8. Memories, pe Me
+- `GET /api/me/memories` la deschiderea ecranului și la `visibilitychange`.
+- Un memory: `{ id, drop_id, event: { id, name, city }, dropped_at, unlock_at, seen_at, created_at, clip_url }`.
+  - Clipul: `<video src={clip_url} playsInline controls>`. Linkul expiră în 10 minute, deci la eroarea video-ului ceri lista din nou.
+  - `clip_url: null` înseamnă că fișierul n-a ajuns: arăți doar montajul public (`drop_edits.video_path` pe `drop_id`, cu `getPublicUrl`).
+- `locked: { count, next_unlock_at }` dă bannerul „Memory-ul tău se deschide pe …”. Memories blocate nu apar în listă.
+- Văzut: `supabase.from('memories').update({ seen_at: new Date().toISOString() }).eq('id', id)`. Orice altă coloană dă `403`.
+- Fără push și fără realtime: card sau banner când deschizi aplicația.
+- Merge și pentru fanii anonimi. Contul face memory-ul să reziste: pe alt telefon sau după ce Safari șterge sesiunea.
+- **Demo:** pe dashboard, după „Ready to post”, butonul „⏩ 21 de zile” cheamă `POST /api/drops/${dropId}/memories/unlock`. La `404` flag-ul e oprit și ascunzi butonul. Pe `/drop`, după `ended`, poți asculta broadcast-ul `memories` și arăta „Memory deblocat”, cu link spre Me.
 
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:
@@ -190,6 +278,7 @@ Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/c
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser și server |
 | `SUPABASE_SECRET_KEY` | doar server: rutele API și worker-ul AI |
 | cheia modelului AI (ex. `ANTHROPIC_API_KEY`) | doar server. O adaugă AI după spike |
+| `KRU_DEMO_UNLOCK` | doar server. `1` pornește `POST /api/drops/[id]/memories/unlock` pentru demo; dacă lipsește, ruta dă `404`. O pune Andrei pe Vercel Production înainte de repetiția de la 09:00, cu redeploy, și o scoate după pitch |
 
 ## Date demo (fictive)
 Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înainte să fie gata baza de date. Constantele stau în `lib/db/demo.ts` (Backend).

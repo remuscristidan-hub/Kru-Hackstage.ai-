@@ -83,11 +83,12 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Artiști pentru Match (15:06):** încă 5 artiști inventați (…014–…018, verificați pe web, Art. 9.1) și line-up pe toate cele 10 evenimente, după genuri. Doar blocul nou din seed a rulat pe Supabase, după OK; verificat în bază: 8 artiști, 26 de locuri în `event_artists`, un headliner pe fiecare eveniment, …011 doar la …001 și …002. Match și feed-ul le citesc fără schimbare de cod. Vezi [[contracte]], „Date demo”.
 - **Limita de sign-in-uri anonime:** ridicată de Andrei la 500/oră/IP (verificat la 14:30 cu `supabase config diff`).
 - **Date de test pentru a doua curățare:** 5 utilizatori anonimi (12:55, 13:37 și 3 la 14:26), cu profilurile și membership-urile lor în …021, mesajele de la 12:55 și 13:53, drop-urile `cbf55b6b…` și `2d0fa092…`, cele 4 clipuri (fișierele din Storage rămân) și cele 2 montaje (`ready`, fără video). Scriptul e pregătit.
-- **Urmează:** conturile (poză + 14+) și Memories. Planul e gata și testat cu rollback pe remote (T1–T12, inclusiv upsert-ul de la join pe rând nou și existent); aștept OK-ul lui Andrei pentru migrația `accounts_memories`. Apoi rutele: întâi Memories (/end, deblocarea pentru demo, `GET /api/me/memories`), apoi membrii cu poze, poza + vârsta, contul și `DELETE /api/me`. Apoi a doua curățare, înainte de demo.
+- **Conturi și Memories, partea de date (15:18):** migrația `accounts_memories` e pe Supabase, după OK-ul lui Andrei: coloanele contului în `profiles`, grant-uri pe coloane (fanii nu-și mai pot pune singuri vârsta, acordul sau poza; `select('*')` pe `profiles` dă `42501`), bucket-ul privat `avatars`, `memories` cu RLS, `create_memories` și `email_taken`. Testată cu rollback înainte și după (T1–T12, inclusiv upsert-ul de la join), advisors fără erori, tipurile regenerate. Contractul are pașii 9–10, rutele *În lucru* și Ghid §5, §6, §8.
+- **Urmează:** rutele, întâi Memories (`/end` creează memories, deblocarea pentru demo, `GET /api/me/memories`, ~18:00), apoi membrii cu poze, poza + vârsta, contul și `DELETE /api/me` (~21:00). Apoi a doua curățare, înainte de demo.
 - **Blocat de:** —
 - **Am nevoie de la:**
   - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început: clipul mai mic, creditul, dashboard-ul, preview-ul la squad.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 15:15
+- **Actualizat:** 2026-12-12 15:19
