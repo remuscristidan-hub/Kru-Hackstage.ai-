@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Lock } from "lucide-react";
 import { outlineButton } from "@/components/fan/fan-button";
 import { formatEventDate } from "@/components/fan/event-date";
+import { exit, slow, staggerDelay } from "@/components/fan/motion";
 import { createClient } from "@/lib/supabase/client";
 
 // Memories pe Me (contracte.md, pasul 10 și Ghid §8): clipul tău dintr-un DROP, deschis la 21 de zile.
@@ -22,6 +24,10 @@ const EMPTY: Memories = { memories: [], locked: { count: 0, next_unlock_at: null
 // linkurile la clipuri expiră în 10 minute: la o eroare de video cerem lista din nou, dar nu în buclă
 const REFETCH_AFTER_MS = 30_000;
 const VISIBLE_REFETCH_MS = 5 * 60_000;
+// lacătul „încearcă” o dată ușa când apare bannerul. Constant în afara componentei: la o recitire nu se mai mișcă.
+// rotate e transform, deci la reduced motion MotionConfig îl oprește
+const WIGGLE = { rotate: [0, -14, 12, -8, 4, 0] };
+const WIGGLE_TRANSITION = { ...slow, delay: 0.25 };
 
 async function fetchMemories(): Promise<Memories> {
   const res = await fetch("/api/me/memories", { cache: "no-store" });
@@ -37,6 +43,8 @@ export function MyMemories() {
   const [montages, setMontages] = useState<Record<string, string>>({});
   const fetchedAt = useRef(0);
   const request = useRef(0);
+  // opacitatea nu o oprește MotionConfig: la reduced motion NEW dispare pe loc
+  const reduce = useReducedMotion();
 
   const load = useCallback(() => {
     fetchedAt.current = Date.now();
@@ -118,27 +126,46 @@ export function MyMemories() {
         Memories
       </h2>
       {count > 0 && next && (
-        <p className="flex items-center gap-3 rounded-tile border border-pink p-4 text-body">
-          <Lock size={20} aria-hidden className="shrink-0 text-lime" />
-          <span>
-            {count === 1
-              ? `Your memory opens on ${formatEventDate(next)}.`
-              : `${count} memories are locked. The next one opens on ${formatEventDate(next)}.`}
-          </span>
-        </p>
+        <div className="flex animate-rise items-center gap-4 rounded-card bg-ink p-5">
+          <motion.span
+            animate={WIGGLE}
+            transition={WIGGLE_TRANSITION}
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-lime text-ink"
+          >
+            <Lock size={22} aria-hidden />
+          </motion.span>
+          <p className="flex flex-col text-body">
+            <span>{count === 1 ? "Your memory opens on" : `${count} memories are locked. The next one opens on`}</span>
+            <span className="font-display text-title-sm">{formatEventDate(next)}.</span>
+          </p>
+        </div>
       )}
-      <ul className="flex flex-col gap-6">
-        {data.memories.map((m) => {
+      <ul className="flex flex-col gap-4">
+        {data.memories.map((m, i) => {
           const src = m.clip_url ?? montages[m.drop_id];
           return (
-            <li key={m.id} className="flex flex-col gap-2">
+            <li
+              key={m.id}
+              style={{ animationDelay: `${staggerDelay(i + 1) * 1000}ms` }}
+              className="flex animate-rise flex-col gap-3 rounded-card bg-ink p-4"
+            >
               <div className="flex items-center justify-between gap-3">
                 <h3 className="truncate font-display text-title-sm">{m.event?.name ?? "DROP"}</h3>
-                {!m.seen_at && (
-                  <span className="shrink-0 -rotate-4 rounded-sticker bg-lime px-3 py-1.5 text-chip font-bold text-ink">NEW</span>
-                )}
+                {/* NEW se lipește la intrare și se desprinde când pornești clipul (seen_at) */}
+                <AnimatePresence initial={false}>
+                  {!m.seen_at && (
+                    <motion.span
+                      key="new"
+                      exit={reduce ? undefined : { opacity: 0, scale: 0.6, transition: exit }}
+                      style={{ animationDelay: `${staggerDelay(i + 1) * 1000 + 250}ms` }}
+                      className="shrink-0 -rotate-4 animate-stamp rounded-sticker bg-lime px-3 py-1.5 text-chip font-bold text-ink"
+                    >
+                      NEW
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </div>
-              <p className="text-body-sm text-snow/70">
+              <p className="-mt-2 text-body-sm text-snow/70">
                 {[m.event?.city, m.dropped_at && `Filmed ${formatEventDate(m.dropped_at)}`].filter(Boolean).join(" · ")}
               </p>
               {src ? (
@@ -146,7 +173,7 @@ export function MyMemories() {
                   {!m.clip_url && (
                     // Art. 9.2: conținutul generat de AI are eticheta „AI edit”
                     <p className="flex items-center gap-2 text-body-sm text-snow/70">
-                      <span className="rounded-sticker bg-lime px-2 py-1 text-chip font-bold text-ink">AI edit</span>
+                      <span className="shrink-0 rounded-sticker bg-lime px-2 py-1 text-chip font-bold text-ink">AI edit</span>
                       Your clip didn&apos;t arrive. Here&apos;s the DROP&apos;s edit.
                     </p>
                   )}
@@ -158,7 +185,7 @@ export function MyMemories() {
                     preload="metadata"
                     onPlay={() => markSeen(m)}
                     onError={() => m.clip_url && Date.now() - fetchedAt.current > REFETCH_AFTER_MS && load()}
-                    className="aspect-4/5 w-full rounded-tile bg-ink object-contain"
+                    className="aspect-4/5 w-full rounded-tile bg-black object-contain"
                   />
                 </>
               ) : (
