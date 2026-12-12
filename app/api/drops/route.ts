@@ -4,12 +4,14 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // POST /api/drops (contracte.md, Fluxul DROP, pasul 3)
 // Primește { event_id } (opțional: fără body se folosește evenimentul demo,
 // ca `curl -X POST .../api/drops` să meargă). Creează drop-ul `live` cu
-// starts_at = ora serverului + 3 s și trimite pe canalul drop:{event_id}
+// starts_at = ora serverului + 5 s și trimite pe canalul drop:{event_id}
 // broadcast-ul `countdown` cu { type, drop_id, starts_at }, fără subscribe.
 // Răspunde 201 { drop_id, starts_at }.
 
-const COUNTDOWN_MS = 3_000
-// Fereastra unui drop în desfășurare: 3 s countdown + 15 s filmare + upload.
+// 5 s, nu 3: la testul din 12 dec (13:38) broadcast-ul a ajuns cu doar 1,6 s
+// înainte de start. Un telefon care îl primește după starts_at filmează decalat.
+const COUNTDOWN_MS = 5_000
+// Fereastra unui drop în desfășurare: countdown + 15 s filmare + upload.
 // Un al doilea POST în fereastra asta (dublu-click pe proiector) primește 409.
 const ACTIVE_WINDOW_MS = 30_000
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
