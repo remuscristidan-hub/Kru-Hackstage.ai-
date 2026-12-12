@@ -51,6 +51,7 @@ export default async function Page({ searchParams }: PageProps<"/discover">) {
 
   return error ? (
     <>
+      <h1 className="sr-only">Discover</h1>
       <p role="alert" className="text-body font-semibold text-pink">
         Couldn&apos;t load events. Check your connection.
       </p>

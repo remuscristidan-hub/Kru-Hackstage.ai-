@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Map as MapIcon, Play, Search, Sparkles, Users } from "lucide-react";
+import { LayoutGrid, Map as MapIcon, Play, Search, Sparkles, Users } from "lucide-react";
 import type { FeedEvent } from "@/components/fan/event-card";
 import { outlineButton } from "@/components/fan/fan-button";
 import { MiniMap, RomaniaMap } from "@/components/fan/romania-map";
@@ -45,11 +45,10 @@ export function Explore({ events, lastDrop, map }: { events: FeedEvent[]; lastDr
         </label>
         <Link
           href={map ? "/discover" : "/discover?view=map"}
-          aria-label="Map"
-          aria-current={map ? "page" : undefined}
+          aria-label={map ? "Back to the grid" : "Map"}
           className={`flex size-11 shrink-0 items-center justify-center rounded-full ${map ? "bg-lime text-ink" : "border border-pink"}`}
         >
-          <MapIcon size={20} aria-hidden />
+          {map ? <LayoutGrid size={20} aria-hidden /> : <MapIcon size={20} aria-hidden />}
         </Link>
         <Link
           href="/match"
@@ -105,7 +104,7 @@ function Grid({ events, lastDrop, withMap }: { events: FeedEvent[]; lastDrop: La
   if (withMap) tiles.splice(5, 0, <MapTile key="map" events={events} />);
 
   return (
-    <ul className="-mx-6 grid grid-flow-dense grid-cols-3 gap-1" aria-label="Nights">
+    <ul role="list" className="-mx-6 grid grid-flow-dense grid-cols-3 gap-1" aria-label="Nights">
       <li className="col-span-2 row-span-2">{first.featured ? <HeroTile event={first} /> : <Tile event={first} look="ink" />}</li>
       {tiles.map((t) => (
         <li key={t.key} className={t.key === "map" ? "col-span-2 col-start-2 row-span-2" : undefined}>
@@ -191,7 +190,7 @@ function MapTile({ events }: { events: FeedEvent[] }) {
 // „AI edit”: conținutul generat de AI e etichetat (design-system, Accesibilitate; Art. 9.2)
 function DropTile({ drop }: { drop: NonNullable<LastDrop> }) {
   return (
-    <a href={drop.url} className="flex aspect-square w-full flex-col justify-between overflow-hidden border border-pink bg-black p-3">
+    <a href={drop.url} target="_blank" rel="noopener" className="flex aspect-square w-full flex-col justify-between overflow-hidden border border-pink bg-black p-3">
       <span className="flex items-center justify-between gap-2">
         <span className="rounded-full bg-snow/12 px-3 py-1.5 text-chip">AI edit</span>
         <Play size={20} aria-hidden className="shrink-0 text-lime" />
@@ -199,6 +198,7 @@ function DropTile({ drop }: { drop: NonNullable<LastDrop> }) {
       <span className="flex min-w-0 flex-col">
         <span className="text-body font-bold">Last DROP</span>
         <span className="truncate text-body-sm text-snow/70">{drop.eventName}</span>
+        <span className="sr-only">, opens the video</span>
       </span>
     </a>
   );
