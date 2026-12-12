@@ -37,6 +37,6 @@ tags: [workflow]
 - Variabilele de pe Vercel le setează Backend. Repo-ul e privat, iar toți patru sunteți în echipa Vercel (Pro trial).
 
 ## Comunicare
-- Un singur chat de echipă. Mesaje scurte, cu prefixul rolului: `[BE] schema v0 e pe main, faceți pull`.
+- Un singur chat de echipă: grupul de **WhatsApp**. Mesaje scurte, cu prefixul rolului: `[BE] schema v0 e pe main, faceți pull`.
 - Tipuri de mesaje: `claim` / `gata` (pentru fișierele comune), `blocat` (aștept ceva), `pe main` (am integrat ceva important), `contract` (s-a schimbat un contract).
 - Checkpoint-uri la 14:00 și 19:00, plus feature freeze la 01:00 (vezi [[mvp-si-demo]]): 5 minute în care fiecare spune ce merge, ce nu și de ce are nevoie.
