@@ -5,12 +5,17 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { Eye, Heart, X } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { primaryButton } from "@/components/fan/fan-button";
+import { initials } from "@/components/fan/initials";
 import { kindLabel } from "@/components/fan/event-date";
 import { SquadName } from "@/components/fan/squad-name";
 import { SquadPreview } from "@/components/fan/squad-preview";
 
-type FeedSquad = { id: string; name: string; maxMembers: number; members: number; tags: string[] };
+type FeedSquad = { id: string; name: string; maxMembers: number; members: number; faces: string[]; tags: string[] };
+
+// AvatarStack (componente.md): câți membri încap pe card fără să împingă textul pe două rânduri
+const FACES = 5;
 export type SwipeEvent = { name: string; kind: string; date: string; squads: FeedSquad[] };
 
 const SWIPE_PX = 120;
@@ -94,6 +99,26 @@ function SquadDeck({ event, squad, onSkip }: { event: SwipeEvent; squad: FeedSqu
             {event.date} · {kindLabel(event.kind)}
           </p>
           <SquadName name={squad.name} />
+          {squad.faces.length > 0 && (
+            // mock: înlocuiește cu components/brand/AvatarStack. Poze reale vin cu conturile (contracte.md, Ghid §6); până atunci inițiale
+            <ul aria-label="Members" className="flex">
+              {squad.faces.slice(0, FACES).map((handle, i) => (
+                <li key={i} className="-ml-2.5 first:ml-0">
+                  <Avatar className="size-11 ring-2 ring-pink">
+                    <AvatarFallback className="bg-snow font-bold text-ink">
+                      <span aria-hidden>{initials(handle)}</span>
+                      <span className="sr-only">{handle}</span>
+                    </AvatarFallback>
+                  </Avatar>
+                </li>
+              ))}
+              {squad.faces.length > FACES && (
+                <li className="-ml-2.5 flex size-11 items-center justify-center rounded-full bg-black font-bold text-snow ring-2 ring-pink tabular-nums">
+                  +{squad.faces.length - FACES}
+                </li>
+              )}
+            </ul>
+          )}
           <p className="text-body-lg tabular-nums">
             {squad.members} of {squad.maxMembers} in · {full ? "Full" : `${spots} ${spots === 1 ? "spot" : "spots"} open`}
           </p>

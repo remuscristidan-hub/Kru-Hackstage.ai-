@@ -11,7 +11,7 @@ export default async function Page({ params }: PageProps<"/discover/[eventId]">)
   // un ID care nu e uuid dă eroare de la Postgres, deci tot 404
   const { data: e } = await supabase
     .from("events")
-    .select("name, city, starts_at, kind, squads(id, name, max_members, vibe_tags, squad_members(count))")
+    .select("name, city, starts_at, kind, squads(id, name, max_members, vibe_tags, squad_members(joined_at, profiles(handle)))")
     .eq("id", eventId)
     .maybeSingle();
   if (!e) notFound();
@@ -38,7 +38,11 @@ export default async function Page({ params }: PageProps<"/discover/[eventId]">)
             id: s.id,
             name: s.name,
             maxMembers: s.max_members,
-            members: s.squad_members[0]?.count ?? 0,
+            members: s.squad_members.length,
+            // primii veniți, în ordinea în care au intrat: fața squad-ului pe card
+            faces: s.squad_members
+              .toSorted((a, b) => a.joined_at.localeCompare(b.joined_at))
+              .map((m) => m.profiles.handle),
             tags: s.vibe_tags,
           })),
         }}
