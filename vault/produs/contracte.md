@@ -334,6 +334,8 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 | squad (Subgrid) | Strobe Squad · Glitter Unit · București Crew | `…027` · `…028` · `…029` |
 | squad (KAI SOLEN: Live) | Trap Pack · Bars & Stars · Timișoara Crew | `…030` · `…031` · `…032` |
 
+**Fani demo** (pe Supabase din 12 dec, 16:58): 34 de fani inventați în toate cele 12 squad-uri (1–4 pe squad, fiecare squad rămâne cu locuri libere) și 15 mesaje de chat. Sunt în `supabase/seed_demo_fans.sql`, separat de seed. ID-urile sunt fixe: fanii `…000000000101`–`…000000000134`, mesajele `…000000000201`–`…000000000215`. Nu se pot loga și nu au clipuri, deci nu au puncte: leaderboard-ul crește doar din DROP-urile reale. La întrebarea „ce e real”: membrii din squad-uri sunt date demo; DROP-ul, punctele și chatul live sunt reale. Se șterg după eveniment cu comanda din antetul fișierului.
+
 ★ = `featured`: are afiș, line-up și 3 squad-uri. Line-up-urile, în ordinea de pe afiș (`billing`):
 - Driftline: …011 · Bass Mamas · KAI SOLEN
 - Copperline: …011 · KAI SOLEN · Bass Mamas
