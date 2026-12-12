@@ -36,7 +36,7 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 ## Status live
 Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
 - **Acum:** schema v0 și feed-ul de evenimente sunt pe Supabase: tabelele, RLS-ul, realtime, cele 3 bucket-uri și datele demo (10 evenimente, 3 artiști, 12 squad-uri). Testate pe roluri și cu advisors. Vezi [[contracte]].
-- **Urmează:** după `[FE] scaffold pe main`: tipurile în `lib/supabase/types.ts`, clienții Supabase, `lib/db/demo.ts`, apoi `POST /api/drops`.
-- **Blocat de:** scaffold-ul Frontend (pentru tipuri și clienți).
+- **Urmează:** clienții Supabase în `lib/supabase/`, `lib/db/demo.ts`, apoi `POST /api/drops`. Tipurile DB sunt deja în `lib/supabase/types.ts`.
+- **Blocat de:** variabilele Supabase pe Vercel, înainte de push-ul cu clienții.
 - **Am nevoie de la:** cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul, ID-urile rămân. Frontend: nume de evenimente sau artiști scrise de mână în cod nu; le citești din DB după ID.
 - **Actualizat:** 2026-12-12 10:38
