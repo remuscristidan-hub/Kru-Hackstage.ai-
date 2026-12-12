@@ -6,6 +6,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // cu status 'queued' (pentru AI). Răspunde 201 { drop_edit_id }.
 // E idempotentă: un al doilea apel pe același drop răspunde 200 cu același
 // drop_edit_id, fără să mai trimită `ended`.
+// Creează și memories (pasul 10): câte unul pentru fiecare clip, deblocat la
+// starts_at + 21 de zile. Un al doilea apel adaugă doar ce lipsește. Dacă
+// pasul ăsta pică, răspunsul e același.
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -30,6 +33,14 @@ async function ensureDropEdit(admin: Admin, dropId: string) {
     return { id: again.data?.id ?? null, error: again.error }
   }
   return { id: null, error: inserted.error }
+}
+
+// Memories pentru clipurile drop-ului (create_memories e idempotentă). Nu schimbă
+// niciodată răspunsul lui /end: o eroare aici doar se loghează, iar ruta de
+// deblocare pentru demo le completează oricum.
+async function ensureMemories(admin: Admin, dropId: string) {
+  const { error } = await admin.rpc('create_memories', { p_drop_id: dropId })
+  if (error) console.error('POST /api/drops/[id]/end: create_memories failed', error)
 }
 
 export async function POST(_request: Request, ctx: RouteContext<'/api/drops/[id]/end'>) {
@@ -75,6 +86,8 @@ export async function POST(_request: Request, ctx: RouteContext<'/api/drops/[id]
       console.error('POST /api/drops/[id]/end: drop_edit lookup failed', edit.error)
       return Response.json({ error: 'Could not end the drop.' }, { status: 500 })
     }
+    // Completează și un clip înregistrat chiar înainte de primul /end.
+    await ensureMemories(admin, dropId)
     return Response.json({ drop_edit_id: edit.id }, { status: 200 })
   }
 
@@ -94,6 +107,9 @@ export async function POST(_request: Request, ctx: RouteContext<'/api/drops/[id]
   } finally {
     await admin.removeChannel(channel)
   }
+
+  // După broadcast, ca `ended` să plece la fel de repede ca până acum.
+  await ensureMemories(admin, dropId)
 
   return Response.json({ drop_edit_id: edit.id }, { status: 201 })
 }

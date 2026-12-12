@@ -85,11 +85,12 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Date de test pentru a doua curățare:** 5 utilizatori anonimi (12:55, 13:37 și 3 la 14:26), cu profilurile și membership-urile lor în …021, mesajele de la 12:55 și 13:53, drop-urile `cbf55b6b…` și `2d0fa092…`, cele 4 clipuri (fișierele din Storage rămân) și cele 2 montaje (`ready`, fără video). Scriptul e pregătit.
 - **Conturi și Memories, partea de date (15:18):** migrația `accounts_memories` e pe Supabase, după OK-ul lui Andrei: coloanele contului în `profiles`, grant-uri pe coloane (fanii nu-și mai pot pune singuri vârsta, acordul sau poza; `select('*')` pe `profiles` dă `42501`), bucket-ul privat `avatars`, `memories` cu RLS, `create_memories` și `email_taken`. Testată cu rollback înainte și după (T1–T12, inclusiv upsert-ul de la join), advisors fără erori, tipurile regenerate. Contractul are pașii 9–10, rutele *În lucru* și Ghid §5, §6, §8.
 - **Join după migrație (15:22):** Andrei a intrat de pe telefon, în incognito, în Strobe Squad: profilul anonim și rândul din `squad_members` s-au creat. Grant-urile pe coloane nu strică fluxul de aur.
-- **Urmează:** rutele, întâi Memories (`/end` creează memories, deblocarea pentru demo, `GET /api/me/memories`, ~18:00), apoi membrii cu poze, poza + vârsta, contul și `DELETE /api/me` (~21:00). Apoi a doua curățare, înainte de demo.
+- **Rutele pentru Memories (15:25, local, fără push):** `/end` creează memories (non-fatal), `POST /api/drops/[id]/memories/unlock` (doar cu `KRU_DEMO_UNLOCK=1`) și `GET /api/me/memories`. Build, tsc și lint trec; testate local fără scrieri (401, 404 fără flag, 400, 404) și select-ul verificat pe bază. Testul cap-coadă (DROP pe Subgrid cu telefonul lui Andrei, `/end`, deblocare, `GET` pe telefon) așteaptă OK.
+- **Urmează:** testul cap-coadă pentru Memories, apoi membrii cu poze (`GET /api/squads/[id]/members`), poza + vârsta, contul și `DELETE /api/me` (~21:00). Apoi a doua curățare, înainte de demo.
 - **Blocat de:** —
 - **Am nevoie de la:**
   - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început: clipul mai mic, creditul, dashboard-ul, preview-ul la squad.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul scris al organizatorului pentru INNA.
-- **Actualizat:** 2026-12-12 15:23
+- **Actualizat:** 2026-12-12 15:25
