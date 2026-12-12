@@ -40,8 +40,8 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
-- **Acum:** feed-ul de evenimente: EventCard (featured primele, sticker FEATURED, line-up din `event_artists`, chip-uri de oraș), tap → `/discover/[eventId]` cu swipe prin squad-uri sau „No squads yet”. De testat pe preview
+- **Acum:** Squad + chat (03): `/squads` cu squad-ul fanului, `/squads/[id]` cu membrii și chatul realtime pe `messages`. De testat pe preview
 - **Urmează:** dashboard-ul artistului (după acordul echipei pe ownership), feed-ul cu EventCard, Squad + chat (03). Gata pe `/drop`: starea `ended` și „Join again” la 401/403
 - **Blocat de:** —
 - **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`), Button `lg` de 56 px, TabBar
-- **Actualizat:** 12:40
+- **Actualizat:** 12:54
