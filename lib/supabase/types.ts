@@ -45,6 +45,8 @@ export type Database = {
           handle: string
           id: string
           name: string
+          photo_credit: string | null
+          photo_path: string | null
         }
         ComputedFields: never
         Insert: {
@@ -52,12 +54,16 @@ export type Database = {
           handle: string
           id?: string
           name: string
+          photo_credit?: string | null
+          photo_path?: string | null
         }
         Update: {
           created_at?: string
           handle?: string
           id?: string
           name?: string
+          photo_credit?: string | null
+          photo_path?: string | null
         }
         Relationships: []
       }
@@ -300,6 +306,7 @@ export type Database = {
       events: {
         Row: {
           city: string
+          cover_credit: string | null
           cover_path: string | null
           created_at: string
           ends_at: string
@@ -314,6 +321,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           city: string
+          cover_credit?: string | null
           cover_path?: string | null
           created_at?: string
           ends_at: string
@@ -327,6 +335,7 @@ export type Database = {
         }
         Update: {
           city?: string
+          cover_credit?: string | null
           cover_path?: string | null
           created_at?: string
           ends_at?: string

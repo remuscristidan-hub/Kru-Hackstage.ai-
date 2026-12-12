@@ -15,6 +15,8 @@
 -- Seed-ul face upsert pe id, deci rândurile existente se actualizează.
 -- Codul nu scrie nume de mână: citește din DB după ID.
 -- cover_path: calea din public/ (ex. /brand/events/driftline.jpg) sau null.
+-- cover_credit (și photo_credit la artiști) e obligatoriu când cover_path (photo_path)
+-- nu e null, și null altfel: un check din migrația image_credits le cere împreună.
 
 insert into public.events (id, name, venue, city, starts_at, ends_at, kind, genres, featured, cover_path)
 values

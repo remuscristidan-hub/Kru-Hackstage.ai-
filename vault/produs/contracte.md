@@ -57,8 +57,8 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 | Tabel | Câmpuri cheie | Note |
 |---|---|---|
 | `profiles` | id (= `auth.uid()`: întâi sesiunea anonimă, apoi contul, cu același id), handle, display_name, city, avatar_color, created_at, consent_at, age_confirmed_at, parental_consent_at, avatar_path | handle are 2–24 caractere și nu e unic. **Din browser se citesc doar** `id, handle, display_name, city, avatar_color, created_at`: `select('*')` sau `profiles(*)` dau `42501`. Fanul scrie doar `id, handle, display_name, city, avatar_color`. Ultimele patru coloane sunt ale contului și le scrie și le citește doar serverul: `consent_at` (cele două bife de acord), `age_confirmed_at` (vârsta de 14+ verificată pe server), `parental_consent_at` (bifa părintelui, doar la 14–15 ani), `avatar_path` (`{id}.jpg` în `avatars`, pus de `POST /api/me/account`). Data nașterii nu se salvează nicăieri |
-| `artists` | id, name, handle, created_at | fictivi în demo |
-| `events` | id, name, venue, city, starts_at, ends_at, kind (`festival` / `club` / `concert`), genres `text[]`, featured, cover_path, created_at | feed-ul de evenimente. `featured` = cele 4 cu afiș. `cover_path` = calea afișului din `public/` sau null |
+| `artists` | id, name, handle, photo_path, photo_credit, created_at | fictivi în demo. `photo_path` = poza din `public/`, de forma `/brand/artists/<nume>.(jpg\|jpeg\|png\|webp)`, cu litere mici, sau null. `photo_credit` (1–80 de caractere) vine mereu împreună cu `photo_path`: amândouă sau niciuna |
+| `events` | id, name, venue, city, starts_at, ends_at, kind (`festival` / `club` / `concert`), genres `text[]`, featured, cover_path, cover_credit, created_at | feed-ul de evenimente. `featured` = cele 4 cu afiș. `cover_path` = calea afișului din `public/`, de forma `/brand/events/<nume>.(jpg\|jpeg\|png\|webp)`, cu litere mici, sau null. `cover_credit` (1–80 de caractere, ex. „Imagine generată AI”) vine mereu împreună cu `cover_path`: amândouă sau niciuna |
 | `event_artists` | event_id, artist_id, billing | line-up-ul unui eveniment; cheie primară compusă. `billing` = poziția pe afiș: 1 = headliner, apoi 2, 3 |
 | `squads` | id, event_id, artist_id, name, max_members, vibe_tags `text[]`, created_at | artist_id poate fi null |
 | `squad_members` | squad_id, profile_id, joined_at | cheie primară compusă |
@@ -145,8 +145,9 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 16:10)
+### Ce e nou pentru Frontend (12 dec, 16:35)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Creditele imaginilor** (§2–§4, „Date”, 16:35): `events.cover_credit`, `artists.photo_path` și `artists.photo_credit` sunt pe Supabase și în `lib/supabase/types.ts`. Acum sunt null peste tot: le completează Backend în seed când Design pune imaginile în `public/brand/`. Imaginea și creditul vin mereu împreună, deci unde ai imagine ai și creditul de pus lângă ea. Căile sunt locale (`/brand/...`): `<img>` simplu sau `next/image` fără `remotePatterns`.
 - **Contul, pozele și `GET /api/me`** (§5, §6, 16:10): toate cinci rutele sunt *Gata* și testate cap-coadă pe baza comună; pe producție după push. Nou față de ce scria: `GET /api/me` întoarce și `solo_events` (fanul solo are `squads: []`) și `photo_expires_in`. Erorile și pașii sunt la „API” și în §6.
 - **DROP solo, fără squad** (§9, 15:52): `event_fans`, `squad_id: null` la `/clips`, clasamentul `solo_points` și `drop_stats.solo_fans` sunt pe Supabase. Ce ai cu squad-uri merge la fel; în plus, `/clips` refuză un squad de la alt eveniment (`403 wrong_event`).
 - **Atenție, migrația `accounts_memories` e pe Supabase (15:18):** din `profiles` citești doar coloane explicite; `select('*')` și `profiles(*)` dau eroare `42501`. Select-urile de acum (`profiles(id, handle)`, `profiles(id, handle, avatar_color)`) și join-ul merg la fel (testat).
@@ -189,7 +190,7 @@ Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
 **Owner:** Frontend, din 12 dec (`9ca2f13`: `ownership.md` și rândul din `decizii.md`, de confirmat de Design+Pitch). Design+Pitch rămâne pe tokens și pe KpiCard, DropStage și DropButton.
 
 Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/componente.md`.
-1. **Header:** artistul cu id-ul `DEMO_ARTIST_ID`, cu `name`, `photo_path` și `photo_credit`. Ultimele două vin după următoarea migrație Backend; fără poză, inițiale pe punk sau ink.
+1. **Header:** artistul cu id-ul `DEMO_ARTIST_ID`, cu `name`, `photo_path` și `photo_credit` (pe Supabase din 12 dec, 16:35; acum null peste tot, până vin pozele). Fără poză, inițiale pe punk sau ink.
 2. **„Fans ready to film”:** numărul de prezențe pe `drop:${DEMO_EVENT_ID}`.
 3. **Butonul DROP:** `POST /api/drops` → `201 { drop_id, starts_at }`. `409` înseamnă că rulează deja un drop: starea „running”, cu `drop_id`-ul primit.
 4. **DropStage:** countdown-ul din `starts_at` cu `serverNow(offset)`, în aceeași secundă cu telefoanele. Contorul „clips in” = un `select count` inițial pe `drop_clips` + realtime INSERT pe `drop_clips` cu `filter: 'drop_id=eq.' + dropId`.
@@ -203,7 +204,7 @@ Componentele KpiCard, DropStage și DropButton sunt descrise în `vault/design/c
 - **EventCard:** arată ca o postare cu afișul evenimentului.
   - cu afiș: `cover_path`, imaginea din `public/`;
   - fără afiș: card colorat din tokens (6 din 10 rămân așa);
-  - sub imagine, `cover_credit` (ex. „Imagine generată AI”); câmpul vine după migrația Backend;
+  - sub imagine, `cover_credit` (ex. „Imagine generată AI”); câmpul e pe Supabase din 16:35 și e completat ori de câte ori e `cover_path`;
   - line-up-ul ordonat după `billing`, cu headliner-ul (`billing = 1`) primul și mai mare. Avatarele: `artists.photo_path` sau inițiale;
   - Sticker „FEATURED” pe cele 4.
   - **„Postat de”** apare doar la artiștii inventați (ex. „postat de KAI SOLEN”). La un artist real (INNA) ar fi o acțiune inventată a unei persoane reale, deci cardul scrie doar „Headliner: INNA”.
