@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { buttonVariants } from "@/components/ui/button";
+import { formatEventDate } from "@/components/fan/event-date";
+import { initials } from "@/components/fan/initials";
+import { useFanProfile } from "@/hooks/use-join-squad";
+import { createClient } from "@/lib/supabase/client";
+
+// mock: înlocuiește cu varianta lg din components/ui/button când o restilizează Design+Pitch (56 px, pastilă)
+const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
+// squad_points dă 10 puncte pe clip (contracte.md)
+const POINTS_PER_CLIP = 10;
+
+type Clip = { id: string; createdAt: string; event: string };
+
+export function MyProfile() {
+  const profile = useFanProfile();
+  const [clips, setClips] = useState<Clip[] | null>(null);
+  const [squadPoints, setSquadPoints] = useState<number | null>(null);
+  const [error, setError] = useState(false);
+  const profileId = profile?.profileId;
+  const squadId = profile?.squadId;
+
+  useEffect(() => {
+    if (!profileId || !squadId) return;
+    let active = true;
+    const supabase = createClient();
+    Promise.all([
+      supabase
+        .from("drop_clips")
+        .select("id, created_at, drops(events(name))")
+        .eq("profile_id", profileId)
+        .order("created_at", { ascending: false })
+        .throwOnError(),
+      supabase.from("squad_points").select("points").eq("squad_id", squadId).maybeSingle().throwOnError(),
+    ]).then(
+      ([mine, squad]) => {
+        if (!active) return;
+        setClips(mine.data.map((c) => ({ id: c.id, createdAt: c.created_at, event: c.drops.events.name })));
+        setSquadPoints(squad.data?.points ?? 0);
+      },
+      () => active && setError(true),
+    );
+    return () => {
+      active = false;
+    };
+  }, [profileId, squadId]);
+
+  if (profile === undefined) return <div className="h-48 rounded-card bg-snow/12" />;
+
+  if (profile === null) {
+    return (
+      <section className="flex flex-col gap-3 rounded-card border border-pink p-5">
+        <p className="text-label text-snow/70 uppercase">No profile yet</p>
+        <p className="font-display text-title-sm">Join a squad to start collecting points.</p>
+        <Link href="/discover" className={buttonVariants({ size: "lg", className: BUTTON })}>
+          Find a squad
+        </Link>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <header className="flex items-center gap-3">
+        <Avatar className="size-16">
+          <AvatarFallback className="bg-lime font-bold text-ink">
+            <span className="text-title-sm">{initials(profile.nickname)}</span>
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate font-display text-title">{profile.nickname}</span>
+          <Link href={`/squads/${profile.squadId}`} className="truncate text-body-sm text-snow/70 underline">
+            {profile.squadName}
+          </Link>
+        </div>
+      </header>
+
+      {error ? (
+        <p role="alert" className="text-body font-semibold text-pink">
+          Couldn&apos;t load your clips. Try again.
+        </p>
+      ) : clips === null ? (
+        <div className="h-32 rounded-card bg-snow/12" />
+      ) : (
+        <>
+          <section className="flex gap-3" aria-label="Your stats">
+            <div className="flex flex-1 flex-col gap-1 rounded-card bg-pink p-5 text-ink">
+              <span className="text-label uppercase">Your points</span>
+              <span className="font-display text-display-lg">{clips.length * POINTS_PER_CLIP}</span>
+            </div>
+            <div className="flex flex-1 flex-col gap-1 rounded-card border border-pink p-5">
+              <span className="text-label text-snow/70 uppercase">Squad points</span>
+              <span className="font-display text-display-lg">{squadPoints}</span>
+            </div>
+          </section>
+
+          <section aria-labelledby="my-clips" className="flex flex-col gap-2">
+            <h2 id="my-clips" className="text-label text-snow/70 uppercase">
+              Your DROP clips
+            </h2>
+            {clips.length === 0 ? (
+              <>
+                <p className="text-body text-snow/70">No clips yet. Keep the DROP screen open for the next one.</p>
+                <Link href="/drop" className={buttonVariants({ size: "lg", className: BUTTON })}>
+                  Go to the DROP screen
+                </Link>
+              </>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {clips.map((c) => (
+                  <li key={c.id} className="flex min-h-14 items-center justify-between gap-3 rounded-tile border border-pink px-4 py-2">
+                    <span className="truncate font-bold">{c.event}</span>
+                    <span className="shrink-0 text-body-sm text-snow/70">
+                      {formatEventDate(c.createdAt)} · +{POINTS_PER_CLIP}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </>
+  );
+}
