@@ -9,7 +9,7 @@ export default async function Page({ params }: PageProps<"/join/[squadId]">) {
   // un ID care nu e uuid dă eroare de la Postgres, deci tot 404
   const { data: squad } = await supabase
     .from("squads")
-    .select("id, name, events(name, city), artists(name)")
+    .select("id, name, event_id, events(name, city), artists(name)")
     .eq("id", squadId)
     .maybeSingle();
   if (!squad) notFound();
@@ -28,7 +28,7 @@ export default async function Page({ params }: PageProps<"/join/[squadId]">) {
         <p className="text-label uppercase">{squad.artists ? `${squad.artists.name} · Main stage` : "Main stage"}</p>
         <SquadName name={squad.name} />
         <p className="text-body-lg">Pick a nickname, then keep the DROP screen open.</p>
-        <JoinForm target={{ squadId: squad.id, squadName: squad.name, artistName: squad.artists?.name ?? null }} />
+        <JoinForm target={{ squadId: squad.id, eventId: squad.event_id, squadName: squad.name, artistName: squad.artists?.name ?? null }} />
       </section>
     </main>
   );

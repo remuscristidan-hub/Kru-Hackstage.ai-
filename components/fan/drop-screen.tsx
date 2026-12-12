@@ -21,7 +21,7 @@ const TITLES: Record<DropPhase, string> = {
 export function DropScreen() {
   const profile = useFanProfile();
   const camera = useCamera();
-  const { phase, secondsLeft, simulateDrop, retry } = useDrop(camera.stream, profile);
+  const { phase, secondsLeft, retry } = useDrop(camera.stream, profile);
 
   if (profile === undefined) return <main className="flex-1 bg-black" />;
 
@@ -83,10 +83,6 @@ export function DropScreen() {
       ) : phase === "ready" ? (
         <>
           <p className="text-body-lg">You&apos;re in. Keep this screen open until the DROP.</p>
-          {/* mock: dispare când vine countdown-ul real pe canalul drop:{event_id} */}
-          <Button variant="outline" size="lg" className={BUTTON} onClick={simulateDrop}>
-            Test DROP
-          </Button>
         </>
       ) : phase === "sent" ? (
         <>
