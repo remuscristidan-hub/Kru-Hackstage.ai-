@@ -95,11 +95,13 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Prieteni și nume (17:55–18:07):** migrațiile `friends` (nickname unic, cereri, feed de poze pentru prieteni, bucket privat) și `full_name` (numele real, doar server) sunt pe Supabase după OK; rutele `/api/friends/**`, `GET /api/handles`, `PATCH /api/me`. Testate cu rollback înainte și după (F1–F7, N1–N3), tipurile regenerate, build verde. Contractul: Ghid §12–§13.
 - **Pachetul pentru contul obligatoriu (pregătit, neaplicat):** `accounts_required` + formatul strict de username + numele rezervate (inclusiv variantele de artist), testat cu rollback (R1–R4, H1–H2). Se aplică cu `/clips` (`403 account_required`) după ce intrarea cu cont a lui Dan e pe producție, cu OK.
 - **Montajele artistului (18:42):** rețeta pentru lista cu toate video-urile gata ale artistului e în [[contracte]], Ghid §14. Datele se citesc deja ca `anon` (testat), fără rută nouă; pagina e a lui Frontend.
-- **Urmează:** repetiția de la 19:00 urmărită în bază; pachetul pentru contul obligatoriu, doar după prejurizare (nu între 20:00 și 22:00); testul cap-coadă pentru cont, poze și prieteni (scriptul e gata, cu OK); a doua curățare (cu OK).
+- **Test cap-coadă pentru social (19:00):** `GET /api/handles`, `PATCH /api/me`, pozele din squad, prietenii și pozele pentru prieteni, cu RLS, Storage și `DELETE /api/me`: 101/101, cu serverul local pe baza comună, după OK-ul lui Andrei. Cei 4 useri de test (în …027) au fost șterși la final (verificat în bază: 0 profiluri, 0 useri, 0 poze, 0 prietenii, folderele din Storage goale).
+- **Montajele vechi de test (18:55):** `787e6208` și `70419bb8` (Subgrid) trecute din `queued` în `failed`, după OK, ca worker-ul să nu le ia înaintea repetiției și să nu apară în `/artist/drops`.
+- **Urmează:** repetiția DROP urmărită în bază, când e gata editorul; pachetul pentru contul obligatoriu (Dan a pus intrarea cu cont pe producție la 18:54), cu OK, nu între 20:00 și 22:00; a doua curățare (cu OK).
 - **Blocat de:** —
 - **Am nevoie de la:**
-  - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început. Nou: lista cu montajele artistului pe dashboard (§14), înainte de 20:00 dacă se poate.
+  - **Frontend:** tot ce ai de legat e în [[contracte]], secțiunea **„Ghid pentru Frontend”**, cu lista „Ce e nou pentru Frontend” la început. Lista cu montajele artistului (§14) e gata, în `dc98328`.
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** rândurile `queued` din `drop_edits`; la `ready` scrieți și `hashtags`, iar pe clipurile folosite puneți `used_in_edit = true` ([[contracte]], pasul 7).
   - **Toți:** OK-ul organizatorului pentru INNA, păstrat în scris (confirmat de Andrei la 17:00).
-- **Actualizat:** 2026-12-12 18:42
+- **Actualizat:** 2026-12-12 19:04
