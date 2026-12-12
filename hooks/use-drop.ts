@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FanProfile } from "@/hooks/use-join-squad";
+import { measureServerOffset } from "@/lib/db/server-clock";
 import { createClient } from "@/lib/supabase/client";
 
 export const CLIP_MS = 15_000;
@@ -54,16 +55,19 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
   const profileId = profile?.profileId;
   const squadId = profile?.squadId;
   const eventId = profile?.eventId;
+  // ceasul comun: ora serverului minus ora telefonului; 0 dacă /api/time nu răspunde
+  const offsetRef = useRef(0);
 
   // Fluxul DROP, pașii 2 și 4: presence („fans ready to film”) doar cu camera pornită, apoi countdown-ul de pe canal
   useEffect(() => {
     if (!stream || !eventId) return;
+    measureServerOffset().then((offset) => (offsetRef.current = offset));
     const supabase = createClient();
     const channel = supabase
       .channel(`drop:${eventId}`)
       .on("broadcast", { event: "countdown" }, ({ payload }) => {
         const { drop_id, starts_at } = payload as { drop_id: string; starts_at: string };
-        setDrop((current) => (current?.dropId === drop_id ? current : { dropId: drop_id, startsAt: Date.parse(starts_at) }));
+        setDrop((current) => (current?.dropId === drop_id ? current : { dropId: drop_id, startsAt: Date.parse(starts_at) - offsetRef.current }));
         setNow(Date.now());
         setPhase("countdown");
       })
