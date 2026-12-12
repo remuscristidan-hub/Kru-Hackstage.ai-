@@ -11,7 +11,7 @@ Fiecare fișier are un singur owner. Owner-ul îl editează liber, iar ceilalți
 | Dashboard-ul artistului | Frontend | `app/(artist)/**`, `components/artist/**` |
 | Primitive UI, tokens, brand | Design+Pitch | `app/globals.css`, `components/ui/**`, `components/brand/**`, `public/brand/**` |
 | DB, auth, realtime, storage, API | Backend | `supabase/**`, `lib/supabase/**`, `lib/db/**`, `app/api/**` (în afară de `app/api/ai/**`) |
-| AI: tăiere video, scoruri, caption-uri | AI | `lib/ai/**`, `app/api/ai/**`, `scripts/ai/**` |
+| AI: tăiere video, scoruri, caption-uri | Backend (Andrei), preluat de la AI pe 12 dec, 19:02 | `lib/ai/**`, `app/api/ai/**`, `scripts/ai/**` |
 | Pitch, README, demo | Design+Pitch | `pitch/**`, `README.md` |
 
 ## Vault
