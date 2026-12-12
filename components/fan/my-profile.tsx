@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { primaryButton } from "@/components/fan/fan-button";
+import { hotButton, outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { formatEventDate } from "@/components/fan/event-date";
 import { POINTS_PER_CLIP } from "@/components/fan/duel";
 import { initials } from "@/components/fan/initials";
 import { creditOf, type EditCredit } from "@/hooks/use-drop";
-import { useFanProfile } from "@/hooks/use-join-squad";
+import { leaveSquad, useFanProfile } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
 type Clip = { id: string; createdAt: string; event: string; credit: EditCredit };
@@ -27,6 +28,8 @@ export function MyProfile() {
   const [squadPoints, setSquadPoints] = useState<number | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [leave, setLeave] = useState<"idle" | "confirm" | "leaving" | "error">("idle");
+  const router = useRouter();
   const profileId = profile?.profileId;
   const squadId = profile?.squadId;
 
@@ -62,6 +65,17 @@ export function MyProfile() {
       active = false;
     };
   }, [profileId, squadId, attempt]);
+
+  async function onLeave() {
+    if (!profile) return;
+    setLeave("leaving");
+    try {
+      await leaveSquad(profile);
+      router.push("/discover");
+    } catch {
+      setLeave("error");
+    }
+  }
 
   if (profile === undefined) {
     return (
@@ -155,6 +169,32 @@ export function MyProfile() {
           </section>
         </>
       )}
+
+      <section aria-label="Squad" className="mt-4 flex flex-col gap-2">
+        {leave === "idle" ? (
+          <button className={outlineButton} onClick={() => setLeave("confirm")}>
+            Leave squad
+          </button>
+        ) : (
+          <>
+            <p className="text-body">
+              Leave {profile.squadName}? Your clips keep counting for them, and you can join another squad.
+            </p>
+            {leave === "error" && (
+              <p role="alert" className="text-body font-semibold text-pink">
+                Couldn&apos;t leave. Check your connection and try again.
+              </p>
+            )}
+            <button className={hotButton} onClick={onLeave} disabled={leave === "leaving"}>
+              {leave === "leaving" ? "Leaving…" : "Leave squad"}
+            </button>
+            {/* autoFocus: butonul apăsat dispare, iar focusul nu rămâne pe nimic */}
+            <button className={outlineButton} onClick={() => setLeave("idle")} disabled={leave === "leaving"} autoFocus>
+              Stay
+            </button>
+          </>
+        )}
+      </section>
     </>
   );
 }
