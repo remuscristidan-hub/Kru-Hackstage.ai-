@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Film } from "lucide-react";
+import { ArtistPin } from "@/components/artist/artist-pin";
 import { DropButton } from "@/components/artist/drop-button";
 import { DropStage } from "@/components/artist/drop-stage";
 import { initials } from "@/components/fan/initials";
@@ -74,6 +75,7 @@ export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: st
           <ReadyToFilm count={stage.ready} link={stage.link} />
           <section aria-label="Start the DROP" className="flex flex-1 flex-col items-center justify-center gap-6 rounded-card border border-pink p-6">
             <DropButton onClick={stage.start} disabled={live || stage.starting} />
+            {stage.pinNeeded && <ArtistPin onSave={stage.savePin} />}
             {stage.startError ? (
               <p role="alert" className="text-center text-body-lg font-semibold text-pink">
                 {stage.startError}
@@ -93,6 +95,7 @@ export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: st
           dropId={stage.dropId}
           endError={stage.endError}
           onRetryEnd={stage.retryEnd}
+          onPinNeeded={stage.needPin}
         />
 
         <div className="flex flex-col gap-6">

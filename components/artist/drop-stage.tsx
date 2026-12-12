@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, FastForward } from "lucide-react";
 import { outlineButton, primaryButton } from "@/components/fan/fan-button";
-import type { DropEdit, StagePhase } from "@/hooks/use-drop-stage";
+import { artistPost, PinNeeded, type DropEdit, type StagePhase } from "@/hooks/use-drop-stage";
 import { createClient } from "@/lib/supabase/client";
 
 type StageProps = {
@@ -15,6 +15,7 @@ type StageProps = {
   dropId: string | null;
   endError: boolean;
   onRetryEnd: () => void;
+  onPinNeeded: () => void;
 };
 
 const clipsLabel = (n: number) => `${n} ${n === 1 ? "clip" : "clips"}`;
@@ -31,14 +32,14 @@ const STATUS: Record<StagePhase, string> = {
 };
 
 // DropStage (componente.md): ce vede juriul pe proiector. Se citește de la 10 m, deci cifre mari și puține cuvinte
-export function DropStage({ phase, secondsLeft, collected, clips, edit, dropId, endError, onRetryEnd }: StageProps) {
+export function DropStage({ phase, secondsLeft, collected, clips, edit, dropId, endError, onRetryEnd, onPinNeeded }: StageProps) {
   return (
     <section aria-labelledby="stage-title" className="flex min-h-96 flex-col gap-6 overflow-hidden rounded-sheet bg-ink p-6">
       <p role="status" className="sr-only">
         {STATUS[phase]}
       </p>
       {phase === "ready" && edit?.videoPath ? (
-        <ReadyToPost edit={edit} videoPath={edit.videoPath} dropId={dropId} />
+        <ReadyToPost edit={edit} videoPath={edit.videoPath} dropId={dropId} onPinNeeded={onPinNeeded} />
       ) : (
         <div className="flex flex-1 flex-col justify-center gap-4">
           {phase === "idle" && (
@@ -124,7 +125,17 @@ export function DropStage({ phase, secondsLeft, collected, clips, edit, dropId, 
 }
 
 // pasul 8: „Ready to post”, video-ul, caption și hashtags (fără „#” în DB, îl pune UI-ul)
-function ReadyToPost({ edit, videoPath, dropId }: { edit: DropEdit; videoPath: string; dropId: string | null }) {
+function ReadyToPost({
+  edit,
+  videoPath,
+  dropId,
+  onPinNeeded,
+}: {
+  edit: DropEdit;
+  videoPath: string;
+  dropId: string | null;
+  onPinNeeded: () => void;
+}) {
   const bucket = createClient().storage.from("drop-edits");
   const url = bucket.getPublicUrl(videoPath).data.publicUrl;
   const downloadUrl = bucket.getPublicUrl(videoPath, { download: "kru-drop.mp4" }).data.publicUrl;
@@ -191,7 +202,7 @@ function ReadyToPost({ edit, videoPath, dropId }: { edit: DropEdit; videoPath: s
             <Download size={20} aria-hidden />
             Download
           </a>
-          {dropId && <UnlockMemories dropId={dropId} />}
+          {dropId && <UnlockMemories dropId={dropId} onPinNeeded={onPinNeeded} />}
         </div>
       </div>
     </div>
@@ -200,20 +211,22 @@ function ReadyToPost({ edit, videoPath, dropId }: { edit: DropEdit; videoPath: s
 
 // Doar pentru demo (contracte.md, Ghid §8): memories se deschid la 21 de zile după DROP; butonul le deschide acum.
 // Serverul răspunde 404 când KRU_DEMO_UNLOCK nu e pornit: atunci butonul dispare
-function UnlockMemories({ dropId }: { dropId: string }) {
+function UnlockMemories({ dropId, onPinNeeded }: { dropId: string; onPinNeeded: () => void }) {
   const [state, setState] = useState<"idle" | "busy" | "error" | "off">("idle");
   const [unlocked, setUnlocked] = useState<number | null>(null);
 
   async function unlock() {
     setState("busy");
     try {
-      const res = await fetch(`/api/drops/${dropId}/memories/unlock`, { method: "POST", signal: AbortSignal.timeout(10_000) });
+      const res = await artistPost(`/api/drops/${dropId}/memories/unlock`, { signal: AbortSignal.timeout(10_000) });
       if (res.status === 404) return setState("off");
       if (!res.ok) throw new Error(`unlock ${res.status}`);
       const body: { unlocked: number } = await res.json();
       setUnlocked(body.unlocked);
       setState("idle");
-    } catch {
+    } catch (err) {
+      // câmpul de PIN apare lângă DROP; după el, butonul se apasă din nou
+      if (err instanceof PinNeeded) onPinNeeded();
       setState("error");
     }
   }

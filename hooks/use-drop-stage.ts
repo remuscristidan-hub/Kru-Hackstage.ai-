@@ -33,8 +33,27 @@ function phaseOf(drop: Drop | null, now: number, edit: DropEdit | null): StagePh
   return "editing";
 }
 
+// PIN-ul de artist (contracte.md, „Ce e nou”, 21:15): cu KRU_ARTIST_PIN pe server, butoanele cer x-kru-artist-pin.
+// Stă doar în sessionStorage, nu în cod sau localStorage. Fără variabila pe server, ruta ignoră header-ul
+const PIN_KEY = "kru.artistPin";
+export class PinNeeded extends Error {}
+export const saveArtistPin = (pin: string) => sessionStorage.setItem(PIN_KEY, pin);
+
+// dashboard-ul n-are sesiune: un 401 de la rutele lui înseamnă doar PIN lipsă sau greșit
+export async function artistPost(url: string, init: RequestInit = {}) {
+  const headers = new Headers(init.headers);
+  const pin = sessionStorage.getItem(PIN_KEY);
+  if (pin) headers.set("x-kru-artist-pin", pin);
+  const res = await fetch(url, { ...init, method: "POST", headers });
+  if (res.status === 401) {
+    sessionStorage.removeItem(PIN_KEY);
+    throw new PinNeeded();
+  }
+  return res;
+}
+
 async function endDrop(dropId: string) {
-  const res = await fetch(`/api/drops/${dropId}/end`, { method: "POST", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  const res = await artistPost(`/api/drops/${dropId}/end`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   // al doilea apel (reîncărcare, alt tab) răspunde 200 cu același drop_edit_id, deci e tot succes
   if (!res.ok) throw new Error(`end ${res.status}`);
   // worker-ul AI ia singur rândurile queued; ruta doar confirmă, deci un eșec aici nu oprește montajul
@@ -66,6 +85,7 @@ export function useDropStage(eventId: string) {
   const [clockReady, setClockReady] = useState(false);
   const [endError, setEndError] = useState(false);
   const [endAttempt, setEndAttempt] = useState(0);
+  const [pinNeeded, setPinNeeded] = useState(false);
   // crește la fiecare clip nou și la fiecare schimbare a montajului: leaderboard-ul și rezumatul se recitesc
   const [version, setVersion] = useState(0);
   const offsetRef = useRef(0);
@@ -161,8 +181,9 @@ export function useDropStage(eventId: string) {
   useEffect(() => {
     if (!clockReady || phase !== "editing" || !drop || endedFor.current === drop.id) return;
     endedFor.current = drop.id;
-    endDrop(drop.id).catch(() => {
+    endDrop(drop.id).catch((err) => {
       endedFor.current = null;
+      if (err instanceof PinNeeded) setPinNeeded(true);
       setEndError(true);
     });
   }, [clockReady, phase, drop, endAttempt]);
@@ -245,8 +266,7 @@ export function useDropStage(eventId: string) {
     setStarting(true);
     setStartError(null);
     try {
-      const res = await fetch("/api/drops", {
-        method: "POST",
+      const res = await artistPost("/api/drops", {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ event_id: eventId }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -259,8 +279,12 @@ export function useDropStage(eventId: string) {
         return;
       }
       beginDrop(body.drop_id, body.starts_at);
-    } catch {
-      setStartError("Couldn't start the DROP. Check the connection and press again.");
+    } catch (err) {
+      // fără PIN nu pornește nimic: apăsarea de dinainte de show doar cere PIN-ul
+      if (err instanceof PinNeeded) {
+        setPinNeeded(true);
+        setStartError("Enter the artist PIN, then press DROP.");
+      } else setStartError("Couldn't start the DROP. Check the connection and press again.");
     } finally {
       setStarting(false);
     }
@@ -271,11 +295,41 @@ export function useDropStage(eventId: string) {
     setEndAttempt((n) => n + 1);
   }, []);
 
+  // PIN-ul salvat: /end picat din lipsa lui se reia singur; DROP-ul îl apasă din nou artistul
+  const savePin = useCallback(
+    (pin: string) => {
+      saveArtistPin(pin);
+      setPinNeeded(false);
+      setStartError(null);
+      if (endError) retryEnd();
+    },
+    [endError, retryEnd],
+  );
+
   // secundele rămase pe scenă: countdown-ul până la start, apoi cele 15 s de filmare
   const target = !drop ? 0 : phase === "countdown" ? drop.startsAt : drop.startsAt + CLIP_MS;
   const secondsLeft = Math.max(0, Math.ceil((target - now) / 1000));
   // bara de la „collecting”: cât a trecut din cele 15 s de după filmare, până la /end
   const collected = drop ? Math.min(1, Math.max(0, (now - drop.startsAt - CLIP_MS) / (END_AFTER_MS - CLIP_MS))) : 0;
 
-  return { phase, secondsLeft, collected, clips, edit, stats, ready, link, version, start, starting, startError, endError, retryEnd, dropId: drop?.id ?? null };
+  return {
+    phase,
+    secondsLeft,
+    collected,
+    clips,
+    edit,
+    stats,
+    ready,
+    link,
+    version,
+    start,
+    starting,
+    startError,
+    endError,
+    retryEnd,
+    dropId: drop?.id ?? null,
+    pinNeeded,
+    needPin: () => setPinNeeded(true),
+    savePin,
+  };
 }
