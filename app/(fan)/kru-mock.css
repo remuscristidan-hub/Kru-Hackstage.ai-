@@ -83,6 +83,107 @@
     }
   }
 
+  /* Vocabularul comun de mișcare (13 dec). Tot ce pulsează în buclă bate în ritmul pulse-ului DROP (2,4 s),
+     deci punctele LIVE, inelele și REC-ul pulsează împreună pe același ecran */
+  --animate-beat: beat 2.4s ease-in-out infinite;
+  @keyframes beat {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.55;
+      transform: scale(0.8);
+    }
+  }
+  /* stickerele („TOP 1”, „+10”, „MATCH”) se lipesc: vin mai mari și se așază. Rotația lor (rotate-*) e altă proprietate, deci rămâne */
+  --animate-stamp: stamp 400ms var(--ease-enter) backwards;
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: scale(1.6) rotate(-10deg);
+    }
+  }
+  /* punctele câștigate urcă și se sting (+10 după clip). both: la final rămâne invizibil, deci elementul e doar decor */
+  --animate-float-up: float-up 1.2s var(--ease-enter) both;
+  @keyframes float-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    20% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-40px);
+    }
+  }
+  /* un „nu” scurt pe câmpul cu eroare. Se repornește cu un key nou */
+  --animate-shake: shake 400ms var(--ease-enter);
+  @keyframes shake {
+    20% {
+      transform: translateX(-6px);
+    }
+    40% {
+      transform: translateX(5px);
+    }
+    60% {
+      transform: translateX(-3px);
+    }
+    80% {
+      transform: translateX(2px);
+    }
+  }
+  /* blițul la poză (snaps, poza din cont): un strat snow peste cadru care se stinge */
+  --animate-flash: flash 400ms var(--ease-exit) both;
+  @keyframes flash {
+    from {
+      opacity: 0.9;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  /* un singur val care pleacă dintr-un punct (apăsarea pe DROP, pin-ul pus pe hartă, începutul filmării) */
+  --animate-ripple: ripple 800ms var(--ease-enter) both;
+  @keyframes ripple {
+    from {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.4);
+    }
+  }
+  /* cifrele countdown-ului cad pe ecran câte una. Se repornește cu key={cifra} */
+  --animate-count-in: count-in 400ms var(--ease-enter) backwards;
+  @keyframes count-in {
+    from {
+      opacity: 0;
+      transform: scale(1.8);
+      filter: blur(8px);
+    }
+  }
+  /* „AI edit in progress” pe proiector: bara se umple și se stinge în ritmul pulse-ului DROP (2,4 s), cât lucrează AI-ul.
+     Fără animație bara stă plină (scaleX 1), deci reduced motion o lasă nemișcată */
+  --animate-scan: scan 2.4s var(--ease-enter) infinite;
+  @keyframes scan {
+    from {
+      transform: scaleX(0);
+    }
+    80% {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+    to {
+      opacity: 0;
+      transform: scaleX(1);
+    }
+  }
+
   --radius-sticker: 8px;
   --radius-zone: 12px;
   --radius-input: 14px;
