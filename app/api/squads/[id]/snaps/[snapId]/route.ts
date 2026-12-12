@@ -1,6 +1,6 @@
 import { connection } from 'next/server'
 
-import { accountMemberOf, fail, NO_STORE, snapPaths, UUID_RE } from '@/lib/db/squad-access'
+import { accountMemberOf, fail, NO_STORE, snapPaths, UUID_RE } from '@/lib/db/access'
 
 // /api/squads/[id]/snaps/[snapId] (contracte.md, Ghid §11). Doar membrii
 // squad-ului, cu cont.

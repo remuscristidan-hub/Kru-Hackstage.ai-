@@ -13,9 +13,10 @@ import { createClient } from '@/lib/supabase/server'
 // 1. Clipurile fanului din drop-clips (și ambele extensii pe fiecare drop: un
 //    retry cu altă extensie lasă un fișier nelistat).
 // 2. Poza din avatars (și dacă avatar_path e null: poate rămâne de la un flux
-//    neterminat) și pozele din squad (squad-snaps), publicate sau doar urcate.
+//    neterminat), pozele din squad (squad-snaps) și pozele pentru prieteni
+//    (friend-snaps), publicate sau doar urcate.
 // 3. Userul din Auth, hard delete. Cascada: profiles, squad_members, event_fans,
-//    messages, drop_clips, memories.
+//    messages, drop_clips, memories, squad_snaps, friendships, friend_snaps.
 // 4. Cookie-urile de sesiune se șterg în același răspuns.
 // O eroare la 1 sau 2 oprește totul înainte de user, deci un retry e sigur.
 // Montajele publice din drop-edits rămân: sunt rezultatul tuturor fanilor din
@@ -219,6 +220,25 @@ export async function DELETE(request: Request) {
       .remove(allSnapFiles.slice(start, start + REMOVE_CHUNK))
     if (removeError) {
       console.error('DELETE /api/me: snap removal failed', removeError.message)
+      return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
+    }
+    snapsRemoved += removed.length
+  }
+
+  // 2c. Pozele pentru prieteni (friend-snaps): tot folderul fanului.
+  const { data: friendFiles, error: friendListError } = await admin.storage
+    .from('friend-snaps')
+    .list(uid, { limit: REMOVE_CHUNK })
+  if (friendListError) {
+    console.error('DELETE /api/me: friend snap listing failed', friendListError.message)
+    return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
+  }
+  if (friendFiles.length > 0) {
+    const { data: removed, error: removeError } = await admin.storage
+      .from('friend-snaps')
+      .remove(friendFiles.map((file) => `${uid}/${file.name}`))
+    if (removeError) {
+      console.error('DELETE /api/me: friend snap removal failed', removeError.message)
       return fail(500, 'Could not delete your files. Nothing else was deleted; try again.')
     }
     snapsRemoved += removed.length

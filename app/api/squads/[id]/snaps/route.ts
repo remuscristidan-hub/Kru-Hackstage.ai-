@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { connection } from 'next/server'
 
-import { accountMemberOf, fail, NO_STORE, snapPaths } from '@/lib/db/squad-access'
+import { accountMemberOf, fail, NO_STORE, snapPaths } from '@/lib/db/access'
 
 // /api/squads/[id]/snaps (contracte.md, Ghid §11): pozele din squad, în stilul
 // BeReal. Doar membrii squad-ului, cu cont.

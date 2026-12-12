@@ -355,6 +355,82 @@ export type Database = {
         }
         Relationships: []
       }
+      friend_snaps: {
+        Row: {
+          back_path: string
+          caption: string | null
+          created_at: string
+          front_path: string | null
+          id: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          back_path: string
+          caption?: string | null
+          created_at?: string
+          front_path?: string | null
+          id: string
+          profile_id: string
+        }
+        Update: {
+          back_path?: string
+          caption?: string | null
+          created_at?: string
+          front_path?: string | null
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friend_snaps_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      friendships: {
+        Row: {
+          accepted_at: string | null
+          addressee_id: string
+          created_at: string
+          requester_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          addressee_id: string
+          created_at?: string
+          requester_id: string
+          status?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          addressee_id?: string
+          created_at?: string
+          requester_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friendships_addressee_id_fkey"
+            columns: ["addressee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friendships_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memories: {
         Row: {
           clip_id: string
@@ -802,6 +878,7 @@ export type Database = {
     Functions: {
       create_memories: { Args: { p_drop_id: string }; Returns: number }
       email_taken: { Args: { p_email: string }; Returns: boolean }
+      handle_available: { Args: { p_handle: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
