@@ -100,7 +100,7 @@ Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai 
 
 ### Ce e nou pentru Frontend (12 dec, 14:05)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
-- **Creditul, revizuit** (§1, 14:05): pe lângă UPDATE-ul pe clipul tău, urmărești montajul (`drop_edits` pe `drop_id`, canal separat) și la `ready` îți citești clipul o dată. Așa acoperi și „Montajul e gata” (clip nefolosit), `failed` și telefonul care nu era abonat în momentul update-ului.
+- **Creditul, revizuit** (§1, 14:05): pe lângă UPDATE-ul pe clipul tău, urmărești montajul (`drop_edits` pe `drop_id`, canal separat) și la `ready` îți citești clipul o dată. Așa acoperi și „Montajul e gata” (clip nefolosit), `failed` și telefonul care nu era abonat în momentul update-ului. *Făcut în `ff2600c`.*
 - **Dashboard, precizări** (§2, pașii 6 și 8): textul de postat cu hashtag-uri, `cities` doar dacă e > 0, `seconds_to_ready` doar la `ready`.
 - **Clip mai mic** (§1): 720p și `videoBitsPerSecond: 2_500_000`. La testul de la 13:38, un clip de 15 s a avut 12 MB și a ajuns în Storage după `/end`. *Făcut în `881346a`.*
 - **Creditul fanului** (§1): „+10 pentru squad” după upload și „Clipul tău e în montajul final” din UPDATE pe `drop_clips` (`used_in_edit`). Testat. *Făcut în `881346a`.*
