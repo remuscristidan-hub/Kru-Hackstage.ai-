@@ -98,8 +98,9 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 14:05)
+### Ce e nou pentru Frontend (12 dec, 14:35)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Creditul și după ce închizi pagina** (§1, 14:35): la testul cu 3 telefoane, fanii au închis `/drop` după „Clip sent” și nu au mai văzut creditul. Arată-l și pe Me, pe fiecare clip, și la redeschiderea `/drop`.
 - **Creditul, revizuit** (§1, 14:05): pe lângă UPDATE-ul pe clipul tău, urmărești montajul (`drop_edits` pe `drop_id`, canal separat) și la `ready` îți citești clipul o dată. Așa acoperi și „Montajul e gata” (clip nefolosit), `failed` și telefonul care nu era abonat în momentul update-ului. *Făcut în `ff2600c`.*
 - **Dashboard, precizări** (§2, pașii 6 și 8): textul de postat cu hashtag-uri, `cities` doar dacă e > 0, `seconds_to_ready` doar la `ready`.
 - **Clip mai mic** (§1): 720p și `videoBitsPerSecond: 2_500_000`. La testul de la 13:38, un clip de 15 s a avut 12 MB și a ajuns în Storage după `/end`. *Făcut în `881346a`.*
@@ -127,6 +128,9 @@ Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
   - la `failed`: un mesaj de rezervă.
 
   AI pune `used_in_edit` înainte de `ready`, deci citirea de la `ready` vede valoarea finală. UPDATE-ul pe `drop_clips` filtrat pe `profile_id` (vezi „Realtime”) merge și el, dar singur nu acoperă „nefolosit”, `failed` sau un telefon care nu era abonat în acel moment.
+- Creditul și după ce fanul închide pagina (14:35). Starea din `/drop` se pierde la închidere, iar fanii bagă telefonul în buzunar după filmare. Datele sunt în bază, deci:
+  - pe **Me**, la lista de clipuri: `.from('drop_clips').select('id, created_at, used_in_edit, drops(events(name), drop_edits(status))').eq('profile_id', profileId)`. `drops.drop_edits` vine ca obiect (unul per drop) sau `null`. `ready` + `used_in_edit` → „În montajul final”, `ready` fără → „Montajul e gata”, `failed` → „Montajul a picat”, `queued`/`processing` → „Se taie…”. Select verificat ca anon pe 12 dec, 14:33;
+  - pe **`/drop`**, la „Clip sent” păstrezi `drop_id`-ul în `localStorage`; la redeschidere, dacă există, faci aceeași verificare ca la `SUBSCRIBED` și arăți rezultatul.
 
 ### 2. Dashboard-ul artistului (`app/(artist)/artist/`), până la Checkpoint 2 (19:00)
 **Înainte:** dashboard-ul trece de la Design+Pitch la Frontend. Pașii:
