@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Schibsted_Grotesk } from "next/font/google";
+import { MotionRoot } from "@/components/fan/motion-root";
 import "./kru-mock.css";
 
 // cover: fără el, env(safe-area-inset-*) e 0 pe iPhone și tab bar-ul nu ocolește bara de home.
@@ -21,7 +22,7 @@ export default function FanLayout({ children }: LayoutProps<"/">) {
     <div
       className={`kru-fan ${bricolage.variable} ${schibsted.variable} mx-auto flex min-h-dvh w-full max-w-140 flex-col bg-black font-body text-snow`}
     >
-      {children}
+      <MotionRoot>{children}</MotionRoot>
     </div>
   );
 }

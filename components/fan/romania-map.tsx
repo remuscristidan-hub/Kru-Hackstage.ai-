@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
 import type { FeedEvent } from "@/components/fan/event-card";
+import { slow } from "@/components/fan/motion";
 
 // Conturul României, simplificat: (lng, lat), în sensul acelor de ceasornic, din colțul de nord-vest.
 // shortcut: ~70 de puncte ajung pentru un contur recognoscibil pe telefon; pentru zoom și străzi, Leaflet sau MapLibre (după demo)
@@ -31,6 +35,8 @@ const project = (lat: number, lng: number) => [(lng - WEST) * KX * UNIT, (NORTH 
 const OUTLINE = `M${BORDER.map(([lng, lat]) => project(lat, lng).map((n) => n.toFixed(1)).join(" ")).join(" L")} Z`;
 // serile din același oraș stau una lângă alta: pe toată lățimea, 44 de unități înseamnă ≥ 45 px între pin-uri la 360 px
 const SPREAD = 44;
+// orașele apar unul după altul, după ce s-a desenat conturul (400 ms)
+const popDelay = (i: number) => ({ animationDelay: `${300 + i * 50}ms` });
 
 // harta mică din țigla de Discover: doar desen, țigla întreagă e linkul spre harta mare
 export function MiniMap({ events }: { events: FeedEvent[] }) {
@@ -41,13 +47,22 @@ export function MiniMap({ events }: { events: FeedEvent[] }) {
         .filter((e) => e.lat !== null && e.lng !== null)
         .map((e) => {
           const [x, y] = project(e.lat!, e.lng!);
-          return <circle key={e.id} cx={x} cy={y} r={e.featured ? 11 : 7} className={e.featured ? "fill-lime" : "fill-snow"} />;
+          return e.featured ? (
+            // featured: un inel care pulsează în jurul pin-ului, ca pe harta unui festival „live”
+            <g key={e.id}>
+              <circle cx={x} cy={y} r={11} className="origin-center animate-pin-ping fill-lime transform-fill" />
+              <circle cx={x} cy={y} r={11} className="fill-lime" />
+            </g>
+          ) : (
+            <circle key={e.id} cx={x} cy={y} r={7} className="fill-snow" />
+          );
         })}
     </svg>
   );
 }
 
 export function RomaniaMap({ events }: { events: FeedEvent[] }) {
+  const reduce = useReducedMotion();
   const placed = events.filter((e) => e.lat !== null && e.lng !== null);
   const missing = events.length - placed.length;
   // serile din același oraș au aceleași coordonate (contracte.md: pentru demo, cele ale orașului)
@@ -56,7 +71,7 @@ export function RomaniaMap({ events }: { events: FeedEvent[] }) {
     const [x, y] = project(list[0].lat!, list[0].lng!);
     // primul pin stă pe oraș, celelalte spre est (la vest de Cluj e Oradea); x = mijlocul grupului, pentru etichetă
     return { city, x: x + ((list.length - 1) / 2) * SPREAD, y, list };
-  });
+  }).toSorted((a, b) => a.x - b.x);
 
   return (
     <section aria-labelledby="map-title" className="flex flex-col gap-3">
@@ -66,15 +81,24 @@ export function RomaniaMap({ events }: { events: FeedEvent[] }) {
       {/* pe toată lățimea ecranului: altfel pin-urile din același oraș nu mai au loc de 44 px fiecare */}
       <div className="relative -mx-6">
         <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="h-auto w-full" aria-hidden>
-          <path d={OUTLINE} className="fill-ink stroke-snow/30" strokeWidth={1.5} strokeLinejoin="round" />
-          {cities.map((c) => (
-            <text key={c.city} x={c.x} y={c.y + 26} textAnchor="middle" className="fill-snow text-chip">
+          {/* conturul se desenează, apoi apar orașele și pin-urile, de la vest la est */}
+          <motion.path
+            d={OUTLINE}
+            className="fill-ink stroke-snow/30"
+            strokeWidth={1.5}
+            strokeLinejoin="round"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={reduce ? { duration: 0 } : slow} // MotionConfig nu oprește pathLength; initial rămâne la fel ca pe server
+          />
+          {cities.map((c, i) => (
+            <text key={c.city} x={c.x} y={c.y + 26} textAnchor="middle" style={popDelay(i)} className="animate-fade-in fill-snow text-chip">
               {c.city}
             </text>
           ))}
         </svg>
         <ul aria-label="Events on the map" className="absolute inset-0">
-          {cities.flatMap((c) =>
+          {cities.flatMap((c, ci) =>
             c.list.map((e, i) => {
               const x = c.x + (i - (c.list.length - 1) / 2) * SPREAD;
               return (
@@ -88,7 +112,10 @@ export function RomaniaMap({ events }: { events: FeedEvent[] }) {
                     aria-label={`${e.name}, ${e.city}, ${e.date}`}
                     className="flex size-11 items-center justify-center rounded-full"
                   >
-                    <span className={e.featured ? "size-6 rounded-full border-2 border-black bg-lime" : "size-3 rounded-full bg-snow"} />
+                    <span
+                      style={popDelay(ci)}
+                      className={`animate-pop ${e.featured ? "size-6 rounded-full border-2 border-black bg-lime" : "size-3 rounded-full bg-snow"}`}
+                    />
                   </Link>
                 </li>
               );

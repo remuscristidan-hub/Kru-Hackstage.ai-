@@ -3,7 +3,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 import { Compass, Flame, MapPin, User, Users } from "lucide-react";
+import { enter } from "@/components/fan/motion";
 
 const tabs = [
   { href: "/discover", label: "Discover", Icon: Compass },
@@ -29,12 +31,12 @@ export function TabBar() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-w-14 flex-col items-center gap-1 text-tab ${active ? "font-bold text-snow" : "text-snow/60"}`}
+            className={`group flex min-w-14 flex-col items-center gap-1 text-tab transition-colors duration-250 ${active ? "font-bold text-snow" : "text-snow/60"}`}
           >
-            <span
-              className={`flex h-8 w-14 items-center justify-center rounded-tile transition-colors duration-150 motion-reduce:transition-none ${active ? "bg-lime text-ink" : ""}`}
-            >
-              <Icon size={20} aria-hidden />
+            <span className="relative flex h-8 w-14 items-center justify-center transition-transform duration-150 group-active:scale-90">
+              {/* pastila lime alunecă de la tab-ul vechi la cel nou (layoutId); la reduced motion, MotionRoot o mută direct */}
+              {active && <motion.span layoutId="tab-pill" aria-hidden className="absolute inset-0 rounded-tile bg-lime" transition={enter} />}
+              <Icon size={20} aria-hidden className={`relative transition-colors duration-250 ${active ? "text-ink" : ""}`} />
             </span>
             {label}
           </Link>

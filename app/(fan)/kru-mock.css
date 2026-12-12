@@ -26,6 +26,63 @@
     }
   }
 
+  /* design-system.md, Mișcare: ease-enter și ease-exit (clasele ease-enter, ease-exit); duratele 150 / 250 / 400 ms.
+     Aceleași valori pentru motion/react sunt în components/fan/motion.ts */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+
+  /* intrarea pe ecran. backwards, nu both: după animație nu rămâne niciun transform
+     (un transform rămas ar face din element containerul elementelor fixed din interior). Întârzierea vine din style */
+  --animate-rise: rise 400ms var(--ease-enter) backwards;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+  /* tab nou: doar opacitate, din același motiv */
+  --animate-fade-in: fade-in 250ms var(--ease-enter) backwards;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  /* cardul de squad vine din teanc */
+  --animate-deal: deal 400ms var(--ease-enter) backwards;
+  @keyframes deal {
+    from {
+      opacity: 0;
+      transform: translateY(24px) rotate(-4deg);
+    }
+  }
+  /* pin-urile de pe hartă */
+  --animate-pop: pop 400ms var(--ease-enter) backwards;
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0);
+    }
+  }
+  /* inelul din jurul serilor featured de pe hartă, același ritm ca pulse-ul DROP */
+  --animate-pin-ping: pin-ping 2.4s var(--ease-enter) infinite;
+  @keyframes pin-ping {
+    from {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.6);
+    }
+  }
+  /* banda cu artiști din Discover: conținutul e de două ori, deci -50% e o buclă fără cusătură */
+  --animate-marquee: marquee 32s linear infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
   --radius-sticker: 8px;
   --radius-zone: 12px;
   --radius-input: 14px;
@@ -124,4 +181,79 @@
 }
 .kru-fan :where(p, li) {
   text-wrap: pretty;
+}
+
+/* design-system.md, Mișcare: „totul se oprește la prefers-reduced-motion: reduce”.
+   Animațiile CSS de intrare au fill backwards, deci fără ele elementele sunt direct în starea finală */
+@media (prefers-reduced-motion: reduce) {
+  .kru-fan *,
+  .kru-fan *::before,
+  .kru-fan *::after {
+    animation: none !important;
+    transition-duration: 0s !important; /* apăsările (active:scale) și culorile se schimbă pe loc */
+  }
+}
+
+/* Tranzițiile între ecrane (React <ViewTransition>, node_modules/next/dist/docs/app/guides/view-transitions.md).
+   Discover → seară: țigla se transformă în fața serii din header (morph), restul alunecă spre stânga; înapoi, invers */
+::view-transition {
+  /* click-urile din timpul tranziției ajung la pagină, nu se pierd */
+  pointer-events: none;
+}
+::view-transition-group(.morph) {
+  animation-duration: 400ms;
+  animation-timing-function: var(--ease-enter);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-via-blur;
+}
+::view-transition-old(.nav-forward) {
+  --slide-offset: -60px;
+  animation:
+    150ms var(--ease-exit) both vt-fade reverse,
+    400ms var(--ease-enter) both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 60px;
+  animation:
+    250ms var(--ease-enter) 150ms both vt-fade,
+    400ms var(--ease-enter) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 60px;
+  animation:
+    150ms var(--ease-exit) both vt-fade reverse,
+    400ms var(--ease-enter) both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -60px;
+  animation:
+    250ms var(--ease-enter) 150ms both vt-fade,
+    400ms var(--ease-enter) both vt-slide;
+}
+@keyframes vt-via-blur {
+  30% {
+    filter: blur(3px);
+  }
+}
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-slide {
+  from {
+    translate: var(--slide-offset);
+  }
+  to {
+    translate: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
 }
