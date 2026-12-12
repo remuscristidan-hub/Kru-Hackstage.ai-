@@ -41,7 +41,7 @@ Pașii sunt cei din [[contracte]], „Fluxul DROP”.
 ## Status live
 Doar Frontend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
 - **Acum:** fluxul de aur merge pe producție, testat pe telefon: `/join` → `/drop` cu camera → countdown după `/api/time` → 15 s → upload prin `/clips` → +10 pe `/battles`
-- **Urmează:** Squad + chat (03), apoi restul ecranelor. De curățat înainte de demo (Backend): drop-urile, clipurile și profilurile de test
+- **Urmează:** dashboard-ul artistului (după acordul echipei pe ownership), feed-ul cu EventCard, Squad + chat (03). Gata pe `/drop`: starea `ended` și „Join again” la 401/403
 - **Blocat de:** —
 - **Am nevoie de la:** Backend: curățarea datelor de test înainte de demo. Design+Pitch: confirmarea paletei N3a și tokens în `globals.css` (până atunci aplicația de fan folosește mock-ul `app/(fan)/kru-mock.css`), Button `lg` de 56 px, TabBar
-- **Actualizat:** 12:11
+- **Actualizat:** 12:21

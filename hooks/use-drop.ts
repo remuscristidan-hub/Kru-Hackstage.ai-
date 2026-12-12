@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 export const CLIP_MS = 15_000;
 
 type Drop = { dropId: string; startsAt: number };
-export type DropPhase = "ready" | "countdown" | "recording" | "uploading" | "sent" | "error";
+export type DropPhase = "ready" | "countdown" | "recording" | "uploading" | "sent" | "error" | "rejoin" | "ended";
 
 // iOS Safari scoate mp4, Chrome webm. Contractul le acceptă pe amândouă.
 function pickFormat() {
@@ -39,7 +39,7 @@ async function uploadClip(dropId: string, squadId: string, clip: Blob, ext: stri
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ squad_id: squadId, ext, duration_ms: durationMs }),
   });
-  if (!res.ok) throw new Error(`clips ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`clips ${res.status}`), { status: res.status });
   const { path, token } = (await res.json()) as { path: string; token: string };
   const { error } = await createClient()
     .storage.from("drop-clips")
@@ -71,6 +71,10 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
         setNow(Date.now());
         setPhase("countdown");
       })
+      .on("broadcast", { event: "ended" }, () =>
+        // cine a trimis deja clipul rămâne pe „Clip sent”; restul văd finalul
+        setPhase((current) => (current === "uploading" || current === "sent" ? current : "ended")),
+      )
       .subscribe((status) => {
         if (status === "SUBSCRIBED") channel.track({ profile_id: profileId, squad_id: squadId });
       });
@@ -86,8 +90,10 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
     try {
       await uploadClip(drop.dropId, profile.squadId, blob, ext, durationMs);
       setPhase("sent");
-    } catch {
-      setPhase("error");
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      // 401 fără sesiune, 403 nu e în squad: un join nou le repară pe amândouă. 409: drop-ul s-a terminat
+      setPhase(status === 401 || status === 403 ? "rejoin" : status === 409 ? "ended" : "error");
     }
   }
 

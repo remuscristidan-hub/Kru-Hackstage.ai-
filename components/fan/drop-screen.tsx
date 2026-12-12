@@ -16,6 +16,8 @@ const TITLES: Record<DropPhase, string> = {
   uploading: "Sending your clip",
   sent: "Clip sent",
   error: "Clip not sent",
+  rejoin: "Join your squad again",
+  ended: "The DROP is over",
 };
 
 export function DropScreen() {
@@ -87,6 +89,20 @@ export function DropScreen() {
       ) : phase === "sent" ? (
         <>
           <p className="text-body-lg">+10 points for {profile.squadName ?? "your squad"}.</p>
+          <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
+            See the leaderboard
+          </Link>
+        </>
+      ) : phase === "rejoin" ? (
+        <>
+          <p role="alert" className="text-body font-semibold text-pink">Your session ran out. Join again, then retry.</p>
+          <Link href={`/join/${profile.squadId}`} className={buttonVariants({ size: "lg", className: BUTTON })}>
+            Join again
+          </Link>
+        </>
+      ) : phase === "ended" ? (
+        <>
+          <p className="text-body-lg">The AI is cutting tonight&apos;s clip. Keep this screen open for the next DROP.</p>
           <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
             See the leaderboard
           </Link>
