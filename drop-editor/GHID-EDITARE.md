@@ -475,6 +475,51 @@ D4 („321 whip”) și D7 („321 accelerat”) sunt cele două montaje alese d
 
 **Neverificat:** nu l-a ascultat nimeni cap-coadă, iar contrastul textului roșu pe bandă e măsurat doar cu ochiul.
 
+### 8.4 Varianta aleasă acum: E8 „Poveste” (13 dec)
+
+**Runda a șasea.** Patru variante din E4:
+- E5 Stivă: cuvintele rămân pe ecran, rând sub rând.
+- E6 Zoom: ultimul cuvânt se repede spre cameră, până în punct, și ecranul se face roșu înainte de drop.
+- E7 Accelerat: cuvintele au ritmul din D7.
+- E8 Poveste: fraza continuă și după drop.
+
+Dan a lăsat alegerea la Claude. **Am ales E8.** E rețeta implicită pentru agent, în locul lui „3·2·1 DROP” (§8.1), care rămâne a doua variantă.
+
+**De ce E8.**
+- Are cel mai mult sens: montajul spune ce face kru, de la început până la sfârșit. „ONE MOMENT. EVERY ANGLE.”, drop-ul arată toate telefoanele, apoi „FILMED BY” și „THE CROWD.”, pe începutul măsurilor 3 și 4.
+- Textul e adevărat pentru orice DROP, cu orice filmări, deci agentul îl poate folosi fără să-l schimbe. Caption-ul de postat rămâne separat.
+- Păstrează stilul E4, pe care l-a ales Dan.
+- E6 (zoom-ul) are cel mai puternic moment de drop. Rămâne varianta pentru o piesă cu drop foarte tare.
+
+**Pe beat-uri** (Regina de la 53,37 s, drop-ul la 56,04 s; cadrele ca în §8.3):
+
+| Beat | Frame-uri | Ce |
+|---|---|---|
+| 0–3 | 20, 20, 20, 17 + 3 | build-ul din E4: „ONE”, „MOMENT.”, „EVERY”, „ANGLE.” (roșu, pe bucla de stutter), apoi 3 frame-uri negre |
+| 4 (drop) | 20 | L11.7, lumina se face galbenă, cu flash 0,75 și `punch` |
+| 5 | 3 × 6 + 2 | 7 unghiuri diferite |
+| 6–7 | 20, 20 | L12.333, apoi explozia de lumină de pe ecranul unui telefon (S13.333) |
+| 8 (măsura 3) | 20 | **„FILMED BY”**, peste L13.6 color (telefon ridicat), cu pop |
+| 9–11 | 20 fiecare | grilă 2×2 de telefoane, grilă de 3 telefoane, L17.5 cu whiteout de 2 frame-uri |
+| 12 (măsura 4) | 1, 1, 2, 3, 1, 4, 8 | **„THE CROWD.”** stă fix, fără pop, cât se schimbă dedesubt cele 7 poze înghețate |
+| 13–15 | 20, 20, 12 + 8 | L23.7, L20.3, L19.7, apoi split pe două |
+| 16–18 | 1 + 1 + 1 + 57 | oglindă, caleidoscop, un frame simplu, apoi hold pe ecranul unui telefon |
+| 19 | 20 | „kru.” |
+
+**Textul după drop.**
+- „FILMED BY” și „THE CROWD.” au câte 800 px, în `snow`, pe aceeași bandă `black` de 300 px, la 60%.
+- „THE CROWD.” nu are pop, pentru că primul cadru de sub el durează un singur frame. Cuvântul fix, cu pozele care se schimbă dedesubt, e chiar efectul.
+
+**Rezultat** (după reparația `rotw` din §8.3):
+- 6 schimbări de luminozitate în cea mai rea fereastră, la 11,70 s (la limită).
+- Kick-urile cad la 0–20 ms după tăieturi.
+- −13,3 LUFS, 16,5 MB, 13,33 s.
+
+**Neverificat:**
+- nu l-a ascultat nimeni cap-coadă;
+- „THE CROWD.” apare peste fețe din sală. Într-un DROP real, acolo sunt fanii care au acceptat „Your clip may appear in this drop's public video”;
+- montajul e făcut din filmările lui Dan, nu din clipuri de DROP filmate în același timp de mai multe telefoane.
+
 ## 9. Ce propunem pentru pipeline-ul AI (`scripts/ai/`)
 
 Zona e a owner-ului AI: Dan îi trimite propunerea în chatul echipei, iar AI decide ce intră.

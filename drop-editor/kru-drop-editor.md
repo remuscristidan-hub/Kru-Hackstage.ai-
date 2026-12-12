@@ -87,9 +87,32 @@ General rules:
 - **Keep real camera flashes** found in the clips at a cut; never fake them.
 - **Do not use:** person cut-outs, datamosh, per-cut tint changes, lens-flare assets, slow motion outside the final hold, punch-ins outside the drop.
 
-## Chosen recipe: 3-2-1 DROP (default since 12 Dec)
+## Chosen recipe: kinetic line (default since 13 Dec)
 
-The team picked this one out of 8 test edits. Use it unless the user asks for the generic plan above. On screen, the app's countdown runs beat by beat, then the drop lands on a real flash from the room. Reasons and measurements: `GHID-EDITARE.md` §8.1.
+Picked in the 6th round as E8, "poveste" (`GHID-EDITARE.md` §8.4). Use it unless the user asks for 3-2-1 DROP or for the generic plan above. The edit says what kru does, in kru's own words. The build spells "ONE MOMENT. EVERY ANGLE." and the drop shows the same moment from every phone. "FILMED BY" and "THE CROWD." then land on bars 3 and 4. The words are fixed: they are true for every DROP, so never write new ones per drop and never use lyrics. The caption to post is a separate thing.
+
+Track start, length and frame maths are the same as in 3-2-1 DROP below.
+
+| Beat | Frames | Shot | Effects |
+|---|---|---|---|
+| 0 | 20 | `bw` shot | `kinetic_word` "ONE" |
+| 1 | 20 | another `bw` shot | `kinetic_word` "MOMENT." |
+| 2 | 20 | another `bw` shot | `kinetic_word` "EVERY" |
+| 3 | 17 + 3 | `stutter5` loop, then 3 frames of `black` | `bw`; `kinetic_word` "ANGLE." in `red` |
+| 4 (drop) | 20 | a shot with one real flash or change of light | colour returns; `flash_cut` 0.75 and `punch` |
+| 5 | 3 × 6 + 2 | 7 different phones | — |
+| 6–7 | 20 each | 1-beat shots; a burst of light from a phone screen on 7 | — |
+| 8 | 20 | a phone held up, in colour | `kinetic_word` "FILMED BY" (800 px) |
+| 9–10 | 20 each | `grid` of 4 phones, then of 3 | — |
+| 11 | 20 | 1-beat shot | `whiteout_strobe` on 2 frames, ending 1 frame before the cut |
+| 12 | 1, 1, 2, 3, 1, 4, 8 | `freeze` burst | "THE CROWD." (800 px) on every frame, no pop: the word stays still while the photos cut under it |
+| 13–15 | 20, 20, 12 + 8 | 1-beat shots, then `two_up` | — |
+| 16 | 1 + 1 + 1, then 57 | micro-burst `mirror`, `kaleido`, plain; then a hold on a phone screen | — |
+| 19 | 20 | the kru wordmark on black | squash 3 frames, overshoot 2 |
+
+## Alternative recipe: 3-2-1 DROP (default on 12 Dec)
+
+The team picked this one out of 8 test edits, before the kinetic line. Use it when the user asks for the countdown. On screen, the app's countdown runs beat by beat, then the drop lands on a real flash from the room. Reasons and measurements: `GHID-EDITARE.md` §8.1.
 
 - **Where the track starts:** one bar before a drop (bass up by 6 dB or more), so the drop lands on beat 4: 2.67 s at 90 BPM.
 - **Length:** 5 bars. At 90 BPM a beat is 20 frames and a 16th is 5 frames; at another tempo keep the beats and recompute the frames.
@@ -156,6 +179,7 @@ All verified on ffmpeg 9.1. They go in the per-shot chain after the scale/crop t
 | `punch` | the drop shot (3-2-1 DROP) | `scale=w='2*trunc(1080*(1+0.14*exp(-n*0.22))/2)':h=-2:eval=frame,crop=1080:1920` | whole shot |
 | `stutter5` | the last beat before the drop (3-2-1 DROP); no grey frame | `trim=end_frame=5,loop=loop=K:size=5:start=0,setpts=N/30/TB`, `K` = frames/5 | 5-frame cycle |
 | `countdown_chip` / DROP sticker | a `bw` shot | a PNG chip (`punk` fill, `ink` digit, Bricolage, pill radius) as a 2nd input: `[1:v]format=rgba,scale=330:-1,rotate=R*PI/180:c=none:ow=rotw(R*PI/180):oh=roth(R*PI/180)[st];[shot][st]overlay=(W-w)/2:(H-h)/2:shortest=1` (DROP sticker: width 640). `rotw()` and `roth()` take the angle: `rotw(iw)` reads the width as an angle in radians and crops the PNG | whole shot |
+| `kinetic_word` | a shot of the kinetic line | `drawbox=x=0:y=(ih-300)/2:w=iw:h=300:color=0x0E0E0E@0.6:t=fill` on the shot, then the word PNG (`snow` Bricolage; the last build word in `red`) as a 2nd input with `-framerate 30 -loop 1`: `[1:v]format=rgba,scale=W:-1,scale=w='2*trunc(iw*P/2)':h='2*trunc(ih*P/2)':eval=frame[w];[shot][w]overlay=(W-w)/2:(H-h)/2:shortest=1`, with `P` = `if(lt(n\,3)\,0.55+0.15*n\,if(lt(n\,5)\,1.12-0.04*(n-3)\,1+0.004*(n-5)))`. `W` = 820 px for the longest build word, the same letter height for the rest; never wider than ~830 px | whole shot |
 | `fade_out` | the last beat, only for a non-looping export | `fade=t=out:st=X:d=B` and `afade=t=out:st=X:d=B` | 1 beat |
 
 Do not use: contrast in `eq` for flashes (it darkens dark club footage instead of brightening it), `drawtext` (missing here), a global LUT or a black lift (§5 of the guide).
