@@ -344,6 +344,95 @@ Dan a ales-o dintre 8 montaje de test, făcute pe filmări din club și pe Regin
 
 Rezultatul final: 3 flash-uri/s în cea mai rea secundă (la limită), −13,5 LUFS, 16 MB. Kick-urile cad la 0–13 ms după tăieturi; doar unul cade cu 27 ms înaintea tăieturii.
 
+### 8.2 Cele mai bune: D4 și D7, și cum s-au făcut (12 dec)
+
+D4 („321 whip”) și D7 („321 accelerat”) sunt cele două montaje alese de Dan în runda a patra. Amândouă pornesc de la D2 (§8.1). Mai jos e tot procesul, ca să poată fi refăcut.
+
+**1. Cerința.** Primele 4 montaje (tăiate dintr-un montaj public) au fost respinse ca „meaningless”. De atunci, fiecare montaj trebuie:
+- să aibă o idee sau să fie pe beat;
+- să folosească efectele din referințe (§4);
+- să fie tăiat din filmările lui Dan de la concert.
+
+**2. Materialul.**
+- **Filmările:** două clipuri verticale de la concertul Noua Unspe, 1080×1920, 30 fps: unul de 86,6 s și unul de 26,5 s. Ce se vede: telefoane ridicate, scena cu ecranul „NOUA UNSPE”, mâini, un selfie de grup (filmat cu telefonul întors, îndreptat cu `transpose=2`).
+- **Harta cadrelor:** foi de cadre la 3 fps pentru conținut și luminanța medie a fiecărui frame (`signalstats`) pentru lumină.
+- **Evenimentele de imagine,** fixate pe frame:
+  - luminile din club schimbă culoarea o dată pe beat, la ~90 BPM;
+  - flash-uri reale: unul singur sau două la rând;
+  - explozii de lumină de pe ecranele telefoanelor;
+  - mișcările bruște ale camerei (whip).
+- **Filmările nu intră în repo:** apar oameni reali.
+
+**3. Muzica.**
+- Piese de la artistul din filmări: Regina (90,0 BPM) și Zodiac (89,9 BPM). Luminile din club bat pe același tempo, deci tăieturile pe beat cad și pe schimbările de lumină.
+- La 90 BPM, un beat are exact 20 de frame-uri, o bară 80, iar 5 bare fac 13,33 s.
+- Harta piesei, bară cu bară (basul sub 150 Hz, pauzele):
+  - drop-uri în Regina la 2,704 s, 56,04 s, 88,04 s și 109,37 s;
+  - o pauză aproape mută la 98,45–98,70 s;
+  - Zodiac e plată, fără drop.
+- Kick-ul cade pe beat-urile 1, 3 și pe „și”-ul lui 3, iar snare-ul pe 2 și 4.
+- Fiecare montaj pornește cu o bară înaintea unui drop, deci drop-ul cade la 2,67 s.
+
+**4. Rundele.**
+
+| Runda | Montaje | Ales |
+|---|---|---|
+| 2 | A telefoanele din sală, B selfie-ul, C luminile pe beat, D efectele de drop | A și D |
+| 3 | A2 zoom în telefon, A3 grila de telefoane, D2 3·2·1, D3 whip-urile camerei | D2 |
+| 4 | D4 = D2 + D3, D5 3·2·1 pe breakdown, D6 3·2·1 în telefon, D7 3·2·1 accelerat | **D4 și D7** |
+
+**5. D4 – 321 whip** (Regina de la 106,70 s, drop-ul la 109,37 s). Ideea: numărătoarea din aplicație, apoi energia drop-ului ținută pe începutul măsurilor.
+
+| Beat | Frame-uri | Ce | De ce |
+|---|---|---|---|
+| 0–2 | 3 × 20 | chip-urile „3”, „2”, „1” peste scena alb-negru | numărătoarea din aplicație; chip-ul apare cu un pop (squash 3 frame-uri, overshoot 2), fix pe kick |
+| 3 | 17 + 3 | bucla de stutter pe o șaisprezecime, cu stickerul DROP, apoi 3 frame-uri negre | tensiunea dinaintea drop-ului; negrul face flash-ul să lovească mai tare |
+| 4 (drop) | 20 | flash-ul real din sală, cu `punch` | drop-ul e un eveniment real, nu un efect |
+| 5 | 3 + 15 + 2 | negativ, oglindă, caleidoscop (câte 1 frame), apoi 5 telefoane × 3 frame-uri | micro-rafala din referințe, apoi „același moment, alte telefoane” |
+| 6–7 | 20 + 17 + 3 | mâini sus, apoi un whip real al camerei | whip-ul intră pe începutul măsurii 3 |
+| 8–9 | 18 + 2 + 20 | 2 frame-uri negre, apoi o explozie reală de lumină | cadrul întunecat dinaintea flash-ului (§4.1) |
+| 10–11 | 17 + 3, 1 + 19 | glitch pixelat de 3 frame-uri, un frame luminos pe snare | un singur glitch pe măsură |
+| 12 | 1, 1, 2, 3, 1, 4, 8 | rafala de fotografii înghețate | pe începutul măsurii 4 |
+| 13–15 | 20, 17 + 3, 12 + 8 | al doilea whip real, apoi artistul sus și un telefon jos | split-ul pe jumătatea de beat dinaintea măsurii 5 |
+| 16–19 | 3 + 57, 20 | micro-rafală, hold, apoi „kru.” | finalul |
+
+**6. D7 – 321 accelerat** (Regina de la început, drop-ul la 2,70 s). Ideea: numărătoarea se grăbește ca un build: fiecare cifră ține jumătate cât cea dinainte.
+
+| Beat | Frame-uri | Ce | De ce |
+|---|---|---|---|
+| 0–1 | 40 | „3” peste telefoane, alb-negru | 2 beat-uri |
+| 2 | 20 | „2” | 1 beat |
+| 3 | 10 + 10 | „1”, apoi DROP, peste aceeași buclă de 5 frame-uri | o jumătate și un sfert de beat; bucla rulează continuu, fără negru |
+| 4 (drop) | 20 | lumina care se face galbenă, cu flash 0,75 și `punch` | drop-ul cade pe schimbarea reală de lumină |
+| 5 | 3 + 15 + 2 | micro-rafală și rafala de telefoane | ca în D4 |
+| 6–15 | | aceeași schemă ca D4: whip, negru și explozie de lumină, pixel, fotografii înghețate, al doilea whip, split | — |
+| 16–19 | 3 + 57, 20 | micro-rafală, hold pe ecranul unui telefon, „kru.” | finalul rămâne pe telefon, ideea kru |
+
+**7. Cum se randează.**
+- Fiecare cadru e un segment ffmpeg separat:
+  - 1080×1920, 30 fps;
+  - grade `eq=contrast=1.06:saturation=1.18` și `vignette=PI/5`;
+  - alb-negru `hue=s=0,eq=contrast=1.12`;
+  - lungimea în frame-uri: `round(poziție_în_beats × 20)`, ca să nu se adune erori de rotunjire.
+- Segmentele se lipesc cu concat. Eticheta „AI edit” e la (90, 280) de la primul la ultimul frame.
+- Piesa începe cu o jumătate de frame mai devreme, ca tăietura să cadă chiar înaintea loviturii. Are fade de 20 ms la intrare și 80 ms la ieșire, `loudnorm=I=-14:TP=-1.5`, apoi H.264 CRF 18 și AAC 192 kb/s.
+- Textul (chip-urile, DROP, „kru.”) e randat ca PNG: ffmpeg-ul de aici nu are `drawtext`.
+- Lângă fiecare video se scrie EDL-ul (JSON): fiecare cadru cu timpul, numărul de frame-uri, beat-ul și efectele.
+
+**8. Verificarea și ce a picat.**
+- La fiecare montaj: `flashcheck.py`, kick-urile față de tăieturi, `ebur128`, durata video = durata audio și foi de cadre la 6 fps, plus frame cu frame pe drop.
+- Ce a picat pe drum (D4 a trecut din prima):
+  - în D5, drop-ul era pe o explozie care pâlpâie, cu negativul imediat după;
+  - în D7, cifra „1” sărea înapoi la începutul buclei, iar negrul dinaintea flash-ului adăuga 2 schimbări.
+- Reparațiile:
+  - drop-ul mutat pe un flash simplu;
+  - „1” și DROP pe aceeași buclă de 5 frame-uri (10 frame-uri = 2 bucle), fără negru.
+- Rezultat:
+  - D4: 3 flash-uri/s în cea mai rea secundă, −13,5 LUFS, 16 MB;
+  - D7: 3 flash-uri/s, −14,3 LUFS, 16,7 MB;
+  - la amândouă, kick-urile cad la 0–13 ms după tăieturi, cu o singură excepție, la −27 ms.
+- **Neverificat:** nimeni nu le-a ascultat cu atenție cap-coadă. Flash-urile nu au trecut printr-un test PEAT. În D7, cadrul cu „3” se întunecă la mijloc (așa e filmarea).
+
 ## 9. Ce propunem pentru pipeline-ul AI (`scripts/ai/`)
 
 Zona e a owner-ului AI: Dan îi trimite propunerea în chatul echipei, iar AI decide ce intră.

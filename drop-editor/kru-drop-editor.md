@@ -111,6 +111,10 @@ The team picked this one out of 8 test edits. Use it unless the user asks for th
 | 16 | 1 + 1 + 1, then 57 | micro-burst `mirror`, `kaleido`, plain; then a hold | — |
 | 19 | 20 | the kru wordmark on black | squash 3 frames, overshoot 2 |
 
+**The two best variants (4th round, `GHID-EDITARE.md` §8.2, with the whole process):**
+- **D4, "321 whip":** the table above, plus the chips and the DROP sticker pop on the kick: scale 0.55 → 1.12 → 1 over 5 frames. It also adds D3's moves: a real camera whip (3 frames) into bars 3 and 5, 2 black frames before a real burst of light, and one 3-frame `pixelate` per bar.
+- **D7, "321 accelerat":** the countdown speeds up like a build. "3" lasts 2 beats, "2" 1 beat, "1" half a beat and DROP the last half beat, on one shared 5-frame `stutter5` loop with no black before the drop. The drop lands on a real change of light, and the edit ends held on a phone screen.
+
 **Flash limit on club footage.** Every test edit failed `flashcheck.py` on its first render. Pick shots this way:
 - **Strobe lights** change on every beat, so for holds and 1-beat shots use steady stretches: over 0.7 s, no luma change of 12 levels or more, and at most 15 levels between the brightest and the darkest frame.
 - **The drop shot** has one flash, not two.
