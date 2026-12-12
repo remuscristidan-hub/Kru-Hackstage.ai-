@@ -1,0 +1,43 @@
+// mock: înlocuiește cu components/brand/tab-bar (Design+Pitch)
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Compass, Flame, MapPin, User, Users } from "lucide-react";
+
+const tabs = [
+  { href: "/discover", label: "Discover", Icon: Compass },
+  { href: "/squads", label: "Squads", Icon: Users },
+  { href: "/live", label: "Live", Icon: MapPin },
+  { href: "/hype", label: "Hype", Icon: Flame },
+  { href: "/me", label: "Me", Icon: User },
+] as const;
+
+export function TabBar() {
+  const pathname = usePathname();
+
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 mx-auto flex h-21 w-full max-w-140 items-start justify-between border-t border-line bg-snow px-6 pt-2"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    >
+      {tabs.map(({ href, label, Icon }) => {
+        const active = pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`flex flex-col items-center gap-1 text-tab ${active ? "font-bold text-ink" : "text-ink/60"}`}
+          >
+            <span className={`flex h-8 w-14 items-center justify-center rounded-tile ${active ? "bg-punk" : ""}`}>
+              <Icon size={20} aria-hidden />
+            </span>
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
