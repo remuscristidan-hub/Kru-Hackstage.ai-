@@ -1,18 +1,12 @@
 "use client";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { initials } from "@/components/fan/initials";
 import { SquadName } from "@/components/fan/squad-name";
 import { useFanProfile } from "@/hooks/use-join-squad";
 import { useSquadPoints } from "@/hooks/use-squad-points";
 
 const AVATAR_COLORS = ["bg-lime text-ink", "bg-pink text-ink", "bg-snow text-ink"];
-
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("");
 
 export function Leaderboard({ eventId }: { eventId: string }) {
   const { rows, error } = useSquadPoints(eventId);

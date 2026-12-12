@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { SquadSwipe } from "@/components/fan/discover";
+import { formatEventDate } from "@/components/fan/event-date";
+import { createClient } from "@/lib/supabase/server";
+
+export default async function Page({ params }: PageProps<"/discover/[eventId]">) {
+  const { eventId } = await params;
+  const supabase = await createClient();
+  // un ID care nu e uuid dă eroare de la Postgres, deci tot 404
+  const { data: e } = await supabase
+    .from("events")
+    .select("name, city, starts_at, kind, squads(id, name, max_members, vibe_tags, squad_members(count))")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (!e) notFound();
+
+  return (
+    <>
+      <header className="flex flex-col gap-2">
+        <Link href="/discover" aria-label="Back to events" className="flex size-11 items-center justify-center rounded-full border border-pink">
+          <ArrowLeft size={20} aria-hidden />
+        </Link>
+        <p className="text-label text-snow/70 uppercase">
+          {e.name} · {e.city}
+        </p>
+        <h1 className="font-display text-display-sm">
+          Pick your <span className="text-lime">squad</span>.
+        </h1>
+      </header>
+      <SquadSwipe
+        event={{
+          name: e.name,
+          kind: e.kind,
+          date: formatEventDate(e.starts_at),
+          squads: e.squads.map((s) => ({
+            id: s.id,
+            name: s.name,
+            maxMembers: s.max_members,
+            members: s.squad_members[0]?.count ?? 0,
+            tags: s.vibe_tags,
+          })),
+        }}
+      />
+    </>
+  );
+}

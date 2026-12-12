@@ -9,95 +9,42 @@ import { buttonVariants } from "@/components/ui/button";
 import { SquadName } from "@/components/fan/squad-name";
 
 type FeedSquad = { id: string; name: string; maxMembers: number; members: number; tags: string[] };
-export type FeedEvent = {
-  id: string;
-  name: string;
-  city: string;
-  kind: string;
-  featured: boolean;
-  date: string;
-  squads: FeedSquad[];
-};
+export type SwipeEvent = { name: string; kind: string; date: string; squads: FeedSquad[] };
 
 const SWIPE_PX = 120;
 // mock: înlocuiește cu varianta lg din components/ui/button când o restilizează Design+Pitch (56 px, pastilă)
 const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
 
-export function Discover({ events }: { events: FeedEvent[] }) {
-  const featured = events.filter((e) => e.featured);
-  const [eventId, setEventId] = useState(featured[0]?.id);
+export function SquadSwipe({ event }: { event: SwipeEvent }) {
   const [index, setIndex] = useState(0);
-  const event = featured.find((e) => e.id === eventId);
-  const squad = event?.squads[index];
-  const others = events.filter((e) => !e.featured);
+  const squad = event.squads[index];
 
-  return (
-    <>
-      <header className="flex flex-col gap-2">
-        {event && (
-          <p className="text-label text-snow/70 uppercase">
-            {event.name} · {event.city}
-          </p>
-        )}
-        <h1 className="font-display text-display-sm">
-          Find your <span className="text-lime">squad</span> before the drop.
-        </h1>
-      </header>
+  if (event.squads.length === 0) {
+    return (
+      <section className="flex flex-col gap-3 rounded-card border border-pink p-5">
+        <p className="text-label text-snow/70 uppercase">{event.name}</p>
+        <p className="font-display text-title-sm">No squads yet.</p>
+        <Link href="/discover" className={buttonVariants({ size: "lg", className: BUTTON })}>
+          See other events
+        </Link>
+      </section>
+    );
+  }
 
-      <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="Events">
-        {featured.map((e) => {
-          const selected = e.id === eventId;
-          return (
-            <button
-              key={e.id}
-              role="tab"
-              aria-selected={selected}
-              onClick={() => {
-                setEventId(e.id);
-                setIndex(0);
-              }}
-              className={`shrink-0 rounded-full border border-pink px-3.5 py-2 text-chip ${selected ? "bg-pink text-ink" : "text-snow"}`}
-            >
-              {e.city}
-            </button>
-          );
-        })}
-      </div>
-
-      {event && squad ? (
-        <SquadDeck key={squad.id} event={event} squad={squad} onSkip={() => setIndex((i) => i + 1)} />
-      ) : (
-        <section className="flex flex-col gap-3 rounded-card border border-pink p-5">
-          <p className="text-label text-snow/70 uppercase">{event?.name ?? "No events yet"}</p>
-          <p className="font-display text-title-sm">You&apos;ve seen every squad here.</p>
-          <button onClick={() => setIndex(0)} className={buttonVariants({ size: "lg", className: BUTTON })}>
-            Start over
-          </button>
-        </section>
-      )}
-
-      {others.length > 0 && (
-        <section aria-labelledby="more-events" className="flex flex-col gap-2">
-          <h2 id="more-events" className="text-label text-snow/70 uppercase">
-            More events
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {others.map((e) => (
-              <li key={e.id} className="flex flex-col gap-1 rounded-card border border-pink p-5">
-                <span className="font-display text-title-sm">{e.name}</span>
-                <span className="text-body-sm text-snow/70">
-                  {e.city} · {e.date} · {e.kind === "club" ? "Club night" : "Festival"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </>
+  return squad ? (
+    <SquadDeck key={squad.id} event={event} squad={squad} onSkip={() => setIndex((i) => i + 1)} />
+  ) : (
+    <section className="flex flex-col gap-3 rounded-card border border-pink p-5">
+      <p className="text-label text-snow/70 uppercase">{event.name}</p>
+      <p className="font-display text-title-sm">You&apos;ve seen every squad here.</p>
+      <button onClick={() => setIndex(0)} className={buttonVariants({ size: "lg", className: BUTTON })}>
+        Start over
+      </button>
+    </section>
   );
 }
 
-function SquadDeck({ event, squad, onSkip }: { event: FeedEvent; squad: FeedSquad; onSkip: () => void }) {
+function SquadDeck({ event, squad, onSkip }: { event: SwipeEvent; squad: FeedSquad; onSkip: () => void }) {
   const router = useRouter();
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-8, 8]);
