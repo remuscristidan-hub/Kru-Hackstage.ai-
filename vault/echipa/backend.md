@@ -106,6 +106,7 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
 - **Pregătite local, nepublicate (22:46):** `POST /api/drops` ia headliner-ul evenimentului ca artist; PIN de artist (`KRU_ARTIST_PIN`, header `x-kru-artist-pin`) pe `POST /api/drops`, `/end` și `/memories/unlock`, inactiv cât variabila nu e setată. Testate local fără scrieri în bază (cu PIN: 401 fără sau greșit, trece cu cel corect; fără variabilă: ca înainte), tsc și build verzi. Push după 22:00, cu OK.
 - **Exportul datelor (23:35, local, nepublicat):** `GET /api/me/export` (fișier JSON cu tot ce păstrăm despre fan, linkuri semnate de 10 minute, fără data nașterii). Testat 15/15 cu serverul local pe baza comună, după OK; userii de test șterși (verificat). Push după 22:00, cu OK.
 - **Review de securitate și fix-uri (23:46, local, nepublicate):** review read-only pe 6 dimensiuni, cu verificare adversă: 15 probleme reale (1 high, 7 medium, restul low; lista în notele de sesiune, `review-securitate.md`). Reparate în Backend: countdown eșuat → `502` și drop închis, `/end` fără 500 la broadcast, retry-ul clipului după `/end`, ștergerea pozei de către autor după ieșirea din squad, `DELETE /api/me` cu pozele nepublicate din squad-uri părăsite. Testate 19/19 cu serverul local pe baza comună, după OK; datele de test șterse (verificat). Rămân pentru Frontend: verificarea countdown-ului în bază (high), numele real trimis după vârstă. După freeze, cu migrații: realtime pe `friendships`, `max_members` în bază, două DROP-uri simultane.
+- **Squad-uri vii (13 dec, 23:53):** încă 24 de mesaje demo (chat în toate cele 12 squad-uri, și în Glitter Unit) și punctele de întâlnire ale celor 3 squad-uri de pe Driftline, în `supabase/seed_demo_fans.sql`. Test cu rollback (V1–V5), doar blocul nou rulat pe Supabase după OK, verificat în bază. Funcțiile Vercel rulează în `iad1` (Washington), baza în Irlanda: de mutat regiunea pe `dub1` din setările Vercel (Andrei).
 - **Urmează:** laptopul worker-ului pe o rețea mai bună decât hotspot-ul; a doua curățare după 01:00 (cu OK).
 - **Blocat de:** —
 - **Am nevoie de la:**
@@ -113,4 +114,4 @@ Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lu
   - **Design:** postere și poze în `public/brand/**`, cu lista de căi și credite pentru mine. Pentru „Ready to post”: `caption`, `hashtags` și download-ul sunt în [[contracte]], dashboard pasul 6.
   - **AI:** — (montajul e la Backend din 19:02).
   - **Toți:** OK-ul organizatorului pentru INNA, păstrat în scris (confirmat de Andrei la 17:00).
-- **Actualizat:** 2026-12-12 23:46
+- **Actualizat:** 2026-12-13 23:53

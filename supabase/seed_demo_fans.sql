@@ -5,7 +5,7 @@
 -- - Totul e inventat (Art. 9.1): nume, orașe, mesaje. Fără nume de artiști
 --   reali în mesaje.
 -- - ID-uri fixe: fanii …000000000101–…000000000134, mesajele
---   …000000000201–…000000000215. Fanii nu se pot loga (fără email, fără
+--   …000000000201–…000000000239 (cele de la 216 sunt din 13 dec, 00:00). Fanii nu se pot loga (fără email, fără
 --   identitate), exact ca un user anonim fără sesiune.
 -- - Fără puncte: fanii demo nu au clipuri, deci leaderboard-ul pornește de la
 --   0 și crește doar din DROP-urile reale.
@@ -126,3 +126,56 @@ from (values
 on conflict (id) do nothing;
 
 drop table kru_demo_fans;
+
+-- ---------------------------------------------------------------------
+-- Squad-uri vii (13 dec, 00:00): încă 24 de mesaje de chat, în toate cele 12
+-- squad-uri (Glitter Unit era gol), și punctele de întâlnire ale celor 3
+-- squad-uri de pe Driftline, pe harta festivalului. Tot inventat (Art. 9.1),
+-- fără nume de artiști reali și fără puncte. Mesajele …000000000216–…239.
+-- Un punct pus deja de un fan real nu se suprascrie (on conflict do nothing).
+-- Se șterg odată cu fanii demo (cascadă pe profile).
+-- ---------------------------------------------------------------------
+insert into public.messages (id, squad_id, profile_id, body, created_at)
+select
+  ('00000000-0000-0000-0000-0000000002' || lpad(m.n::text, 2, '0'))::uuid,
+  ('00000000-0000-0000-0000-0000000000' || lpad(m.squad::text, 2, '0'))::uuid,
+  ('00000000-0000-0000-0000-0000000001' || lpad(m.fan::text, 2, '0'))::uuid,
+  m.body,
+  now() - make_interval(mins => m.mins_ago)
+from (values
+  (16, 21, 2,  'Am pus punctul de întâlnire pe hartă: Main Stage, lângă turnul de sunet.', 240),
+  (17, 21, 1,  'Perfect. Cine filmează DROP-ul din primul rând?', 225),
+  (18, 21, 2,  'Eu! Țin telefonul pe orizontală, ca să iasă bine în montaj.', 210),
+  (19, 22, 4,  'Ajung la 21:00. Ne vedem la Hype Dome?', 320),
+  (20, 22, 3,  'Da, am pus punctul acolo. Încărcați telefoanele, la DROP filmăm toți.', 300),
+  (21, 22, 6,  'Fiecare clip e +10 pentru squad, hai să urcăm în clasament.', 180),
+  (22, 23, 7,  'Ne strângem la roata mare din Lunapark, după apus.', 400),
+  (23, 23, 9,  'Vin direct de pe plajă, mă găsiți după pălăria galbenă.', 380),
+  (24, 23, 8,  'Păstrați-mi un loc, ajung cu trenul de 19:10.', 150),
+  (25, 24, 12, 'Am văzut că e DROP și la Copperline. Cine filmează cu mine?', 260),
+  (26, 25, 14, 'Setul acustic e la 17:00, ne vedem în fața scenei mici.', 500),
+  (27, 25, 15, 'Vin și eu, aduc o pătură.', 470),
+  (28, 26, 16, 'Salut! E primul meu festival cu squad. Cum se strâng punctele?', 330),
+  (29, 26, 18, 'Când artistul apasă DROP, filmezi 15 secunde. Fiecare clip urcat e +10.', 320),
+  (30, 27, 19, 'Cine mai vine sâmbătă? Eu intru pe la 23:30.', 200),
+  (31, 28, 20, 'Glitter Unit, ținută cu sclipici obligatorie.', 290),
+  (32, 28, 21, 'Am paietele pregătite. Ne vedem la bar la 23:00?', 270),
+  (33, 28, 22, 'Da! Și la DROP stăm toți în față, să iasă clipurile clare.', 250),
+  (34, 29, 26, 'Am ajuns, sunt la intrare, cu tricou negru.', 90),
+  (35, 30, 28, 'Prima linie confirmată, venim la 19:00.', 240),
+  (36, 31, 30, 'Cine știe refrenul pe de rost? Îl cântăm la DROP.', 350),
+  (37, 31, 31, 'Eu, stați lângă mine.', 340),
+  (38, 32, 34, 'Plecăm din Lugoj la 17:00, mai are cineva loc în mașină?', 210),
+  (39, 32, 33, 'Eu am două locuri, scrie-mi când ajungi la benzinărie.', 195)
+) as m (n, squad, fan, body, mins_ago)
+on conflict (id) do nothing;
+
+insert into public.squad_meetups (squad_id, zone, label, meet_at, set_by)
+values
+  -- Neon Wolves: tavi_techno (…102, cel care scrie în chat că a pus punctul); 22:30 ora României = 19:30 UTC (vara)
+  ('00000000-0000-0000-0000-000000000021', 'main_stage', 'Lângă turnul de sunet', '2027-07-16 19:30:00+00', '00000000-0000-0000-0000-000000000102'),
+  -- Bass Mamas Crew: ioana.bass (…103)
+  ('00000000-0000-0000-0000-000000000022', 'hype_dome',  'La intrarea în Hype Dome', '2027-07-16 18:00:00+00', '00000000-0000-0000-0000-000000000103'),
+  -- Costinești Crew: andra_waves (…107)
+  ('00000000-0000-0000-0000-000000000023', 'lunapark',   'La roata mare', '2027-07-16 17:30:00+00', '00000000-0000-0000-0000-000000000107')
+on conflict (squad_id) do nothing;
