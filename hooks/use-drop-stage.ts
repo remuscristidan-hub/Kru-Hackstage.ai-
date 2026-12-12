@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { CLIP_MS } from "@/hooks/use-drop";
 import { measureServerOffset, serverNow } from "@/lib/db/server-clock";
 import { createClient } from "@/lib/supabase/client";
@@ -60,7 +61,9 @@ export function useDropStage(eventId: string) {
   const [ready, setReady] = useState(0);
   const [link, setLink] = useState<StageLink>("connecting");
   const [starting, setStarting] = useState(false);
-  const [startError, setStartError] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  // /end pleacă doar după ce știm ora serverului: cu ceasul laptopului înainte, un drop reluat ar părea mai vechi decât e
+  const [clockReady, setClockReady] = useState(false);
   const [endError, setEndError] = useState(false);
   const [endAttempt, setEndAttempt] = useState(0);
   // crește la fiecare clip nou și la fiecare schimbare a montajului: leaderboard-ul și rezumatul se recitesc
@@ -68,6 +71,8 @@ export function useDropStage(eventId: string) {
   const offsetRef = useRef(0);
   const dropIdRef = useRef<string | null>(null);
   const endedFor = useRef<string | null>(null);
+  // realtime-js întoarce canalul vechi dacă are același topic: cel nou se creează abia după ce pleacă cel vechi (ca pe /drop)
+  const leavingRef = useRef<Promise<unknown>>(Promise.resolve());
 
   // același drop poate veni de trei ori (201, broadcast-ul countdown, reluarea la reîncărcare): îl pornim o singură dată
   const beginDrop = useCallback((id: string, startsAtIso: string) => {
@@ -84,21 +89,28 @@ export function useDropStage(eventId: string) {
   // ceasul comun și reluarea unui drop recent (proiectorul reîncărcat în mijlocul drop-ului)
   useEffect(() => {
     let active = true;
-    measureServerOffset().then((offset) => {
-      offsetRef.current = offset;
-      if (active) setNow(serverNow(offset));
-    });
-    createClient()
-      .from("drops")
-      .select("id, starts_at")
-      .eq("event_id", eventId)
-      .neq("status", "armed")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!active || !data?.starts_at) return;
-        if (Date.now() - Date.parse(data.starts_at) > RESUME_WINDOW_MS) return;
+    measureServerOffset()
+      .then((offset) => {
+        offsetRef.current = offset;
+        if (!active) return;
+        setNow(serverNow(offset));
+        setClockReady(true);
+        return createClient()
+          .from("drops")
+          .select("id, status, starts_at")
+          .eq("event_id", eventId)
+          .neq("status", "armed")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+      })
+      .then((result) => {
+        const data = result?.data;
+        // artistul a apăsat deja DROP: drop-ul de dinainte de reîncărcare nu-l mai înlocuiește
+        if (!active || !data?.starts_at || dropIdRef.current) return;
+        if (serverNow(offsetRef.current) - Date.parse(data.starts_at) > RESUME_WINDOW_MS) return;
+        // un drop deja închis nu mai primește încă un /end
+        if (data.status === "ended") endedFor.current = data.id;
         beginDrop(data.id, data.starts_at);
       });
     return () => {
@@ -109,23 +121,29 @@ export function useDropStage(eventId: string) {
   // Fluxul DROP, pasul 2: „fans ready to film” = fanii cu presence pe canal (pe /drop, cu camera pornită).
   // Dashboard-ul doar ascultă: nu intră în presence, deci nu se numără singur. Prinde și un DROP pornit din alt tab
   useEffect(() => {
+    let active = true;
     const supabase = createClient();
-    const channel = supabase.channel(`drop:${eventId}`);
-    channel
-      .on("presence", { event: "sync" }, () => {
-        const fans = Object.values(channel.presenceState<{ profile_id?: string }>())
+    let channel: RealtimeChannel | null = null;
+    leavingRef.current.then(() => {
+      if (!active) return;
+      const ch = supabase.channel(`drop:${eventId}`);
+      ch.on("presence", { event: "sync" }, () => {
+        const fans = Object.values(ch.presenceState<{ profile_id?: string }>())
           .flat()
           .map((p) => p.profile_id);
         // un fan cu două tab-uri deschise se numără o dată
         setReady(new Set(fans.filter(Boolean)).size);
       })
-      .on("broadcast", { event: "countdown" }, ({ payload }) => {
-        const { drop_id, starts_at } = payload as { drop_id: string; starts_at: string };
-        beginDrop(drop_id, starts_at);
-      })
-      .subscribe((status) => setLink(status === "SUBSCRIBED" ? "live" : status === "CLOSED" ? "connecting" : "lost"));
+        .on("broadcast", { event: "countdown" }, ({ payload }) => {
+          const { drop_id, starts_at } = payload as { drop_id: string; starts_at: string };
+          beginDrop(drop_id, starts_at);
+        })
+        .subscribe((status) => active && setLink(status === "SUBSCRIBED" ? "live" : "lost"));
+      channel = ch;
+    });
     return () => {
-      supabase.removeChannel(channel);
+      active = false;
+      if (channel) leavingRef.current = supabase.removeChannel(channel).catch(() => {});
     };
   }, [eventId, beginDrop]);
 
@@ -140,13 +158,13 @@ export function useDropStage(eventId: string) {
 
   // pasul 6: la starts_at + 30 s, o singură dată pe drop. „Try again” reface apelul
   useEffect(() => {
-    if (phase !== "editing" || !drop || endedFor.current === drop.id) return;
+    if (!clockReady || phase !== "editing" || !drop || endedFor.current === drop.id) return;
     endedFor.current = drop.id;
     endDrop(drop.id).catch(() => {
       endedFor.current = null;
       setEndError(true);
     });
-  }, [phase, drop, endAttempt]);
+  }, [clockReady, phase, drop, endAttempt]);
 
   // contorul „clips in”: numărăm din nou la fiecare INSERT (un retry e upsert, deci nu dublează)
   // și montajul: processing, apoi ready cu video_path, caption și hashtags. Fiecare abonare pe canalul ei
@@ -155,12 +173,15 @@ export function useDropStage(eventId: string) {
     let active = true;
     const supabase = createClient();
     const filter = `drop_id=eq.${drop.id}`;
+    // topic unic: la o remontare rapidă (StrictMode în dev) canalul vechi încă pleacă și ar fi refolosit
+    const tag = crypto.randomUUID();
     const countClips = () =>
       supabase
         .from("drop_clips")
         .select("id", { count: "exact", head: true })
         .eq("drop_id", drop.id)
-        .then(({ count }) => active && count !== null && setClips(count));
+        // răspunsurile pot veni în altă ordine decât cererile: contorul doar crește (beginDrop îl pune pe 0 la fiecare drop)
+        .then(({ count }) => active && count !== null && setClips((c) => Math.max(c, count)));
     const readEdit = () =>
       supabase
         .from("drop_edits")
@@ -170,14 +191,14 @@ export function useDropStage(eventId: string) {
         .then(({ data }) => active && data && setEdit(toEdit(data)));
 
     const clipsChannel = supabase
-      .channel(`clips:${drop.id}`)
+      .channel(`clips:${drop.id}:${tag}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "drop_clips", filter }, () => {
         countClips();
         setVersion((v) => v + 1);
       })
       .subscribe((status) => status === "SUBSCRIBED" && countClips());
     const editChannel = supabase
-      .channel(`edit:${drop.id}`)
+      .channel(`edit:${drop.id}:${tag}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "drop_edits", filter }, ({ new: row }) => {
         if (row && "status" in row) setEdit(toEdit(row as EditRow));
         setVersion((v) => v + 1);
@@ -221,7 +242,7 @@ export function useDropStage(eventId: string) {
   // pasul 3: POST /api/drops. 409 = rulează deja un drop (dublu-click, alt tab): îl urmărim pe acela
   const start = useCallback(async () => {
     setStarting(true);
-    setStartError(false);
+    setStartError(null);
     try {
       const res = await fetch("/api/drops", {
         method: "POST",
@@ -231,9 +252,14 @@ export function useDropStage(eventId: string) {
       });
       const body = (await res.json()) as { drop_id?: string; starts_at?: string | null };
       if ((res.status !== 201 && res.status !== 409) || !body.drop_id || !body.starts_at) throw new Error(`drops ${res.status}`);
+      // 409 cu drop-ul de pe scenă: serverul îl mai ține 30 s de la start, deci apăsarea n-a pornit nimic nou
+      if (res.status === 409 && body.drop_id === dropIdRef.current) {
+        setStartError("The last DROP is still closing. Press again in a few seconds.");
+        return;
+      }
       beginDrop(body.drop_id, body.starts_at);
     } catch {
-      setStartError(true);
+      setStartError("Couldn't start the DROP. Check the connection and press again.");
     } finally {
       setStarting(false);
     }
