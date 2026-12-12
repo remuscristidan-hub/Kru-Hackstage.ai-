@@ -11,6 +11,8 @@ export type FeedEvent = {
   venue: string;
   city: string;
   kind: string;
+  // cele 4 cu afiș: pin mai mare pe hartă
+  featured: boolean;
   date: string;
   day: string;
   month: string;

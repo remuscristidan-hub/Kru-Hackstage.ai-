@@ -1,16 +1,19 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { List, Map as MapIcon, Sparkles } from "lucide-react";
 import type { FeedEvent } from "@/components/fan/event-card";
 import { EventFeed } from "@/components/fan/event-feed";
 import { dayAndMonth, formatEventDate } from "@/components/fan/event-date";
 import { RetryButton } from "@/components/fan/retry-button";
+import { RomaniaMap } from "@/components/fan/romania-map";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function Page() {
+export default async function Page({ searchParams }: PageProps<"/discover">) {
+  // în URL, ca „înapoi” de pe pagina evenimentului să revină pe hartă
+  const map = (await searchParams).view === "map";
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("events")
-    .select("id, name, venue, city, starts_at, kind, squads(max_members, squad_members(count)), event_artists(billing, artists(id, name))")
+    .select("id, name, venue, city, starts_at, kind, featured, squads(max_members, squad_members(count)), event_artists(billing, artists(id, name))")
     .order("featured", { ascending: false })
     .order("starts_at")
     .order("billing", { referencedTable: "event_artists" });
@@ -21,6 +24,7 @@ export default async function Page() {
     venue: e.venue,
     city: e.city,
     kind: e.kind,
+    featured: e.featured,
     date: formatEventDate(e.starts_at),
     ...dayAndMonth(e.starts_at),
     squads: e.squads.length,
@@ -48,6 +52,22 @@ export default async function Page() {
           <Sparkles size={20} aria-hidden />
         </Link>
       </header>
+      <nav aria-label="View" className="flex gap-2">
+        {[
+          { href: "/discover" as const, label: "List", Icon: List, on: !map },
+          { href: "/discover?view=map" as const, label: "Map", Icon: MapIcon, on: map },
+        ].map(({ href, label, Icon, on }) => (
+          <Link
+            key={label}
+            href={href}
+            aria-current={on ? "page" : undefined}
+            className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-chip ${on ? "bg-lime text-ink" : "border border-pink"}`}
+          >
+            <Icon size={16} aria-hidden />
+            {label}
+          </Link>
+        ))}
+      </nav>
       {error ? (
         <>
           <p role="alert" className="text-body font-semibold text-pink">
@@ -55,6 +75,8 @@ export default async function Page() {
           </p>
           <RetryButton />
         </>
+      ) : map ? (
+        <RomaniaMap events={events} />
       ) : (
         <EventFeed events={events} />
       )}

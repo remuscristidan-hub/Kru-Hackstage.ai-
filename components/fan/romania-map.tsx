@@ -1,0 +1,110 @@
+import Link from "next/link";
+import type { FeedEvent } from "@/components/fan/event-card";
+
+// Conturul României, simplificat: (lng, lat), în sensul acelor de ceasornic, din colțul de nord-vest.
+// shortcut: ~70 de puncte ajung pentru un contur recognoscibil pe telefon; pentru zoom și străzi, Leaflet sau MapLibre (după demo)
+const BORDER: [number, number][] = [
+  [22.88, 47.95], [23.15, 48.08], [23.5, 48.0], [23.9, 47.96], [24.25, 47.9], [24.6, 47.96], [24.9, 47.72], [25.25, 47.88],
+  [25.6, 47.94], [26.0, 47.99], [26.3, 48.2], [26.63, 48.26],
+  // Prutul
+  [27.0, 48.13], [27.25, 47.82], [27.55, 47.47], [27.8, 47.2], [28.1, 46.98], [28.22, 46.6], [28.1, 46.25], [28.2, 45.9],
+  [28.15, 45.6], [28.2, 45.47],
+  // Dunărea până la mare, apoi litoralul
+  [28.6, 45.3], [28.95, 45.3], [29.25, 45.42], [29.7, 45.22], [29.67, 45.0], [29.55, 44.82], [29.05, 44.7], [28.85, 44.45],
+  [28.65, 44.2], [28.62, 43.95], [28.58, 43.74],
+  // Dobrogea de sud, apoi Dunărea spre vest
+  [28.0, 43.82], [27.7, 43.96], [27.27, 44.12], [26.7, 44.06], [26.1, 43.96], [25.9, 43.85], [25.4, 43.63], [24.8, 43.72],
+  [24.3, 43.7], [23.7, 43.8], [23.2, 43.85], [22.9, 44.0], [22.7, 44.25], [22.65, 44.55], [22.4, 44.72], [22.15, 44.48],
+  [21.65, 44.72], [21.38, 44.81],
+  // granița de vest
+  [21.5, 45.15], [21.0, 45.35], [20.8, 45.5], [20.75, 45.75], [20.4, 45.95], [20.26, 46.12], [20.75, 46.18], [21.2, 46.4],
+  [21.3, 46.8], [21.65, 47.0], [21.9, 47.4], [22.2, 47.7], [22.6, 47.85],
+];
+
+// mock: coordonatele orașelor [lat, lng], până adaugă Backend events.lat și events.lng
+const CITY_COORDS: Record<string, [number, number]> = {
+  București: [44.43, 26.1],
+  "Cluj-Napoca": [46.77, 23.59],
+  Costinești: [43.95, 28.63],
+  Timișoara: [45.75, 21.23],
+  Sibiu: [45.79, 24.15],
+  Iași: [47.16, 27.59],
+  Oradea: [47.07, 21.93],
+  Brașov: [45.66, 25.61],
+};
+
+// proiecție echirectangulară, cu longitudinea strânsă la latitudinea României (cos 46°)
+const [WEST, EAST, NORTH, SOUTH] = [20, 30, 48.5, 43.4];
+const KX = Math.cos((46 * Math.PI) / 180);
+const UNIT = 50;
+const VB_W = (EAST - WEST) * KX * UNIT;
+const VB_H = (NORTH - SOUTH) * UNIT;
+const project = (lat: number, lng: number) => [(lng - WEST) * KX * UNIT, (NORTH - lat) * UNIT] as const;
+const OUTLINE = `M${BORDER.map(([lng, lat]) => project(lat, lng).map((n) => n.toFixed(1)).join(" ")).join(" L")} Z`;
+// serile din același oraș stau una lângă alta: pe toată lățimea (≥ 360 px), 46 de unități înseamnă ≥ 48 px între pin-uri
+const SPREAD = 46;
+
+export function RomaniaMap({ events }: { events: FeedEvent[] }) {
+  const placed = events.filter((e) => CITY_COORDS[e.city]);
+  const missing = events.length - placed.length;
+  const byCity = Map.groupBy(placed, (e) => e.city);
+  const cities = [...byCity].map(([city, list]) => {
+    const [x, y] = project(...CITY_COORDS[city]);
+    return { city, x, y, list };
+  });
+
+  return (
+    <section aria-labelledby="map-title" className="flex flex-col gap-3">
+      <h2 id="map-title" className="text-label text-snow/70 uppercase">
+        Nights on the map
+      </h2>
+      {/* pe toată lățimea ecranului: altfel pin-urile din același oraș nu mai au loc de 44 px fiecare */}
+      <div className="relative -mx-6">
+        <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="h-auto w-full" aria-hidden>
+          <path d={OUTLINE} className="fill-ink stroke-snow/30" strokeWidth={1.5} strokeLinejoin="round" />
+          {cities.map((c) => (
+            <text key={c.city} x={c.x} y={c.y + 26} textAnchor="middle" className="fill-snow text-chip">
+              {c.city}
+            </text>
+          ))}
+        </svg>
+        <ul aria-label="Events on the map" className="absolute inset-0">
+          {cities.flatMap((c) =>
+            c.list.map((e, i) => {
+              const x = c.x + (i - (c.list.length - 1) / 2) * SPREAD;
+              return (
+                <li
+                  key={e.id}
+                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{ left: `${(x / VB_W) * 100}%`, top: `${(c.y / VB_H) * 100}%` }}
+                >
+                  <Link
+                    href={`/discover/${e.id}?from=map`}
+                    aria-label={`${e.name}, ${e.city}, ${e.date}`}
+                    className="flex size-11 items-center justify-center rounded-full"
+                  >
+                    <span className={e.featured ? "size-6 rounded-full border-2 border-black bg-lime" : "size-3 rounded-full bg-snow"} />
+                  </Link>
+                </li>
+              );
+            }),
+          )}
+        </ul>
+      </div>
+      <div className="flex flex-wrap items-center gap-4 text-body-sm text-snow/70">
+        <span className="flex items-center gap-2">
+          <span className="size-3 rounded-full bg-lime" aria-hidden /> Featured
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="size-3 rounded-full bg-snow" aria-hidden /> More nights
+        </span>
+        <span>Tap a pin to open the night.</span>
+      </div>
+      {missing > 0 && (
+        <p className="text-body-sm text-snow/70">
+          {missing} {missing === 1 ? "night isn't" : "nights aren't"} on the map yet. Switch to the list to see all.
+        </p>
+      )}
+    </section>
+  );
+}

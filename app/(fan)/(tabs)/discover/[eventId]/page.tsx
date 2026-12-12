@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Map as MapIcon } from "lucide-react";
 import { SquadSwipe } from "@/components/fan/discover";
 import { outlineButton } from "@/components/fan/fan-button";
 import { formatEventDate } from "@/components/fan/event-date";
+import { FESTIVAL_MAP_EVENT_ID } from "@/components/fan/festival-zones";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function Page({ params }: PageProps<"/discover/[eventId]">) {
+export default async function Page({ params, searchParams }: PageProps<"/discover/[eventId]">) {
   const { eventId } = await params;
+  // venit de pe hartă: „înapoi” duce tot pe hartă, nu în listă
+  const back = (await searchParams).from === "map" ? "/discover?view=map" : "/discover";
   const supabase = await createClient();
   // un ID care nu e uuid dă eroare de la Postgres, deci tot 404
   const { data: e } = await supabase
@@ -20,7 +23,7 @@ export default async function Page({ params }: PageProps<"/discover/[eventId]">)
   return (
     <>
       <header className="flex flex-col gap-2">
-        <Link href="/discover" aria-label="Back to events" className="flex size-11 items-center justify-center rounded-full border border-pink">
+        <Link href={back} aria-label="Back to events" className="flex size-11 items-center justify-center rounded-full border border-pink">
           <ArrowLeft size={20} aria-hidden />
         </Link>
         <p className="text-label text-snow/70 uppercase">
@@ -52,6 +55,12 @@ export default async function Page({ params }: PageProps<"/discover/[eventId]">)
       <Link href={`/join/event/${eventId}`} className={outlineButton}>
         Film solo
       </Link>
+      {eventId === FESTIVAL_MAP_EVENT_ID && (
+        <Link href={`/discover/${eventId}/map`} className={outlineButton}>
+          <MapIcon size={20} aria-hidden />
+          Festival map
+        </Link>
+      )}
     </>
   );
 }

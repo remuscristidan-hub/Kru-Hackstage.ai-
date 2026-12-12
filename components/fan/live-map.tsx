@@ -6,29 +6,22 @@ import { Siren } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { hotButton, outlineButton, primaryButton } from "@/components/fan/fan-button";
 import { initials } from "@/components/fan/initials";
+import { ZONE_KEY, ZONES, zoneOf } from "@/components/fan/festival-zones";
 import { useFanProfile } from "@/hooks/use-join-squad";
+import { useSquadMembers } from "@/hooks/use-squad-members";
 import { createClient } from "@/lib/supabase/client";
 
-// mock: zonele și pozițiile sunt fictive. mvp-si-demo.md: Live merge pe date mock, fără GPS real
-const ZONES = ["Main stage", "Second stage", "Food court", "Chill zone", "Merch", "Entrance"];
-const zoneOf = (id: string) => [...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % ZONES.length;
-// zona aleasă rămâne la schimbarea tab-ului (doar în sesiunea browserului)
-const ZONE_KEY = "kru.zone";
 // ora ultimului SOS: pauza de 30 s rămâne și dacă fanul iese din tab și revine
 const SOS_AT_KEY = "kru.sosAt";
 // după un SOS, butonul se odihnește puțin: un tap din greșeală nu trimite zece mesaje în chat
 const SOS_COOLDOWN_MS = 30_000;
 const RLS_DENIED = "42501";
 
-type Member = { id: string; handle: string };
-
 export function LiveMap() {
   const profile = useFanProfile();
-  const [members, setMembers] = useState<Member[] | null>(null);
-  const [membersError, setMembersError] = useState(false);
   const [myZone, setMyZone] = useState<number | null>(null);
   const [sos, setSos] = useState<"idle" | "sending" | "sent" | "error" | "rejoin">("idle");
-  const squadId = profile?.squadId;
+  const { members, error: membersError } = useSquadMembers(profile?.squadId);
 
   useEffect(() => {
     const saved = Number(sessionStorage.getItem(ZONE_KEY));
@@ -47,24 +40,6 @@ export function LiveMap() {
     setMyZone(i);
     sessionStorage.setItem(ZONE_KEY, String(i));
   }
-
-  useEffect(() => {
-    if (!squadId) return;
-    let active = true;
-    createClient()
-      .from("squad_members")
-      .select("joined_at, profiles(id, handle)")
-      .eq("squad_id", squadId)
-      .order("joined_at")
-      .then(({ data, error }) => {
-        if (!active) return;
-        setMembersError(!!error);
-        setMembers((data ?? []).map((m) => m.profiles));
-      });
-    return () => {
-      active = false;
-    };
-  }, [squadId]);
 
   if (profile === undefined) return <div className="aspect-4/5 rounded-sheet bg-snow/12" />;
 
@@ -95,7 +70,7 @@ export function LiveMap() {
       .insert({
         squad_id: mySquadId,
         profile_id: profile.profileId,
-        body: myZone === null ? "SOS: I'm lost. Call me or reply here!" : `SOS: I'm lost near ${ZONES[myZone]}. Come find me!`,
+        body: myZone === null ? "SOS: I'm lost. Call me or reply here!" : `SOS: I'm lost near ${ZONES[myZone].name}. Come find me!`,
       });
     if (!error) sessionStorage.setItem(SOS_AT_KEY, String(Date.now()));
     setSos(!error ? "sent" : error.code === RLS_DENIED ? "rejoin" : "error");
@@ -111,7 +86,7 @@ export function LiveMap() {
           <span className="text-body-sm text-snow/70">Tap where you are</span>
         </div>
         <ul className="grid grid-cols-2 gap-2">
-          {ZONES.map((zone, i) => {
+          {ZONES.map(({ name: zone }, i) => {
             const crew = others.filter((m) => zoneOf(m.id) === i);
             const mine = i === here;
             return (
@@ -167,7 +142,7 @@ export function LiveMap() {
                 ? "SOS not sent: your session ran out. Join again, then tap again."
                 : myZone === null
                   ? "One tap tells your squad you're lost. Tap your spot on the map first so they know where."
-                  : `One tap tells your squad you're near ${ZONES[myZone]}.`}
+                  : `One tap tells your squad you're near ${ZONES[myZone].name}.`}
         </p>
         {sos === "sent" && (
           <Link href={`/squads/${profile.squadId}`} className={outlineButton}>
