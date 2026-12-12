@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { formatEventDate } from "@/components/fan/event-date";
 import { initials } from "@/components/fan/initials";
+import { creditOf, type EditCredit } from "@/hooks/use-drop";
 import { useFanProfile } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
@@ -14,7 +15,15 @@ const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
 // squad_points dă 10 puncte pe clip (contracte.md)
 const POINTS_PER_CLIP = 10;
 
-type Clip = { id: string; createdAt: string; event: string };
+type Clip = { id: string; createdAt: string; event: string; credit: EditCredit };
+
+// statusul montajului pe fiecare clip (contracte.md, Ghid §1, 14:35)
+const CREDIT_LABELS: Record<EditCredit, string> = {
+  cutting: "Cutting…",
+  used: "In the final edit",
+  unused: "Edit ready",
+  failed: "Edit failed",
+};
 
 export function MyProfile() {
   const profile = useFanProfile();
@@ -31,7 +40,7 @@ export function MyProfile() {
     Promise.all([
       supabase
         .from("drop_clips")
-        .select("id, created_at, drops(events(name))")
+        .select("id, created_at, used_in_edit, drops(events(name), drop_edits(status))")
         .eq("profile_id", profileId)
         .order("created_at", { ascending: false })
         .throwOnError(),
@@ -39,7 +48,14 @@ export function MyProfile() {
     ]).then(
       ([mine, squad]) => {
         if (!active) return;
-        setClips(mine.data.map((c) => ({ id: c.id, createdAt: c.created_at, event: c.drops.events.name })));
+        setClips(
+          mine.data.map((c) => ({
+            id: c.id,
+            createdAt: c.created_at,
+            event: c.drops.events.name,
+            credit: creditOf(c.drops.drop_edits?.status, c.used_in_edit),
+          })),
+        );
         setSquadPoints(squad.data?.points ?? 0);
       },
       () => active && setError(true),
@@ -113,7 +129,12 @@ export function MyProfile() {
               <ul className="flex flex-col gap-2">
                 {clips.map((c) => (
                   <li key={c.id} className="flex min-h-14 items-center justify-between gap-3 rounded-tile border border-pink px-4 py-2">
-                    <span className="truncate font-bold">{c.event}</span>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate font-bold">{c.event}</span>
+                      <span className={c.credit === "used" ? "text-body-sm font-bold text-lime" : "text-body-sm text-snow/70"}>
+                        {CREDIT_LABELS[c.credit]}
+                      </span>
+                    </div>
                     <span className="shrink-0 text-body-sm text-snow/70">
                       {formatEventDate(c.createdAt)} · +{POINTS_PER_CLIP}
                     </span>

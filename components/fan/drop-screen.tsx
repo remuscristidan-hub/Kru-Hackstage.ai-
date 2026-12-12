@@ -10,8 +10,8 @@ import { useFanProfile } from "@/hooks/use-join-squad";
 const BUTTON = "h-14 w-full rounded-full px-6 text-button font-bold";
 
 // Fluxul DROP, pasul 8: creditul de sub „Clip sent”
-const CREDIT_TEXT: Record<EditCredit | "pending", string> = {
-  pending: "The AI is cutting the final edit.",
+const CREDIT_TEXT: Record<EditCredit, string> = {
+  cutting: "The AI is cutting the final edit.",
   used: "Your clip is in the final edit.",
   unused: "The final edit is ready.",
   failed: "The AI edit didn't make it this time.",
@@ -83,6 +83,13 @@ export function DropScreen() {
         )}
       </div>
 
+      {/* creditul ultimului drop rămâne vizibil după ce fanul închide și redeschide /drop (contracte.md, Ghid §1, 14:35) */}
+      {phase === "ready" && credit && (
+        <p className={credit === "used" ? "text-body-lg font-bold text-lime" : "text-body text-snow/70"} aria-live="polite">
+          Last DROP: {CREDIT_TEXT[credit]}
+        </p>
+      )}
+
       {!camera.stream ? (
         <>
           <Button size="lg" className={BUTTON} onClick={camera.start}>
@@ -98,7 +105,7 @@ export function DropScreen() {
         <>
           <p className="text-body-lg">+10 points for {profile.squadName ?? "your squad"}.</p>
           <p className={credit === "used" ? "text-body-lg font-bold text-lime" : "text-body text-snow/70"} aria-live="polite">
-            {CREDIT_TEXT[credit ?? "pending"]}
+            {CREDIT_TEXT[credit ?? "cutting"]}
           </p>
           <Link href="/battles" className={buttonVariants({ size: "lg", className: BUTTON })}>
             See the leaderboard

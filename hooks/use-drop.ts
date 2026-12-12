@@ -6,8 +6,13 @@ import { measureServerOffset } from "@/lib/db/server-clock";
 import { createClient } from "@/lib/supabase/client";
 
 export const CLIP_MS = 15_000;
-// ce află fanul despre montajul AI: clipul lui e în el, montajul e gata fără el, sau a picat
-export type EditCredit = "used" | "unused" | "failed";
+// ce află fanul despre montajul AI: se taie, clipul lui e în el, montajul e gata fără el, sau a picat
+export type EditCredit = "cutting" | "used" | "unused" | "failed";
+// contracte.md, Ghid §1 (14:35): același calcul pe /drop și pe Me. status = drop_edits.status, lipsă dacă drop-ul nu s-a terminat
+export const creditOf = (status: string | undefined, usedInEdit: boolean): EditCredit =>
+  status === "failed" ? "failed" : status === "ready" ? (usedInEdit ? "used" : "unused") : "cutting";
+// ultimul drop în care fanul a trimis clipul: creditul se vede și după ce închide și redeschide /drop
+const LAST_DROP_KEY = "kru.lastDrop";
 const VIDEO_BPS = 2_500_000;
 
 type Drop = { dropId: string; startsAt: number };
@@ -90,21 +95,27 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
   // iar la ready citim o dată clipul. AI pune used_in_edit înainte de ready, deci citirea vede valoarea finală.
   // Postgres changes nu se reiau: citim și la SUBSCRIBED și când pagina redevine vizibilă.
   const [credit, setCredit] = useState<{ dropId: string; result: EditCredit } | null>(null);
-  const sentDropId = phase === "sent" ? drop?.dropId : undefined;
+  // drop-ul din localStorage se citește după montare, ca randarea de pe server să fie aceeași
+  const [lastDropId, setLastDropId] = useState<string | null>(null);
+  useEffect(() => {
+    const id = localStorage.getItem(LAST_DROP_KEY);
+    if (id) queueMicrotask(() => setLastDropId(id));
+  }, []);
+  // în timpul unui DROP nou urmărim doar drop-ul curent; altfel, ultimul drop cu clip trimis
+  const sentDropId = phase === "sent" ? drop?.dropId : phase === "ready" ? (lastDropId ?? undefined) : undefined;
   useEffect(() => {
     if (!sentDropId || !profileId) return;
     let active = true;
     const supabase = createClient();
     const settle = async (status: string) => {
-      if (status === "failed") return active && setCredit({ dropId: sentDropId, result: "failed" });
-      if (status !== "ready") return;
+      if (status !== "ready") return active && setCredit({ dropId: sentDropId, result: creditOf(status, false) });
       const { data } = await supabase
         .from("drop_clips")
         .select("used_in_edit")
         .eq("drop_id", sentDropId)
         .eq("profile_id", profileId)
         .maybeSingle();
-      if (active) setCredit({ dropId: sentDropId, result: data?.used_in_edit ? "used" : "unused" });
+      if (active) setCredit({ dropId: sentDropId, result: creditOf(status, !!data?.used_in_edit) });
     };
     const check = () =>
       supabase
@@ -138,6 +149,7 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
     setPhase("uploading");
     try {
       await uploadClip(drop.dropId, profile.squadId, blob, ext, durationMs);
+      localStorage.setItem(LAST_DROP_KEY, drop.dropId);
       setPhase("sent");
     } catch (err) {
       const status = (err as { status?: number }).status;
@@ -176,5 +188,5 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
     ? Math.max(0, Math.ceil(((phase === "countdown" ? drop.startsAt : drop.startsAt + CLIP_MS) - now) / 1000))
     : 0;
 
-  return { phase, secondsLeft, retry: send, credit: credit && credit.dropId === drop?.dropId ? credit.result : null };
+  return { phase, secondsLeft, retry: send, credit: credit && credit.dropId === sentDropId ? credit.result : null };
 }
