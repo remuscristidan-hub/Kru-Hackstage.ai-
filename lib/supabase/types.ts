@@ -548,6 +548,62 @@ export type Database = {
           },
         ]
       }
+      squad_meetups: {
+        Row: {
+          label: string | null
+          lat: number | null
+          lng: number | null
+          meet_at: string | null
+          set_by: string | null
+          squad_id: string
+          updated_at: string
+          zone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          label?: string | null
+          lat?: number | null
+          lng?: number | null
+          meet_at?: string | null
+          set_by?: string | null
+          squad_id: string
+          updated_at?: string
+          zone?: string | null
+        }
+        Update: {
+          label?: string | null
+          lat?: number | null
+          lng?: number | null
+          meet_at?: string | null
+          set_by?: string | null
+          squad_id?: string
+          updated_at?: string
+          zone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "squad_meetups_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "squad_meetups_squad_id_fkey"
+            columns: ["squad_id"]
+            isOneToOne: true
+            referencedRelation: "squad_points"
+            referencedColumns: ["squad_id"]
+          },
+          {
+            foreignKeyName: "squad_meetups_squad_id_fkey"
+            columns: ["squad_id"]
+            isOneToOne: true
+            referencedRelation: "squads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       squad_members: {
         Row: {
           joined_at: string

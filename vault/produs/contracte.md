@@ -72,6 +72,7 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 | `drop_stats` | drop_id, event_id, clips, fans, squads, cities, edit_status, ready_at, seconds_to_ready, solo_fans | view: rezumatul unui drop, pentru dashboard. `solo_fans` = câți fani au filmat singuri; `squads` numără doar squad-urile. `fans` = `clips` (un fan are un singur clip pe drop). `cities` numără doar profilurile cu `city` completat; join-ul nu-l cere acum, deci e 0 și îl arăți doar dacă e > 0. `seconds_to_ready` = de la `starts_at` până la `ready_at` (DROP, filmare, așteptarea de 30 s și AI), doar când `edit_status = 'ready'`; timpul doar al AI-ului e `ready_at − created_at` din `drop_edits` |
 | `rewards` | id, event_id, rank (1–3), kind (`meet_greet` / `backstage` / `merch` / `shoutout`), title, created_at | premiile din Battles: câte 3 pe fiecare eveniment cu design. `rank` 1 = premiul squad-ului de pe primul loc în `squad_points`; un singur premiu pe loc. Titlurile nu conțin nume de artiști (Art. 9.1) |
 | `memories` | id, profile_id, event_id, drop_id, clip_id, unlock_at, seen_at, created_at | clipul fanului dintr-un drop, ca amintire. Unic pe (profile_id, drop_id) și pe clip_id. Îl creează `/end`, cu `unlock_at = drops.starts_at + 21 de zile` (nu `events.ends_at`: evenimentele demo sunt în 2027). Fanul vede doar rândurile lui deja deblocate și schimbă doar `seen_at`. Merge și pentru fanii anonimi. Nu e în realtime |
+| `squad_meetups` | squad_id (cheie primară), zone, label, lat, lng, meet_at, set_by, updated_at | punctul de întâlnire al squad-ului, unul pe squad (upsert pe `squad_id`). `zone` = cheia zonei de pe harta festivalului (`^[a-z][a-z0-9_]{1,31}$`, ex. `main_stage`); `lat`/`lng` pentru harta reală de mai târziu, opționale, doar în România. Un punct are zona sau coordonatele. `label` 1–60 de caractere, opțional; `meet_at` opțional. `set_by` = fanul care l-a pus (trebuie să fie el). `updated_at` se pune singur. Îl citește oricine; îl pun, îl mută și îl șterg doar membrii squad-ului. În realtime. Locația fanilor nu se salvează |
 
 Cine scrie ce (RLS): toată lumea citește tot, cu două excepții: din `profiles` se citesc doar coloanele publice, iar `memories` le vede fiecare fan doar pe ale lui, deblocate. Fanul are rolul `authenticated`, fie că e anonim, fie că are cont. El:
 - își creează și își schimbă doar profilul lui, și doar `handle`, `display_name`, `city` și `avatar_color`;
@@ -113,6 +114,7 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
   - Fiecare abonare postgres_changes are canalul ei (ex. `credit:` + dropId); nu pui niciodată postgres_changes pe `drop:{event_id}`, unde stau countdown-ul și presence.
   - Postgres changes nu se reiau: un telefon care nu era abonat în momentul update-ului nu-l mai primește. La `SUBSCRIBED` și la revenirea în aplicație (`visibilitychange`) citești o dată rândul.
 - Realtime nu merge pe view-uri (`squad_points`, `solo_points`, `drop_stats`): le recitești la INSERT în `drop_clips` și la UPDATE în `drop_edits`.
+- Postgres changes pe `squad_meetups` (12 dec, 17:25) → harta festivalului: `.on('postgres_changes', { event: '*', schema: 'public', table: 'squad_meetups', filter: 'squad_id=eq.' + squadId }, cb)`, pe un canal al lui (ex. `meetup:` + squadId). Ca la celelalte, la `SUBSCRIBED` și la `visibilitychange` citești o dată rândul.
 - `memories` nu e în `supabase_realtime`: un rând care se deblochează odată cu timpul nu scrie nimic, deci nu vine niciun eveniment. Ecranul Me recitește `GET /api/me/memories` la deschidere și la `visibilitychange`.
 - Pe canalul `drop:{event_id}` apare broadcast-ul `memories`, doar la deblocarea de demo: `.on('broadcast', { event: 'memories' }, ({ payload }) => ...)`, cu payload `{ type: 'memories', drop_id }`. Telefonul care îl prinde recitește memories.
 
@@ -146,8 +148,9 @@ Ruta și calculul sunt gata: `lib/db/server-clock.ts` are `measureServerOffset()
 ## Ghid pentru Frontend (de la Backend, 12 dec)
 Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai sus, la „API”, „Realtime” și „Feed de evenimente”. Clienții sunt în `lib/supabase/client.ts`, ID-urile în `lib/db/demo.ts`, ceasul în `lib/db/server-clock.ts`. Backend-ul e live pe kru-xi.vercel.app.
 
-### Ce e nou pentru Frontend (12 dec, 17:13)
+### Ce e nou pentru Frontend (12 dec, 17:25)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Punctul de întâlnire pe harta festivalului** (§10, 17:25): tabelul `squad_meetups` e pe Supabase, în realtime și în `lib/supabase/types.ts`. Locația lui Driftline 2027 e acum NIBIRU (numele se poate folosi).
 - **Harta României și INNA** (§3, §4, „Feed de evenimente”, 17:13): `events.lat` și `events.lng` sunt pe Supabase și în `lib/supabase/types.ts`, completate pentru toate cele 10 evenimente. Artistul …011 e acum INNA în DB; numele se citește din DB, ca până acum.
 - **Fani demo** („Date demo”, 16:58): 34 de fani inventați în squad-uri și 15 mesaje de chat, fără puncte. Nu schimbă nimic în cod.
 - **Creditele imaginilor** (§2–§4, „Date”, 16:35): `events.cover_credit`, `artists.photo_path` și `artists.photo_credit` sunt pe Supabase și în `lib/supabase/types.ts`. Acum sunt null peste tot: le completează Backend în seed când Design pune imaginile în `public/brand/`. Imaginea și creditul vin mereu împreună, deci unde ai imagine ai și creditul de pus lângă ea. Căile sunt locale (`/brand/...`): `<img>` simplu sau `next/image` fără `remotePatterns`.
@@ -296,6 +299,15 @@ Cerut de Andrei: la DROP participi și singur, cu puncte și cu un clasament sep
   - realtime nu merge pe view-uri: le recitești la fiecare INSERT din `drop_clips`.
 - **Dashboard:** `drop_stats.solo_fans`, de exemplu „3 squads · 2 solo” în rezumat. „Fans ready to film” numără deja și fanii solo (presence). Pe proiector poți pune ambele clasamente.
 - **Doar pentru squad-uri:** chatul, Battles și premiile (`rewards`). Un fan solo nu are chat. Pe Me ascunzi secțiunile de squad, iar „Leave” devine `supabase.from('event_fans').delete().eq('event_id', eventId).eq('profile_id', profileId)`.
+
+### 10. Harta festivalului: punctul de întâlnire (pe Supabase din 12 dec, 17:25)
+Harta 3D e a lui Driftline 2027, a cărui locație e NIBIRU (Costinești; numele e folosit cu OK-ul organizatorului). Zonele sunt cele din `components/fan/festival-zones.ts`; în DB, zona e o cheie: `main_stage`, `center_stage`, `food_court`, `hype_dome`, `lunapark`, `entrance`.
+- **Citirea:** `.from('squad_meetups').select('squad_id, zone, label, meet_at, set_by, updated_at').eq('squad_id', squadId).maybeSingle()`. `null` = squad-ul n-are încă punct.
+- **Pune sau mută punctul** (doar un membru al squad-ului): `.from('squad_meetups').upsert({ squad_id: squadId, zone: 'main_stage', label: null, meet_at: null, set_by: profileId }, { onConflict: 'squad_id' })`. `set_by` trebuie să fie fanul din sesiune; un fan care nu e în squad primește `42501`.
+- **Șterge punctul:** `.from('squad_meetups').delete().eq('squad_id', squadId)`.
+- **Live:** postgres changes pe `squad_meetups`, filtrat pe `squad_id` (vezi „Realtime”), ca mutarea să apară la toți membrii.
+- **Membrii pe zone** („sunt aici”) nu trec prin DB: dacă îi faci live, folosește Realtime Presence pe un canal al squad-ului (ex. `squad:` + squadId), cu `track({ profile_id, zone })`. Zona fanului nu se salvează nicăieri.
+- Un fan solo n-are squad, deci n-are punct de întâlnire.
 
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:
