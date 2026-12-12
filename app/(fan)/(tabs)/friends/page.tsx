@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Camera, Users } from "lucide-react";
+import { FriendViewSwitch } from "@/components/fan/friend-view-switch";
 import { Friends } from "@/components/fan/friends";
 import { SnapFeed } from "@/components/fan/snaps";
 
@@ -9,23 +8,11 @@ export default async function Page({ searchParams }: PageProps<"/friends">) {
   return (
     <>
       <h1 className="font-display text-display-sm">Friends</h1>
-      <nav aria-label="View" className="flex gap-2">
-        {[
-          { href: "/friends" as const, label: "People", Icon: Users, on: !photos },
-          { href: "/friends?view=photos" as const, label: "Photos", Icon: Camera, on: photos },
-        ].map(({ href, label, Icon, on }) => (
-          <Link
-            key={label}
-            href={href}
-            aria-current={on ? "page" : undefined}
-            className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-chip ${on ? "bg-lime text-ink" : "border border-pink"}`}
-          >
-            <Icon size={16} aria-hidden />
-            {label}
-          </Link>
-        ))}
-      </nav>
-      {photos ? <SnapFeed source={{ kind: "friends" }} /> : <Friends />}
+      <FriendViewSwitch photos={photos} />
+      {/* People ↔ Photos: template.tsx nu se reface la ?view=, deci conținutul nou intră cu un fade (doar opacitate) */}
+      <div key={photos ? "photos" : "people"} className="flex animate-fade-in flex-col gap-4">
+        {photos ? <SnapFeed source={{ kind: "friends" }} /> : <Friends />}
+      </div>
     </>
   );
 }

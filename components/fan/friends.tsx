@@ -3,10 +3,14 @@
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Check, Clock, Search, UserCheck, UserPlus, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
+import { CountUp } from "@/components/fan/count-up";
 import { outlineButton } from "@/components/fan/fan-button";
 import { initials } from "@/components/fan/initials";
+import { enter, exit, staggerDelay } from "@/components/fan/motion";
 import { useMyId } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
@@ -17,14 +21,19 @@ type Relation = "none" | "friends" | "pending_out" | "pending_in";
 type Lists = { friends: Card[]; incoming: Card[]; outgoing: Card[] };
 
 const ERROR = "text-body font-semibold text-pink";
-const GO = "flex min-h-11 shrink-0 items-center rounded-full bg-lime px-4 text-chip font-semibold text-ink";
-const SOFT = "flex min-h-11 shrink-0 items-center rounded-full border border-pink px-4 text-chip";
+// apăsarea, ca pe butoanele mari (fan-button.ts)
+const PRESS = "transition-transform duration-150 ease-out active:scale-97 motion-reduce:active:scale-100 disabled:opacity-60";
+const GO = `flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-lime px-4 text-chip font-semibold text-ink ${PRESS}`;
+const SOFT = `flex min-h-11 shrink-0 items-center justify-center rounded-full border border-pink px-4 text-chip ${PRESS}`;
+// la reduced motion, opacitatea și blur-ul sar direct la final (MotionConfig oprește doar transform-urile și layout-ul)
+const INSTANT = { duration: 0 };
 
 export function Friends() {
   const router = useRouter();
   const me = useMyId();
   // răspunsurile întârziate nu suprascriu unul mai nou (o cerere acceptată nu reapare ca nouă)
   const latest = useRef(0);
+  const input = useRef<HTMLInputElement>(null);
   const [lists, setLists] = useState<Lists | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
@@ -33,6 +42,10 @@ export function Friends() {
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [searchTick, setSearchTick] = useState(0);
+  // prima listă intră pe rând; ce vine după (o cerere nouă, un prieten acceptat) apare la locul lui
+  const [firstLists, setFirstLists] = useState<Lists | null>(null);
+  if (lists && !firstLists) setFirstLists(lists);
+  const intro = lists !== null && lists === firstLists;
 
   const toAccount = useCallback(
     () => router.replace(`/account?next=${encodeURIComponent(location.pathname + location.search)}` as Route),
@@ -119,18 +132,40 @@ export function Friends() {
         <label id="find-friends" htmlFor="friend-search" className="text-label text-snow/70 uppercase">
           Find friends
         </label>
-        <Input
-          id="friend-search"
-          type="search"
-          value={query}
-          onChange={(e) => (setQuery(e.target.value), setSearchFailed(false))}
-          placeholder="Username or name"
-          maxLength={24}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          className="h-12 rounded-input border-snow bg-snow px-4 text-base text-ink"
-        />
+        {/* ca în Discover: lupa în câmp și un buton de ștergere care merge și pe iPhone (cel nativ apare doar pe Chrome) */}
+        <div className="relative">
+          <Search size={20} aria-hidden className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-snow/70" />
+          <Input
+            ref={input}
+            id="friend-search"
+            type="search"
+            value={query}
+            onChange={(e) => (setQuery(e.target.value), setSearchFailed(false))}
+            placeholder="Username or name"
+            maxLength={24}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            className="h-12 rounded-input border-snow/20 bg-ink pr-12 pl-12 text-base text-snow placeholder:text-snow/70 [&::-webkit-search-cancel-button]:hidden"
+          />
+          <AnimatePresence initial={false}>
+            {query && (
+              <motion.button
+                key="clear"
+                type="button"
+                aria-label="Clear search"
+                onClick={() => (setQuery(""), setSearchFailed(false), input.current?.focus())}
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.6, transition: exit }}
+                transition={enter}
+                className="absolute top-0 right-0 flex size-12 items-center justify-center"
+              >
+                <X size={18} aria-hidden />
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
         <div aria-live="polite">
           {searchFailed ? (
             <p className={ERROR}>Couldn&apos;t search. Check your connection.</p>
@@ -138,21 +173,12 @@ export function Friends() {
             <p className="text-body text-snow/70">No fans with an account match &quot;{q}&quot;.</p>
           ) : null}
         </div>
+        {/* fiecare căutare nouă intră pe rând; după Add, rândul rămâne și doar butonul își schimbă starea */}
         {shown && shown.length > 0 && (
           <ul className="flex flex-col gap-2">
-            {shown.map((r) => (
-              <Row key={r.profile_id} card={r}>
-                {r.relation === "none" ? (
-                  <button className={GO} disabled={busy === r.profile_id} onClick={() => act(r.profile_id, "POST")}>
-                    Add
-                  </button>
-                ) : r.relation === "pending_in" ? (
-                  <button className={GO} disabled={busy === r.profile_id} onClick={() => act(r.profile_id, "POST")}>
-                    Accept
-                  </button>
-                ) : (
-                  <span className="shrink-0 text-chip text-snow/70">{r.relation === "friends" ? "Friends" : "Requested"}</span>
-                )}
+            {shown.map((r, i) => (
+              <Row key={r.profile_id} card={r} rise={i} dep={results}>
+                <RelationAction relation={r.relation} busy={busy === r.profile_id} onAct={() => act(r.profile_id, "POST")} />
               </Row>
             ))}
           </ul>
@@ -160,7 +186,7 @@ export function Friends() {
       </section>
 
       {actionError && (
-        <p role="alert" className={ERROR}>
+        <p role="alert" className={`${ERROR} animate-shake`}>
           {actionError}
         </p>
       )}
@@ -177,74 +203,180 @@ export function Friends() {
       ) : lists === null ? (
         <div className="h-32 rounded-card bg-snow/12" aria-label="Loading your friends" />
       ) : (
-        <>
-          {lists.incoming.length > 0 && (
-            <Group title="Requests">
-              {lists.incoming.map((c) => (
-                <Row key={c.profile_id} card={c}>
-                  <button className={GO} disabled={busy === c.profile_id} onClick={() => act(c.profile_id, "POST")}>
-                    Accept
-                  </button>
-                  <button className={SOFT} disabled={busy === c.profile_id} onClick={() => act(c.profile_id, "DELETE")}>
-                    Decline
-                  </button>
-                </Row>
-              ))}
-            </Group>
-          )}
-          <Group title="Your friends">
-            {lists.friends.length === 0 ? (
-              <p className="text-body text-snow/70">No friends yet. Search for a username or a name above.</p>
-            ) : (
-              lists.friends.map((c) => (
-                <Row key={c.profile_id} card={c}>
+        // o cerere acceptată iese din Requests (popLayout: restul urcă în locul ei), iar prietenul apare în listă
+        <div className="relative flex flex-col gap-6">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {lists.incoming.length > 0 && (
+              <Group key="requests" title="Requests" count={lists.incoming.length} dep={lists}>
+                {lists.incoming.map((c, i) => (
+                  <Row key={c.profile_id} card={c} rise={intro ? i : undefined} dep={lists} below>
+                    <button className={GO} disabled={busy === c.profile_id} onClick={() => act(c.profile_id, "POST")}>
+                      Accept
+                    </button>
+                    <button className={SOFT} disabled={busy === c.profile_id} onClick={() => act(c.profile_id, "DELETE")}>
+                      Decline
+                    </button>
+                  </Row>
+                ))}
+              </Group>
+            )}
+            <Group
+              key="friends"
+              title="Your friends"
+              count={lists.friends.length}
+              dep={lists}
+              empty={lists.friends.length === 0 && <p className="text-body text-snow/70">No friends yet. Search for a username or a name above.</p>}
+            >
+              {lists.friends.map((c, i) => (
+                <Row key={c.profile_id} card={c} rise={intro ? lists.incoming.length + i : undefined} dep={lists}>
                   <button className={SOFT} disabled={busy === c.profile_id} onClick={() => remove(c)}>
                     Remove
                   </button>
                 </Row>
-              ))
-            )}
-          </Group>
-          {lists.outgoing.length > 0 && (
-            <Group title="Sent">
-              {lists.outgoing.map((c) => (
-                <Row key={c.profile_id} card={c}>
-                  <button className={SOFT} disabled={busy === c.profile_id} onClick={() => act(c.profile_id, "DELETE")}>
-                    Cancel
-                  </button>
-                </Row>
               ))}
             </Group>
-          )}
-        </>
+            {lists.outgoing.length > 0 && (
+              <Group key="sent" title="Sent" count={lists.outgoing.length} dep={lists}>
+                {lists.outgoing.map((c, i) => (
+                  <Row key={c.profile_id} card={c} rise={intro ? lists.incoming.length + lists.friends.length + i : undefined} dep={lists}>
+                    <button className={SOFT} disabled={busy === c.profile_id} onClick={() => act(c.profile_id, "DELETE")}>
+                      Cancel
+                    </button>
+                  </Row>
+                ))}
+              </Group>
+            )}
+          </AnimatePresence>
+        </div>
       )}
     </div>
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+// Add → Requested, Accept → Friends: starea veche se stinge, cea nouă apare în locul ei (iconița și textul, cu blur)
+function RelationAction({ relation, busy, onAct }: { relation: Relation; busy: boolean; onAct: () => void }) {
+  const reduce = useReducedMotion();
   return (
-    <section aria-label={title} className="flex flex-col gap-2">
-      <h2 className="text-label text-snow/70 uppercase">{title}</h2>
-      <ul className="flex flex-col gap-2">{children}</ul>
-    </section>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.span
+        key={relation}
+        initial={{ opacity: 0, scale: 0.8, filter: "blur(4px)" }}
+        animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+        exit={{ opacity: 0, scale: 0.8, filter: "blur(4px)", transition: reduce ? INSTANT : exit }}
+        transition={reduce ? INSTANT : enter}
+        className="flex"
+      >
+        {relation === "none" || relation === "pending_in" ? (
+          <button className={GO} disabled={busy} onClick={onAct}>
+            {relation === "none" ? <UserPlus size={16} aria-hidden /> : <Check size={16} aria-hidden />}
+            {relation === "none" ? "Add" : "Accept"}
+          </button>
+        ) : (
+          <span className="flex min-h-11 shrink-0 items-center gap-1.5 text-chip text-snow/70">
+            {relation === "friends" ? <UserCheck size={16} aria-hidden /> : <Clock size={16} aria-hidden />}
+            {relation === "friends" ? "Friends" : "Requested"}
+          </span>
+        )}
+      </motion.span>
+    </AnimatePresence>
   );
 }
 
-// ListRow (vault/design/componente.md): avatar, numele, @username-ul și acțiunile în dreapta
-function Row({ card, children }: { card: Card; children: React.ReactNode }) {
+// o secțiune (Requests, Your friends, Sent): apare întreagă, iar numărul din titlu urcă la fiecare schimbare.
+// fără exit: cu popLayout, o secțiune care s-ar stinge rămâne sub cea de dedesubt, care urcă peste ea; așa pleacă pe loc.
+// dep: alunecă la locul nou doar când se schimbă listele, nu la fiecare tastă din căutarea de deasupra
+function Group({
+  ref,
+  title,
+  count,
+  dep,
+  empty,
+  children,
+}: {
+  ref?: React.Ref<HTMLElement>;
+  title: string;
+  count: number;
+  dep: unknown;
+  empty?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const reduce = useReducedMotion();
   return (
-    <li className="flex min-h-14 items-center gap-3 rounded-tile bg-ink px-3 py-2">
-      <Avatar className="size-11">
-        {/* link de 10 minute: dacă expiră, rămân inițialele */}
-        {card.photo_url && <AvatarImage src={card.photo_url} alt="" />}
-        <AvatarFallback className="bg-snow font-bold text-ink">{initials(card.full_name ?? card.handle)}</AvatarFallback>
-      </Avatar>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body font-bold">{card.full_name ?? `@${card.handle}`}</span>
-        {card.full_name && <span className="truncate text-body-sm text-snow/70">@{card.handle}</span>}
+    <motion.section
+      ref={ref}
+      aria-label={title}
+      layout="position"
+      layoutDependency={dep}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduce ? INSTANT : enter}
+      className="flex flex-col gap-2"
+    >
+      <h2 className="flex items-center gap-2 text-label text-snow/70 uppercase">
+        {title}
+        {/* aria-hidden: titlul rămâne doar numele, fără cifrele intermediare citite cu voce tare */}
+        <span aria-hidden>
+          <CountUp value={count} from={0} className="text-snow" />
+        </span>
+      </h2>
+      {empty}
+      <ul className="relative flex flex-col gap-2">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {children}
+        </AnimatePresence>
+      </ul>
+    </motion.section>
+  );
+}
+
+// ListRow (vault/design/componente.md): avatar, numele, @username-ul și acțiunile în dreapta.
+// below: acțiunile pe un rând al lor, ca Accept și Decline să încapă lângă un nume la 360 px.
+// rise: intră pe rând (prima listă, o căutare nouă); fără el, rândul apare la locul lui (un prieten nou)
+function Row({
+  ref,
+  card,
+  rise,
+  dep,
+  below = false,
+  children,
+}: {
+  ref?: React.Ref<HTMLLIElement>;
+  card: Card;
+  rise?: number;
+  dep: unknown;
+  below?: boolean;
+  children: React.ReactNode;
+}) {
+  const reduce = useReducedMotion();
+  // întârzierea se alege la montare: un rând nu reintră când lista se recitește
+  const [stagger] = useState(() => (rise === undefined ? null : { animationDelay: `${Math.round(staggerDelay(rise) * 1000)}ms` }));
+  return (
+    <motion.li
+      ref={ref}
+      layout="position"
+      layoutDependency={dep}
+      initial={stagger ? false : { opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9, transition: reduce ? INSTANT : exit }}
+      transition={reduce ? INSTANT : enter}
+    >
+      <div
+        style={stagger ?? undefined}
+        className={`flex gap-3 rounded-tile bg-ink ${below ? "flex-col p-3" : "min-h-14 items-center px-3 py-2"} ${stagger ? "animate-rise" : ""}`}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <Avatar className="size-11">
+            {/* link de 10 minute: dacă expiră, rămân inițialele */}
+            {card.photo_url && <AvatarImage src={card.photo_url} alt="" />}
+            <AvatarFallback className="bg-snow font-bold text-ink">{initials(card.full_name ?? card.handle)}</AvatarFallback>
+          </Avatar>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-body font-bold">{card.full_name ?? `@${card.handle}`}</span>
+            {card.full_name && <span className="truncate text-body-sm text-snow/70">@{card.handle}</span>}
+          </div>
+        </div>
+        <div className={below ? "grid grid-cols-2 gap-2" : "flex shrink-0 gap-2"}>{children}</div>
       </div>
-      <div className="flex shrink-0 gap-2">{children}</div>
-    </li>
+    </motion.li>
   );
 }
