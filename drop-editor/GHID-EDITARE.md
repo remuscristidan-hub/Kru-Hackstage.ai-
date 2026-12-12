@@ -433,6 +433,47 @@ D4 („321 whip”) și D7 („321 accelerat”) sunt cele două montaje alese d
   - la amândouă, kick-urile cad la 0–13 ms după tăieturi, cu o singură excepție, la −27 ms.
 - **Neverificat:** nimeni nu le-a ascultat cu atenție cap-coadă. Flash-urile nu au trecut printr-un test PEAT. În D7, cadrul cu „3” se întunecă la mijloc (așa e filmarea).
 
+### 8.3 Stilul ales din runda a cincea: E4 „Kinetic” (12 dec)
+
+**Runda.** Dan a cerut 4 stiluri noi, la aceeași calitate ca D4 și D7: E1 Velocity (încetinitor pe lovituri), E2 Shake (cadrul tremură pe kick, culorile se despart pe snare), E3 Amintire (cadre ca poze printate, aruncate pe un teanc) și E4 Kinetic. Dan a ales **E4**.
+
+**Ideea.** Textul spune ce face kru: „ONE MOMENT. EVERY ANGLE.”, câte un cuvânt pe beat, pe build. Pe drop, montajul arată exact asta: același moment, filmat de toate telefoanele din sală. Cuvintele sunt în engleză, ca restul aplicației, și nu sunt din piesă: versurile nu se copiază.
+
+**Pe beat-uri** (Regina de la început, drop-ul la 2,70 s; cadrul cu nume ca „L13.0” = clipul lung, de la secunda 13,0, iar „S” = clipul scurt):
+
+| Beat | Frame-uri | Ce | De ce |
+|---|---|---|---|
+| 0 | 20 | „ONE”, peste L13.0 alb-negru (telefon ridicat în fața scenei) | primul cuvânt, pe primul kick |
+| 1 | 20 | „MOMENT.”, peste S2.4 (mâini și telefoane) | — |
+| 2 | 20 | „EVERY”, peste S9.0 (scena) | — |
+| 3 | 17 + 3 | „ANGLE.” roșu, peste bucla de stutter L3.5 (5 frame-uri), apoi 3 frame-uri negre | singurul cuvânt colorat e ultimul, fix înainte de drop |
+| 4 (drop) | 20 | L11.7: lumina se face galbenă, cu flash 0,75 și `punch` | „every angle” începe pe o lovitură reală de lumină |
+| 5 | 3 × 6 + 2 | 7 unghiuri diferite, câte 3 frame-uri | textul de pe build, arătat |
+| 6–7 | 20, 20 | L12.333, apoi explozia de lumină de pe ecranul unui telefon (S13.333) | — |
+| 8–11 | 20 fiecare | grilă 2×2 de telefoane, L13.6, grilă de 3 telefoane una sub alta, L17.5 cu whiteout de 2 frame-uri la final | toate unghiurile odată |
+| 12 | 1, 1, 2, 3, 1, 4, 8 | rafala de fotografii înghețate (`frz_phones`) | pe începutul măsurii 4 |
+| 13–15 | 20, 20, 12 + 8 | L23.7, L20.3, L19.7, apoi split pe două (S4.0 sus, L15.6 jos) | — |
+| 16–18 | 1 + 1 + 1 + 57 | oglindă, caleidoscop, un frame simplu, apoi hold pe ecranul unui telefon (S19.0) | finalul rămâne pe telefon |
+| 19 | 20 | „kru.” | — |
+
+**Cum arată cuvintele.**
+- Fiecare cuvânt e un PNG cu Bricolage Bold în `snow`; „ANGLE.” e în `red`.
+- Mărimea pe ecran e fixă, aleasă după cel mai lung cuvânt: „MOMENT.” are 820 px din 1080, iar celelalte au aceeași înălțime a literelor.
+- Cuvântul apare cu un pop: pornește de la 0,55 din mărime, crește la 0,85 în 3 frame-uri, trece de mărimea finală (1,12, apoi 1,08) și se așază, după care crește încet până la sfârșitul beat-ului (+0,4% pe frame), ca să nu stea înghețat.
+- Pe beat-urile cu text, filmarea e alb-negru, iar peste mijlocul cadrului e o bandă `black` (#0E0E0E) de 300 px, la 60%. Fără ea, cuvintele albe nu se citesc pe ecranul alb al scenei.
+
+**Ce a picat la prima randare și cum s-a reparat.**
+- „MOMENT.” avea 901 px. Cu overshoot-ul și creșterea, ajungea la peste 1080 px și ieșea din cadru. Toate cuvintele au fost micșorate cu același factor (0,836).
+- „EVERY” nu se citea pe ecranul alb al scenei, iar o simplă întunecare a imaginii (−0,16) n-a ajuns. Soluția a fost banda.
+- Primul cadru (L0.3) se întuneca până la negru la jumătatea beat-ului (aceeași problemă ca la „3” din D7). A fost înlocuit cu L13.0, care e stabil.
+
+**Rezultat.**
+- 6 schimbări de luminozitate în cea mai rea fereastră (la limită).
+- Kick-urile cad la 0–13 ms după tăieturi, cu două excepții: −27 ms și −7 ms.
+- −14,3 LUFS, 16,5 MB, 13,33 s.
+
+**Neverificat:** nu l-a ascultat nimeni cap-coadă, iar contrastul textului roșu pe bandă e măsurat doar cu ochiul.
+
 ## 9. Ce propunem pentru pipeline-ul AI (`scripts/ai/`)
 
 Zona e a owner-ului AI: Dan îi trimite propunerea în chatul echipei, iar AI decide ce intră.
