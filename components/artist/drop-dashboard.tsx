@@ -78,6 +78,7 @@ export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: st
           collected={stage.collected}
           clips={stage.clips}
           edit={stage.edit}
+          dropId={stage.dropId}
           endError={stage.endError}
           onRetryEnd={stage.retryEnd}
         />

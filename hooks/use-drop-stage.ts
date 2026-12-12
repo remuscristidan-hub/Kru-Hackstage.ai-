@@ -276,5 +276,5 @@ export function useDropStage(eventId: string) {
   // bara de la „collecting”: cât a trecut din cele 15 s de după filmare, până la /end
   const collected = drop ? Math.min(1, Math.max(0, (now - drop.startsAt - CLIP_MS) / (END_AFTER_MS - CLIP_MS))) : 0;
 
-  return { phase, secondsLeft, collected, clips, edit, stats, ready, link, version, start, starting, startError, endError, retryEnd };
+  return { phase, secondsLeft, collected, clips, edit, stats, ready, link, version, start, starting, startError, endError, retryEnd, dropId: drop?.id ?? null };
 }
