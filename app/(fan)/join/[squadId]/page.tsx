@@ -22,7 +22,7 @@ export default async function Page({ params }: PageProps<"/join/[squadId]">) {
         <Link
           href={`/discover/${squad.event_id}`}
           aria-label="Back to squads"
-          className="flex size-11 items-center justify-center rounded-full border border-pink"
+          className="flex size-11 items-center justify-center rounded-full border border-pink transition-transform duration-150 ease-out active:scale-90"
         >
           <ArrowLeft size={20} aria-hidden />
         </Link>
@@ -33,11 +33,18 @@ export default async function Page({ params }: PageProps<"/join/[squadId]">) {
           Join your <span className="text-lime">squad</span> before the drop.
         </h1>
       </header>
-      <section className="flex flex-col gap-3 rounded-card bg-pink p-5 text-black">
+      {/* momentul ecranului: cardul vine din teanc, apoi stickerul se lipește. Clase CSS: pagina e randată pe server */}
+      <section className="relative flex animate-deal flex-col gap-3 rounded-card bg-pink p-5 text-black" style={{ animationDelay: "100ms" }}>
         <p className="text-label uppercase">{squad.artists ? `${squad.artists.name} · Main stage` : "Main stage"}</p>
         <SquadName name={squad.name} />
         <p className="text-body-lg">Make your account, then keep the DROP screen open.</p>
         <JoinForm target={{ squadId: squad.id, eventId: squad.event_id, squadName: squad.name, artistName: squad.artists?.name ?? null }} />
+        <span
+          className="absolute -top-3 right-4 -rotate-6 animate-stamp rounded-sticker bg-lime px-3 py-1.5 text-chip font-bold text-ink uppercase"
+          style={{ animationDelay: "450ms" }}
+        >
+          +10 per clip
+        </span>
       </section>
     </main>
   );

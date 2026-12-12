@@ -4,9 +4,12 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check as CheckIcon } from "lucide-react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import { ArrowLeft, Camera, Check as CheckIcon, KeyRound, RotateCcw } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { CheckBox, type FieldStatus, StatusIcon, StepBar, StepScreen, useShake, Viewfinder } from "@/components/fan/account-ui";
 import { outlineButton, primaryButton } from "@/components/fan/fan-button";
+import { enter, exit, staggerDelay } from "@/components/fan/motion";
 import { createAccount, requestPhotoUpload, saveFullName, setMyPhoto, signInAndRestore, uploadPhoto } from "@/hooks/use-account";
 import { checkHandle, HANDLE_MESSAGES, normalizeHandle, suggestHandles, useHandleCheck } from "@/hooks/use-handle-check";
 import {
@@ -49,6 +52,16 @@ const TITLES: Record<Step, React.ReactNode> = {
   signin: "Sign in",
 };
 
+// Pașii alunecă pe orizontală: înainte spre stânga, înapoi spre dreapta. welcome = contul e gata, cât pleacă fanul în squad
+type Screen = Step | "welcome" | "join-error";
+const ORDER: Screen[] = ["nickname", "consent", "age", "photo", "login", "signin", "unavailable", "join-error", "welcome"];
+const SLIDE = 40;
+const INSTANT = { duration: 0 };
+const STICKER = "absolute -top-3 right-4 -rotate-6 animate-stamp rounded-sticker bg-lime px-3 py-1.5 text-chip font-bold text-ink uppercase";
+
+// fiecare pas e alt ecran: cititorul de ecran pornește de la titlu. Ref stabil (nu inline), deci focusul se mută doar când apare titlul pasului nou
+const focusOnMount = (el: HTMLHeadingElement | null) => el?.focus();
+
 // doar ca să știm dacă arătăm bifa părintelui; decide serverul, iar pragul nu apare pe ecran
 function ageOf(birthDate: string) {
   const [y, m, d] = birthDate.split("-").map(Number);
@@ -78,7 +91,9 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
   const [upload, setUpload] = useState<Upload | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [joinError, setJoinError] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
+  // doar vizual: contul e gata și fanul pleacă (în squad sau înapoi); finish() rămâne neschimbat
+  const [welcome, setWelcome] = useState(false);
+  const reduce = useReducedMotion();
   // poza apare pe Me abia după ce există contul
   const photoUrl = useRef<string | null>(null);
   // numele real stă doar în memorie până trece de acord și vârstă; după o reîncărcare, fanul îl pune din Me
@@ -121,70 +136,118 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
   const first: Step = unavailable ? "unavailable" : hadOne ? "signin" : profile ? "consent" : "nickname";
   const current = step ?? (startWithSignIn ? "signin" : first);
 
-  // fiecare pas e alt ecran: cititorul de ecran pornește de la titlu
-  useEffect(() => heading.current?.focus(), [current]);
+  // ecranul de acum și direcția față de cel de dinainte (stare derivată în render, fără efect)
+  const screen: Screen = joinError && pending ? "join-error" : welcome && !joinError ? "welcome" : current;
+  const [shown, setShown] = useState(screen);
+  const [dir, setDir] = useState(1);
+  if (screen !== shown) {
+    setShown(screen);
+    setDir(ORDER.indexOf(screen) >= ORDER.indexOf(shown) ? 1 : -1);
+  }
 
   const toSignIn = (message: string) => (setNotice(message), setStep("signin"));
 
   if (profile === undefined || pending === undefined) return <main className="flex-1 bg-black" />;
 
   const number = NUMBERED[current];
+  // x e oprit de MotionConfig la reduced motion; opacitatea nu, deci tranziția devine 0
+  const slide = {
+    enter: (d: number) => ({ opacity: 0, x: d * SLIDE }),
+    center: { opacity: 1, x: 0, transition: reduce ? INSTANT : enter },
+    leave: (d: number) => ({ opacity: 0, x: -d * SLIDE, transition: reduce ? INSTANT : exit }),
+  };
 
   return (
-    <main className="flex flex-1 flex-col gap-4 px-6 pt-14 pb-8">
-      <header className="flex flex-col gap-2">
+    // overflow-x-clip: pasul care alunecă nu face scroll orizontal pe telefon
+    <main className="flex flex-1 flex-col gap-4 overflow-x-clip px-6 pt-14 pb-8">
+      <header className="flex flex-col gap-3">
         {pending && (
           <Link
             href={joinHref(pending)}
             aria-label="Back to the squad"
-            className="flex size-11 items-center justify-center rounded-full border border-pink"
+            className="flex size-11 items-center justify-center rounded-full border border-pink transition-transform duration-150 ease-out active:scale-90"
           >
             <ArrowLeft size={20} aria-hidden />
           </Link>
         )}
         <p className="text-label text-snow/70 uppercase">{number ? `Your account · Step ${number} of 4` : "Your account"}</p>
-        <h1 ref={heading} tabIndex={-1} className="font-display text-display-sm focus:outline-none">
-          {TITLES[current]}
-        </h1>
+        {/* welcome are bara plină și după sign-in, unde current rămâne „signin” */}
+        {(screen === "welcome" || (current !== "signin" && current !== "unavailable")) && <StepBar filled={screen === "welcome" ? 4 : (number ?? 0)} />}
       </header>
 
-      {joinError && pending ? (
-        <>
-          <p role="alert" className={ERROR}>
-            Your account is ready, but joining didn&apos;t work.
-          </p>
-          <button className={primaryButton} onClick={() => (setJoinError(false), finish())}>
-            Try again
-          </button>
-          <Link href={joinHref(pending)} onClick={clearPendingJoin} className={outlineButton}>
-            Back to the squad
-          </Link>
-        </>
-      ) : current === "signin" ? (
-        <SignInForm
-          notice={notice}
-          onDone={(restored) => finish(restored ? "/me" : "/discover")}
-          // cine a avut cont pe telefon nu face altul: ar trece prin trei ecrane și s-ar întoarce aici
-          onNew={hadOne ? undefined : () => setStep(first === "signin" ? "consent" : first)}
-        />
-      ) : current === "nickname" ? (
-        <ProfileStep onDone={(user, name) => (hasAccount(user) ? finish() : (setFullName(name), setStep("consent")))} onSignIn={toSignIn} />
-      ) : current === "consent" ? (
-        <Consent onNext={() => setStep("age")} />
-      ) : current === "age" ? (
-        <AgeForm
-          fullName={fullName}
-          onUpload={(u) => (setUpload(u), setStep("photo"))}
-          onUnavailable={() => (clearPendingJoin(), sessionStorage.setItem(UNAVAILABLE_KEY, "1"), setStep("unavailable"))}
-          onJoin={() => setStep("nickname")}
-        />
-      ) : current === "photo" && upload ? (
-        <PhotoStep upload={upload} onDone={(url) => ((photoUrl.current = url), setStep("login"))} />
-      ) : current === "login" ? (
-        <LoginForm onDone={() => (setMyPhoto(photoUrl.current), finish())} onStep={setStep} onSignIn={toSignIn} onJoin={() => setStep("nickname")} />
-      ) : (
-        <p className="text-body-lg">kru works only with an account, so you can&apos;t use it for now.</p>
-      )}
+      <AnimatePresence mode="wait" custom={dir}>
+        <StepScreen key={screen} custom={dir} variants={slide} initial="enter" animate="center" exit="leave" className="flex flex-col gap-4">
+          <h1 ref={focusOnMount} tabIndex={-1} className="font-display text-display-sm focus:outline-none">
+            {screen === "welcome" ? (
+              <>
+                You&apos;re <span className="text-lime">in</span>.
+              </>
+            ) : (
+              TITLES[current]
+            )}
+          </h1>
+
+          {joinError && pending ? (
+            <>
+              <p role="alert" className={`${ERROR} animate-shake`}>
+                Your account is ready, but joining didn&apos;t work.
+              </p>
+              <button className={primaryButton} onClick={() => (setJoinError(false), finish())}>
+                Try again
+              </button>
+              <Link href={joinHref(pending)} onClick={clearPendingJoin} className={outlineButton}>
+                Back to the squad
+              </Link>
+            </>
+          ) : screen === "welcome" ? (
+            pending ? (
+              // momentul de final: cardul squad-ului (sau solo) și stickerul care se lipește, cât se face intrarea
+              <div className="relative flex flex-col gap-3 rounded-card bg-pink p-5 text-black">
+                <p className="text-label uppercase">{pending.squadName ? "Your squad" : "Filming solo"}</p>
+                <p className="font-display text-display-md text-balance uppercase">{pending.squadName ?? "Solo"}</p>
+                <p className="text-body-lg">Opening the DROP screen…</p>
+                <span className={STICKER} style={{ animationDelay: "250ms" }}>
+                  Account ready
+                </span>
+              </div>
+            ) : (
+              <p className="text-body-lg">One moment…</p>
+            )
+          ) : current === "signin" ? (
+            <SignInForm
+              notice={notice}
+              onDone={(restored) => (setWelcome(true), finish(restored ? "/me" : "/discover"))}
+              // cine a avut cont pe telefon nu face altul: ar trece prin trei ecrane și s-ar întoarce aici
+              onNew={hadOne ? undefined : () => setStep(first === "signin" ? "consent" : first)}
+            />
+          ) : current === "nickname" ? (
+            <ProfileStep
+              onDone={(user, name) => (hasAccount(user) ? (setWelcome(true), finish()) : (setFullName(name), setStep("consent")))}
+              onSignIn={toSignIn}
+            />
+          ) : current === "consent" ? (
+            <Consent onNext={() => setStep("age")} />
+          ) : current === "age" ? (
+            <AgeForm
+              fullName={fullName}
+              onUpload={(u) => (setUpload(u), setStep("photo"))}
+              onUnavailable={() => (clearPendingJoin(), sessionStorage.setItem(UNAVAILABLE_KEY, "1"), setStep("unavailable"))}
+              onJoin={() => setStep("nickname")}
+            />
+          ) : current === "photo" && upload ? (
+            <PhotoStep upload={upload} onDone={(url) => ((photoUrl.current = url), setStep("login"))} />
+          ) : current === "login" ? (
+            <LoginForm
+              onDone={() => (setMyPhoto(photoUrl.current), setWelcome(true), finish())}
+              onStep={setStep}
+              onSignIn={toSignIn}
+              onJoin={() => setStep("nickname")}
+            />
+          ) : (
+            <p className="text-body-lg">kru works only with an account, so you can&apos;t use it for now.</p>
+          )}
+        </StepScreen>
+      </AnimatePresence>
     </main>
   );
 }
@@ -205,6 +268,8 @@ function ProfileStep({
   const { check, failed } = useHandleCheck(username);
   const [error, setError] = useState<{ field: "name" | "username" | "form"; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // doar vizual: fiecare „Continue” cu eroare scutură din nou câmpul, chiar dacă mesajul e același
+  const [attempt, setAttempt] = useState(0);
 
   // numele → username-ul precompletat cu prima variantă liberă, tot editabil
   useEffect(() => {
@@ -224,6 +289,7 @@ function ProfileStep({
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setAttempt((n) => n + 1);
     const name = fullName.trim().replace(/\s+/g, " ");
     if (name.length < 1 || name.length > 40) return setError({ field: "name", message: "Write your name, up to 40 characters." });
     const handle = normalizeHandle(username);
@@ -252,67 +318,91 @@ function ProfileStep({
 
   const usernameMessage = error?.field === "username" ? error.message : check && !check.available ? HANDLE_MESSAGES[check.reason ?? "handle_invalid"] : null;
   const suggestions = check && !check.available ? check.suggestions : [];
+  // iconița din câmp: aceeași stare ca textul de sub el; „checking” cât verificarea live n-a răspuns
+  const status: FieldStatus = usernameMessage ? "bad" : check?.available ? "ok" : normalizeHandle(username).length >= 3 && !failed ? "checking" : null;
+  const nameField = useShake(error?.field === "name" ? `name-${attempt}` : null);
+  // scutură doar la „Continue”; verificarea live o arată iconița, ca să nu tremure câmpul cât scrie fanul
+  const usernameField = useShake(error?.field === "username" ? `submit-${attempt}` : null);
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <p className="text-body-lg">kru works with an account. Fans with an account see your name; everyone else sees your username.</p>
-      <label htmlFor="full-name" className="text-label uppercase">
-        Your name
-      </label>
-      <Input
-        id="full-name"
-        className={FIELD}
-        value={fullName}
-        onChange={(e) => setFullName(e.target.value)}
-        autoComplete="name"
-        autoCapitalize="words"
-        placeholder="e.g. Ana Popescu"
-        maxLength={40}
-        aria-invalid={error?.field === "name" ? true : undefined}
-        aria-describedby={error?.field === "name" ? "name-error" : undefined}
-      />
-      {error?.field === "name" && (
-        <p id="name-error" role="alert" className={ERROR}>
-          {error.message}
-        </p>
-      )}
-      <label htmlFor="username" className="text-label uppercase">
-        @username
-      </label>
-      <Input
-        id="username"
-        className={FIELD}
-        value={username}
-        onChange={(e) => pick(e.target.value.toLowerCase().replace(/\s/g, ""))}
-        autoComplete="nickname"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        placeholder="e.g. ana.popescu"
-        maxLength={24}
-        aria-invalid={usernameMessage ? true : undefined}
-        aria-describedby="username-status"
-      />
-      <div id="username-status" aria-live="polite" className="flex flex-col gap-2">
-        {usernameMessage ? (
-          <p className={ERROR}>{usernameMessage}</p>
-        ) : check?.available ? (
-          <p className="flex items-center gap-2 text-body font-semibold text-lime">
-            <CheckIcon size={18} aria-hidden /> @{check.handle} is free
-          </p>
-        ) : failed ? (
-          <p className="text-body text-snow/70">Couldn&apos;t check the username. It&apos;s checked again when you continue.</p>
-        ) : null}
-      </div>
-      {suggestions.length > 0 && (
-        <div role="group" aria-label="Free usernames" className="flex flex-wrap gap-2">
-          {suggestions.map((s) => (
-            <button key={s} type="button" onClick={() => pick(s)} className="flex min-h-11 items-center rounded-full border border-pink px-4 text-chip">
-              @{s}
-            </button>
-          ))}
+      <div className="flex flex-col gap-2">
+        <label htmlFor="full-name" className="text-label text-snow/70 uppercase">
+          Your name
+        </label>
+        <div ref={nameField}>
+          <Input
+            id="full-name"
+            className={FIELD}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            autoComplete="name"
+            autoCapitalize="words"
+            placeholder="e.g. Ana Popescu"
+            maxLength={40}
+            aria-invalid={error?.field === "name" ? true : undefined}
+            aria-describedby={error?.field === "name" ? "name-error" : undefined}
+          />
         </div>
-      )}
+        {error?.field === "name" && (
+          <p id="name-error" role="alert" className={ERROR}>
+            {error.message}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="username" className="text-label text-snow/70 uppercase">
+          @username
+        </label>
+        <div ref={usernameField} className="relative">
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base font-semibold text-ink/60">
+            @
+          </span>
+          <Input
+            id="username"
+            className={`${FIELD} pr-12 pl-9`}
+            value={username}
+            onChange={(e) => pick(e.target.value.toLowerCase().replace(/\s/g, ""))}
+            autoComplete="nickname"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="e.g. ana.popescu"
+            maxLength={24}
+            aria-invalid={usernameMessage ? true : undefined}
+            aria-describedby="username-status"
+          />
+          <StatusIcon status={status} />
+        </div>
+        <div id="username-status" aria-live="polite" className="flex flex-col gap-2">
+          {usernameMessage ? (
+            <p className={ERROR}>{usernameMessage}</p>
+          ) : check?.available ? (
+            <p className="flex items-center gap-2 text-body font-semibold text-lime">
+              <CheckIcon size={18} aria-hidden /> @{check.handle} is free
+            </p>
+          ) : failed ? (
+            <p className="text-body text-snow/70">Couldn&apos;t check the username. It&apos;s checked again when you continue.</p>
+          ) : null}
+        </div>
+        {suggestions.length > 0 && (
+          <div role="group" aria-label="Free usernames" className="flex flex-wrap gap-2">
+            {suggestions.map((s, i) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => pick(s)}
+                // variantele libere intră pe rând, cu pop
+                style={{ animationDelay: `${Math.round(staggerDelay(i + 1) * 1000)}ms` }}
+                className="flex min-h-11 animate-pop items-center rounded-full border border-pink px-4 text-chip transition-transform duration-150 ease-out active:scale-97"
+              >
+                @{s}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {error?.field === "form" && (
         <p role="alert" className={ERROR}>
           {error.message}
@@ -330,9 +420,11 @@ function ProfileStep({
 
 function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
   return (
-    <label className="flex min-h-11 items-start gap-3 text-body">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-lime" />
-      <span>{children}</span>
+    // input-ul real rămâne (sr-only, peer): eticheta, tastatura și cititorul de ecran merg ca la un checkbox nativ
+    <label className="relative flex min-h-11 cursor-pointer items-start gap-3 text-body">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+      <CheckBox checked={checked} />
+      <span className="pt-0.5">{children}</span>
     </label>
   );
 }
@@ -344,12 +436,14 @@ function Consent({ onNext }: { onNext: () => void }) {
   return (
     <>
       <p className="text-body-lg">kru works with an account. It keeps your DROP clips on any phone and shows you other fans&apos; photos.</p>
-      <Check checked={terms} onChange={setTerms}>
-        I accept the kru terms.
-      </Check>
-      <Check checked={photo} onChange={setPhoto}>
-        I agree that kru keeps my photo and shows it to kru fans with an account.
-      </Check>
+      <div className="flex flex-col gap-3 rounded-card bg-ink p-5">
+        <Check checked={terms} onChange={setTerms}>
+          I accept the kru terms.
+        </Check>
+        <Check checked={photo} onChange={setPhoto}>
+          I agree that kru keeps my photo and shows it to kru fans with an account.
+        </Check>
+      </div>
       <button className={primaryButton} disabled={!(terms && photo)} onClick={onNext}>
         Continue
       </button>
@@ -401,28 +495,32 @@ function AgeForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <p className="text-body-lg">We check it once and don&apos;t save it.</p>
-      <label htmlFor="birth-date" className="text-label uppercase">
-        Date of birth
-      </label>
-      <Input
-        id="birth-date"
-        type="date"
-        className={FIELD}
-        value={birthDate}
-        max={new Date().toISOString().slice(0, 10)}
-        onChange={(e) => setBirthDate(e.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? "age-error" : undefined}
-      />
+      <div className="flex flex-col gap-2">
+        <label htmlFor="birth-date" className="text-label text-snow/70 uppercase">
+          Date of birth
+        </label>
+        <Input
+          id="birth-date"
+          type="date"
+          className={FIELD}
+          value={birthDate}
+          max={new Date().toISOString().slice(0, 10)}
+          onChange={(e) => setBirthDate(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "age-error" : undefined}
+        />
+      </div>
       {showParent && (
-        <Check checked={parent} onChange={setParent}>
-          My parent agrees.
-        </Check>
+        <div className="animate-rise">
+          <Check checked={parent} onChange={setParent}>
+            My parent agrees.
+          </Check>
+        </div>
       )}
       {error && (
-        <p id="age-error" role="alert" className={ERROR}>
+        <p key={error} id="age-error" role="alert" className={`${ERROR} animate-shake`}>
           {error}
         </p>
       )}
@@ -511,7 +609,8 @@ function PhotoStep({ upload, onDone }: { upload: Upload; onDone: (url: string) =
   return (
     <>
       <p className="text-body-lg">Fans with an account see it next to your name.</p>
-      <div className="relative aspect-square w-full overflow-hidden rounded-sheet bg-ink">
+      {/* cadru rotund, ca avatarul; blițul se aprinde peste poză când e luată */}
+      <Viewfinder live={!!stream && !shot} shot={shot?.url ?? null}>
         {shot ? (
           // eslint-disable-next-line @next/next/no-img-element -- blob local, next/image nu ajută aici
           <img src={shot.url} alt="Your photo" className="absolute inset-0 size-full object-cover" />
@@ -529,17 +628,19 @@ function PhotoStep({ upload, onDone }: { upload: Upload; onDone: (url: string) =
             />
           )
         )}
-      </div>
+      </Viewfinder>
       {error && (
-        <p role="alert" className={ERROR}>
+        <p key={error} role="alert" className={`${ERROR} animate-shake`}>
           {error}
         </p>
       )}
       <button ref={primary} className={primaryButton} onClick={shot ? send : stream ? capture : start} disabled={busy}>
+        {shot ? <CheckIcon size={20} aria-hidden /> : <Camera size={20} aria-hidden />}
         {shot ? (busy ? "Sending…" : "Use this photo") : stream ? "Take photo" : "Turn on camera"}
       </button>
       {shot && (
-        <button className={outlineButton} onClick={retake} disabled={busy}>
+        <button className={`${outlineButton} animate-rise`} onClick={retake} disabled={busy}>
+          <RotateCcw size={20} aria-hidden />
           Retake
         </button>
       )}
@@ -552,35 +653,39 @@ type FieldError = { field: "email" | "password" | null; text: string };
 function Credentials({ error, newPassword }: { error: FieldError | null; newPassword: boolean }) {
   return (
     <>
-      <label htmlFor="email" className="text-label uppercase">
-        Email
-      </label>
-      <Input
-        id="email"
-        name="email"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        autoCapitalize="none"
-        spellCheck={false}
-        className={FIELD}
-        aria-invalid={error?.field === "email" ? true : undefined}
-        aria-describedby={error?.field === "email" ? "account-error" : undefined}
-      />
-      <label htmlFor="password" className="text-label uppercase">
-        Password
-      </label>
-      <Input
-        id="password"
-        name="password"
-        type="password"
-        autoComplete={newPassword ? "new-password" : "current-password"}
-        className={FIELD}
-        aria-invalid={error?.field === "password" ? true : undefined}
-        aria-describedby={error?.field === "password" ? "account-error" : undefined}
-      />
+      <div className="flex flex-col gap-2">
+        <label htmlFor="email" className="text-label text-snow/70 uppercase">
+          Email
+        </label>
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          className={FIELD}
+          aria-invalid={error?.field === "email" ? true : undefined}
+          aria-describedby={error?.field === "email" ? "account-error" : undefined}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="password" className="text-label text-snow/70 uppercase">
+          Password
+        </label>
+        <Input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete={newPassword ? "new-password" : "current-password"}
+          className={FIELD}
+          aria-invalid={error?.field === "password" ? true : undefined}
+          aria-describedby={error?.field === "password" ? "account-error" : undefined}
+        />
+      </div>
       {error && (
-        <p id="account-error" role="alert" className={ERROR}>
+        <p key={error.text} id="account-error" role="alert" className={`${ERROR} animate-shake`}>
           {error.text}
         </p>
       )}
@@ -621,9 +726,12 @@ function LoginForm(props: { onDone: () => void; onStep: (s: Step) => void; onSig
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <p className="text-body-lg">Only for signing in. We won&apos;t send you emails.</p>
-      <p className="text-body text-snow/70">Remember your password: it can&apos;t be reset.</p>
+      <p className="flex items-start gap-3 rounded-tile bg-ink p-4 text-body text-snow/70">
+        <KeyRound size={20} aria-hidden className="shrink-0 text-lime" />
+        <span>Remember your password: it can&apos;t be reset.</span>
+      </p>
       <Credentials error={error} newPassword />
       <button type="submit" className={primaryButton} disabled={busy}>
         {busy ? "Creating…" : "Create account"}
@@ -654,7 +762,7 @@ function SignInForm({ notice, onDone, onNew }: { notice: string | null; onDone: 
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <p className="text-body-lg">{notice ?? "Your clips, squad and memories come back with your account."}</p>
       <Credentials error={error} newPassword={false} />
       <button type="submit" className={primaryButton} disabled={busy}>

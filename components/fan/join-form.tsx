@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { primaryButton } from "@/components/fan/fan-button";
 import { savePendingJoin, useFanProfile, useJoinSquad, type JoinTarget } from "@/hooks/use-join-squad";
 
@@ -25,12 +26,18 @@ export function JoinForm({ target }: { target: JoinTarget }) {
 
   return (
     <div className="flex flex-col gap-3">
+      {/* key: o eroare nouă scutură din nou */}
       {error && (
-        <p role="alert" className="text-body font-semibold">
+        <p key={error} role="alert" className="animate-shake text-body font-semibold">
           {error}
         </p>
       )}
-      {leaving && <p className="text-body font-semibold">You&apos;ll leave {leaving}.</p>}
+      {leaving && (
+        <p className="flex animate-rise items-center gap-2 rounded-tile bg-ink px-4 py-3 text-body font-semibold text-snow">
+          <LogOut size={18} aria-hidden className="shrink-0 text-lime" />
+          <span>You&apos;ll leave {leaving}.</span>
+        </p>
+      )}
       {needsSignIn ? (
         <Link href={signInHref} onClick={rememberTarget} className={primaryButton}>
           Sign in
