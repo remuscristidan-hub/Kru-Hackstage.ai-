@@ -315,7 +315,7 @@ Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înaint
 
 | Ce | Nume (provizoriu) | id |
 |---|---|---|
-| eveniment ★ | Driftline 2027 · Costinești · festival | `00000000-0000-0000-0000-000000000001` |
+| eveniment ★ | Driftline 2027 · NIBIRU, Costinești · festival (NIBIRU e un loc real, folosit cu OK-ul organizatorului; harta 3D a festivalului) | `00000000-0000-0000-0000-000000000001` |
 | eveniment ★ | Copperline Fest 2027 · Cluj-Napoca · festival | `00000000-0000-0000-0000-000000000002` |
 | eveniment ★ | Subgrid Night · București · club | `00000000-0000-0000-0000-000000000003` |
 | eveniment ★ | KAI SOLEN: Live · Echo Vault, Timișoara · concert | `00000000-0000-0000-0000-000000000004` |

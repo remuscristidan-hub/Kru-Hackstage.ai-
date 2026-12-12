@@ -20,7 +20,9 @@
 
 insert into public.events (id, name, venue, city, starts_at, ends_at, kind, genres, featured, cover_path)
 values
-  ('00000000-0000-0000-0000-000000000001', 'Driftline 2027', 'Driftline Main Stage', 'Costinești',
+  -- NIBIRU (Costinești) e un loc real: numele e folosit cu OK-ul organizatorului
+  -- (transmis de Andrei, 12 dec, 17:13), doar pentru eveniment (Art. 9.1). Festivalul rămâne inventat.
+  ('00000000-0000-0000-0000-000000000001', 'Driftline 2027', 'NIBIRU', 'Costinești',
    '2027-07-16 15:00:00+00', '2027-07-18 23:00:00+00', 'festival', array['pop', 'house', 'hip-hop'], true, null),
   ('00000000-0000-0000-0000-000000000002', 'Copperline Fest 2027', 'Copperline Park Stage', 'Cluj-Napoca',
    '2027-08-06 14:00:00+00', '2027-08-08 22:00:00+00', 'festival', array['indie', 'pop', 'hip-hop'], true, null),
