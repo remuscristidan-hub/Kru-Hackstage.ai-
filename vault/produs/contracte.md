@@ -62,14 +62,15 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 ## Realtime
 - Canalul `drop:{event_id}`: broadcast (`countdown`, `ended`) și presence (`{ profile_id, squad_id }`). Canalul e public: telefonul se abonează cu clientul din `lib/supabase/client.ts`.
   - `countdown`: `.on('broadcast', { event: 'countdown' }, ({ payload }) => ...)`, cu payload `{ type: 'countdown', drop_id, starts_at }`. `starts_at` e un string ISO în UTC (ex. `2026-12-12T09:34:09.960Z`); telefonul îl citește cu `Date.parse(starts_at)`. Mesajul ajunge cu ~2,5 s înainte de start.
-- Postgres changes pe `drop_clips` și `drop_edits` → dashboard-ul artistului (contorul de clipuri și rezultatul AI), și pe `messages` → chatul squad-ului. Backend adaugă toate trei tabelele în publicația `supabase_realtime`, în migrație, cu politică RLS de SELECT pentru `anon` și `authenticated`. Fără ea evenimentele nu ajung, iar eroare nu apare nicăieri.
+  - `ended`: `.on('broadcast', { event: 'ended' }, ({ payload }) => ...)`, cu payload `{ type: 'ended', drop_id }`. Vine o singură dată, la `POST /api/drops/[id]/end`.
+- Postgres changes pe `drop_clips` și `drop_edits` → dashboard-ul artistului (contorul de clipuri și rezultatul AI), și pe `messages` → chatul squad-ului. Backend adaugă toate trei tabelele în publicația `supabase_realtime`, în migrație, cu politică RLS de SELECT pentru `anon` și `authenticated`. Fără ea evenimentele nu ajung, iar eroare nu apare nicăieri. Testat: dashboard-ul abonat ca `anon` primește INSERT-ul din `drop_edits` în timp real. Abonarea: `supabase.channel('orice-nume').on('postgres_changes', { event: '*', schema: 'public', table: 'drop_edits', filter: 'drop_id=eq.' + dropId }, cb)`.
 
 ## API (route handlers Next.js)
 | Rută | Cine o face | Primește | Răspunde |
 |---|---|---|---|
 | `POST /api/drops` | Backend | `{ event_id }`, opțional: fără body se folosește evenimentul demo | `201 { drop_id, starts_at }`. `409 { error, drop_id, starts_at }` dacă pe eveniment rulează deja un drop din ultimele 30 s (dublu-click). `404` dacă evenimentul nu există. *Gata* |
 | `POST /api/drops/[id]/clips` | Backend | `{ squad_id, ext, duration_ms }`, cu `ext` = `'webm'` / `'mp4'`. Fanul vine din sesiunea lui, nu din body: `fetch` din browser pe același domeniu, iar cookie-urile de sesiune pleacă singure | `201 { clip_id, path, token }`, apoi `supabase.storage.from('drop-clips').uploadToSignedUrl(path, token, blob, { contentType })`. Un retry întoarce același `clip_id` și suprascrie fișierul. `401` fără sesiune, `403` dacă fanul nu e în squad, `404` drop inexistent, `409` drop terminat. *Gata* |
-| `POST /api/drops/[id]/end` | Backend | nimic | `{ drop_edit_id }` |
+| `POST /api/drops/[id]/end` | Backend | nimic | `201 { drop_edit_id }`: drop-ul trece pe `ended`, pleacă `ended` pe canal și se creează rândul `queued` din `drop_edits`. Se poate apela de mai multe ori: un al doilea apel întoarce `200` cu același `drop_edit_id`. `404` drop inexistent, `409` drop care nu e live. *Gata* |
 | `POST /api/ai/drop-edit` | AI | `{ drop_id }` | `{ status }` |
 | `POST /api/ai/caption` | AI | `{ drop_id }` | `{ caption, hashtags }` |
 | `GET /api/time` | Backend (*propus*, vezi „Ceasul comun”) | nimic | `{ server_ms }` |

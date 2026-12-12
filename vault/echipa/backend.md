@@ -71,9 +71,9 @@ Reguli pentru toate:
 Doar Backend editează secțiunea asta. Ceilalți o citesc ca să știe la ce lucrezi.
 - **Acum:** schema v0 și feed-ul de evenimente sunt pe Supabase: tabelele, RLS-ul, realtime, cele 3 bucket-uri și datele demo (10 evenimente, 3 artiști, 12 squad-uri). Testate pe roluri și cu advisors. Vezi [[contracte]].
 - **Pe main:** `lib/supabase/types.ts` (tipurile DB), `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (server, cu sesiunea fanului), `lib/supabase/admin.ts` (cheia secretă, doar în rutele API) și `lib/db/demo.ts` (ID-urile demo). Variabilele Supabase sunt pe Vercel.
-- **Pe producție:** `POST /api/drops`: drop-ul plus `countdown` pe `drop:{event_id}`. Testată pe kru-xi.vercel.app.
-- **Gata local:** `POST /api/drops/[id]/clips`: clipul în `drop_clips` plus signed upload URL. Testată cap-coadă, cu fan anonim, upload și retry. Detaliile sunt în [[contracte]], la API și Storage.
-- **Urmează:** `POST /api/drops/[id]/end`.
+- **Pe producție:** `POST /api/drops` (drop-ul plus `countdown`) și `POST /api/drops/[id]/clips` (clipul plus signed upload URL). Testate pe kru-xi.vercel.app.
+- **Gata local:** `POST /api/drops/[id]/end`: drop-ul trece pe `ended`, pleacă `ended` pe canal și se creează `drop_edits` `queued`. Testată cu telefonul și cu dashboard-ul pe realtime. Toate trei rutele Backend din fluxul de aur sunt scrise; vezi [[contracte]].
+- **Urmează:** leaderboard-ul din `squad_points` (Frontend îl citește deja), apoi chatul realtime.
 - **Blocat de:** —
-- **Am nevoie de la:** Frontend: `/drop` legat la canal (countdown) și la `/clips` + `uploadToSignedUrl`, pentru Checkpoint 1. Cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul.
-- **Actualizat:** 2026-12-12 11:45
+- **Am nevoie de la:** Frontend: `/drop` legat la canal (countdown) și la `/clips` + `uploadToSignedUrl`, pentru Checkpoint 1. Design+Pitch: dashboard-ul cheamă `/end` la `starts_at + 30 s` și ascultă `drop_edits`. AI: rândurile `queued` din `drop_edits`. Cine are numele și imaginile finale: să mi le dea; eu actualizez doar seed-ul.
+- **Actualizat:** 2026-12-12 11:48
