@@ -393,3 +393,21 @@ from (values
   ('00000000-0000-0000-0000-000000000059'::uuid, 'The Motans open-air in Piața Unirii')
 ) as v(id, blurb)
 where e.id = v.id;
+
+-- ---------------------------------------------------------------------
+-- Genul artiștilor inventați (artists.genre, din 13 dec, 04:10): chip-ul de pe pagina artistului
+-- (/a/[handle]). Doar artiștii inventați (…012–…018), după descrierile lor din contracte.md;
+-- la artiștii reali nu scriem nimic în plus (Art. 9.1).
+-- ---------------------------------------------------------------------
+update public.artists a
+set genre = v.genre
+from (values
+  ('00000000-0000-0000-0000-000000000012'::uuid, 'house'),
+  ('00000000-0000-0000-0000-000000000013'::uuid, 'hip-hop'),
+  ('00000000-0000-0000-0000-000000000014'::uuid, 'disco'),
+  ('00000000-0000-0000-0000-000000000015'::uuid, 'indie'),
+  ('00000000-0000-0000-0000-000000000016'::uuid, 'pop'),
+  ('00000000-0000-0000-0000-000000000017'::uuid, 'techno'),
+  ('00000000-0000-0000-0000-000000000018'::uuid, 'techno')
+) as v(id, genre)
+where a.id = v.id;
