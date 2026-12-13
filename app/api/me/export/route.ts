@@ -11,7 +11,7 @@ import { createClient } from '@/lib/supabase/server'
 //   200 fișier kru-my-data-YYYY-MM-DD.json: contul (inclusiv emailul, e al lui),
 //   profilul, squad-urile, solo, mesajele, clipurile, memories (și cele încă
 //   blocate), punctele de întâlnire puse de el, pozele din squad și pentru
-//   prieteni, prieteniile, artiștii pe care îi urmărește. Fișierele (poza, clipurile, pozele) au linkuri
+//   prieteni, prieteniile, artiștii pe care îi urmărește, recompensele revendicate. Fișierele (poza, clipurile, pozele) au linkuri
 //   semnate de 10 minute; un fișier care lipsește are link null.
 //   401 fără sesiune, 404 { reason: 'no_profile' }, 500 dacă o citire pică:
 //   exportul e complet sau nu e deloc, niciodată pe jumătate.
@@ -33,7 +33,7 @@ export async function GET() {
   const uid = user.id
   const admin = createAdminClient()
 
-  const [profileRes, squadsRes, soloRes, messagesRes, clipsRes, memoriesRes, meetupsRes, squadSnapsRes, friendSnapsRes, friendshipsRes, followsRes] =
+  const [profileRes, squadsRes, soloRes, messagesRes, clipsRes, memoriesRes, meetupsRes, squadSnapsRes, friendSnapsRes, friendshipsRes, followsRes, redemptionsRes] =
     await Promise.all([
       admin
         .from('profiles')
@@ -57,9 +57,10 @@ export async function GET() {
         .select('requester_id, addressee_id, status, created_at, accepted_at')
         .or(`requester_id.eq.${uid},addressee_id.eq.${uid}`),
       admin.from('artist_follows').select('created_at, artists(name, handle)').eq('profile_id', uid).order('created_at'),
+      admin.from('point_redemptions').select('code, status, cost, created_at, used_at, point_rewards(title)').eq('profile_id', uid).order('created_at'),
     ])
 
-  const failed = [profileRes, squadsRes, soloRes, messagesRes, clipsRes, memoriesRes, meetupsRes, squadSnapsRes, friendSnapsRes, friendshipsRes, followsRes].find(
+  const failed = [profileRes, squadsRes, soloRes, messagesRes, clipsRes, memoriesRes, meetupsRes, squadSnapsRes, friendSnapsRes, friendshipsRes, followsRes, redemptionsRes].find(
     (res) => res.error,
   )
   if (failed) {
@@ -178,6 +179,14 @@ export async function GET() {
       artist: f.artists?.name ?? null,
       handle: f.artists?.handle ?? null,
       since: f.created_at,
+    })),
+    rewards_claimed: (redemptionsRes.data ?? []).map((r) => ({
+      reward: r.point_rewards?.title ?? null,
+      code: r.code,
+      status: r.status,
+      points: r.cost,
+      claimed_at: r.created_at,
+      used_at: r.used_at,
     })),
     notes: {
       public_montages:

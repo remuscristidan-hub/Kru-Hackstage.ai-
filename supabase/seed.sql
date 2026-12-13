@@ -411,3 +411,18 @@ from (values
   ('00000000-0000-0000-0000-000000000018'::uuid, 'techno')
 ) as v(id, genre)
 where a.id = v.id;
+
+-- ---------------------------------------------------------------------
+-- Recompensele pe puncte (point_rewards, din 13 dec, 07:10): catalogul din aplicație. Titluri generice,
+-- fără mărci sau artiști reali (Art. 9.1). Stocul null = nelimitat.
+-- ---------------------------------------------------------------------
+insert into public.point_rewards (id, title, description, kind, cost, stock, sort) values
+  ('00000000-0000-0000-0000-000000000301', 'Free soft drink at the bar', 'Show the code at any bar at the venue.', 'drink', 20, null, 1),
+  ('00000000-0000-0000-0000-000000000302', 'kru sticker pack', 'Five stickers from the kru stand.', 'merch', 30, null, 2),
+  ('00000000-0000-0000-0000-000000000303', '15% off at the merch stand', 'One purchase, any item.', 'discount', 50, null, 3),
+  ('00000000-0000-0000-0000-000000000304', 'Fast lane at the entrance', 'Skip the queue once, for you.', 'upgrade', 80, null, 4),
+  ('00000000-0000-0000-0000-000000000305', 'kru tote bag', 'While stocks last.', 'merch', 120, 50, 5),
+  ('00000000-0000-0000-0000-000000000306', 'Backstage tour for two', 'Fifteen minutes behind the stage, with the crew.', 'backstage', 300, 5, 6)
+on conflict (id) do update set
+  title = excluded.title, description = excluded.description, kind = excluded.kind,
+  cost = excluded.cost, stock = excluded.stock, sort = excluded.sort;

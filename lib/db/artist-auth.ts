@@ -46,6 +46,15 @@ export async function dropAccessProblem(request: Request, artistId: string | nul
   return artistPinProblem(request)
 }
 
+// Codurile de recompensă se validează la stand (POST /api/redemptions/use): de un artist cu cont sau, dacă e
+// setat KRU_ARTIST_PIN, de cine are PIN-ul. Fără PIN pe server, doar un cont de artist: nu e deschis oricui,
+// ca butoanele DROP din demo, pentru că un cod folosit nu se mai poate folosi.
+export async function staffProblem(request: Request): Promise<Response | null> {
+  if (await sessionArtist()) return null
+  if (process.env.KRU_ARTIST_PIN) return artistPinProblem(request)
+  return fail(401, 'Sign in with your artist account to check codes.', 'staff_required')
+}
+
 // un cod scurt se poate ghici (ruta n-are limită de încercări): sub 16 caractere, conturile rămân închise
 const MIN_INVITE_LENGTH = 16
 

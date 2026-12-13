@@ -683,6 +683,99 @@ export type Database = {
           },
         ]
       }
+      point_redemptions: {
+        Row: {
+          code: string
+          cost: number
+          created_at: string
+          id: string
+          profile_id: string
+          reward_id: string
+          status: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          cost: number
+          created_at?: string
+          id?: string
+          profile_id: string
+          reward_id: string
+          status?: string
+          used_at?: string | null
+        }
+        Update: {
+          code?: string
+          cost?: number
+          created_at?: string
+          id?: string
+          profile_id?: string
+          reward_id?: string
+          status?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "point_redemptions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "point_redemptions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "point_redemptions_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "point_rewards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      point_rewards: {
+        Row: {
+          active: boolean
+          cost: number
+          created_at: string
+          description: string | null
+          id: string
+          kind: string
+          sort: number
+          stock: number | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          cost: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind: string
+          sort?: number
+          stock?: number | null
+          title: string
+        }
+        Update: {
+          active?: boolean
+          cost?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: string
+          sort?: number
+          stock?: number | null
+          title?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           age_confirmed_at: string | null
@@ -1094,14 +1187,39 @@ export type Database = {
       }
       create_memories: { Args: { p_drop_id: string }; Returns: number }
       email_taken: { Args: { p_email: string }; Returns: boolean }
+      fan_wallet: {
+        Args: { p_profile_id: string }
+        Returns: {
+          balance: number
+          earned: number
+          spent: number
+          welcome: number
+        }[]
+      }
       handle_available: { Args: { p_handle: string }; Returns: boolean }
       jwt_is_account: { Args: Record<PropertyKey, never>; Returns: boolean }
       kru_fold: { Args: { p: string }; Returns: string }
       kru_name_key: { Args: { p: string }; Returns: string }
       kru_skeleton: { Args: { p: string }; Returns: string }
+      redeem_reward: {
+        Args: { p_profile_id: string; p_reward_id: string }
+        Returns: {
+          points_left: number
+          redemption_code: string
+          redemption_id: string
+        }[]
+      }
       text_mentions_other_artist: {
         Args: { p_artist_id: string; p_text: string }
         Returns: boolean
+      }
+      use_redemption: {
+        Args: { p_code: string }
+        Returns: {
+          redemption_code: string
+          reward_title: string
+          used_at: string
+        }[]
       }
     }
     Enums: {
