@@ -6,6 +6,7 @@ import { SquadSwipe } from "@/components/fan/discover";
 import { outlineButton } from "@/components/fan/fan-button";
 import { dayAndMonth, formatEventDate, kindLabel } from "@/components/fan/event-date";
 import { FESTIVAL_MAP_EVENT_ID } from "@/components/fan/festival-zones";
+import { NibiruGallery } from "@/components/fan/nibiru-gallery";
 import { eventMorphName, NAV_SLIDE } from "@/components/fan/motion";
 import { createClient } from "@/lib/supabase/server";
 
@@ -94,10 +95,14 @@ export default async function Page({ params, searchParams }: PageProps<"/discove
           Film solo
         </Link>
         {eventId === FESTIVAL_MAP_EVENT_ID && (
-          <Link href={`/discover/${eventId}/map`} className={outlineButton}>
-            <MapIcon size={20} aria-hidden />
-            Festival map
-          </Link>
+          <>
+            {/* locația are randările lui Dan (nibiru/renders); harta 3D e din același set */}
+            <NibiruGallery venue={e.venue} />
+            <Link href={`/discover/${eventId}/map`} className={outlineButton}>
+              <MapIcon size={20} aria-hidden />
+              Festival map
+            </Link>
+          </>
         )}
       </div>
     </ViewTransition>
