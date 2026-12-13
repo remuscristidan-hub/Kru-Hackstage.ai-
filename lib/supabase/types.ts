@@ -39,9 +39,82 @@ export type Database = {
   }
   public: {
     Tables: {
+      artist_follows: {
+        Row: {
+          artist_id: string
+          created_at: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          profile_id: string
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "artist_follows_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "artists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "artist_follows_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "artist_follows_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      artist_members: {
+        Row: {
+          artist_id: string
+          created_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "artist_members_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       artists: {
         Row: {
+          bio: string | null
           created_at: string
+          genre: string | null
           handle: string
           id: string
           name: string
@@ -50,7 +123,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bio?: string | null
           created_at?: string
+          genre?: string | null
           handle: string
           id?: string
           name: string
@@ -58,7 +133,9 @@ export type Database = {
           photo_path?: string | null
         }
         Update: {
+          bio?: string | null
           created_at?: string
+          genre?: string | null
           handle?: string
           id?: string
           name?: string
@@ -324,6 +401,7 @@ export type Database = {
           cover_credit: string | null
           cover_path: string | null
           created_at: string
+          created_by: string | null
           ends_at: string
           featured: boolean
           genres: string[]
@@ -342,6 +420,7 @@ export type Database = {
           cover_credit?: string | null
           cover_path?: string | null
           created_at?: string
+          created_by?: string | null
           ends_at: string
           featured?: boolean
           genres?: string[]
@@ -359,6 +438,7 @@ export type Database = {
           cover_credit?: string | null
           cover_path?: string | null
           created_at?: string
+          created_by?: string | null
           ends_at?: string
           featured?: boolean
           genres?: string[]
@@ -982,10 +1062,41 @@ export type Database = {
       }
     }
     Functions: {
+      artist_name_problem: {
+        Args: { p_handle: string; p_name: string }
+        Returns: string
+      }
+      create_artist: {
+        Args: {
+          p_genre: string
+          p_handle: string
+          p_name: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      create_artist_event: {
+        Args: {
+          p_artist_id: string
+          p_blurb: string
+          p_city: string
+          p_ends_at: string
+          p_genres: string[]
+          p_kind: string
+          p_lat: number
+          p_lng: number
+          p_name: string
+          p_starts_at: string
+          p_user_id: string
+          p_venue: string
+        }
+        Returns: string
+      }
       create_memories: { Args: { p_drop_id: string }; Returns: number }
       email_taken: { Args: { p_email: string }; Returns: boolean }
       handle_available: { Args: { p_handle: string }; Returns: boolean }
       jwt_is_account: { Args: Record<PropertyKey, never>; Returns: boolean }
+      kru_fold: { Args: { p: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never
