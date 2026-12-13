@@ -6,7 +6,17 @@ import "./kru-mock.css";
 // cover: fără el, env(safe-area-inset-*) e 0 pe iPhone și tab bar-ul nu ocolește bara de home.
 // themeColor = tokenul black din kru-mock.css: bara Safari se potrivește cu aplicația, nu rămâne albă deasupra ei
 // titlul din app/layout.tsx e încă cel din scaffold („Create Next App”), iar fișierul e comun
-export const metadata: Metadata = { title: "kru" };
+// iconița: logo-ul kru (public/brand/logo/png/sizes), pe telefon și în tab-ul browserului
+export const metadata: Metadata = {
+  title: "kru",
+  icons: {
+    icon: [
+      { url: "/brand/logo/png/sizes/kru-icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/logo/png/sizes/kru-icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: { url: "/brand/logo/png/sizes/kru-icon-180.png", sizes: "180x180" },
+  },
+};
 
 export const viewport: Viewport = { viewportFit: "cover", themeColor: "#0b0b0b" };
 

@@ -53,10 +53,9 @@ export function Explore({ events, lastDrop, map }: { events: FeedEvent[]; lastDr
       <div className="flex flex-col gap-4">
         <h1 className="sr-only">Discover</h1>
         <header className={`flex ${rise} items-center justify-between gap-2`}>
-          {/* mock: înlocuiește cu components/brand/Wordmark (Design+Pitch): „kru.” cu punctul în accent */}
-          <p aria-hidden className="font-display text-display-sm">
-            kru<span className="text-pink">.</span>
-          </p>
+          {/* logo-ul kru (varianta 31, public/brand/logo/README.md): semnul cu numele, pe fundalul negru al aplicației */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- SVG din public/, fără nimic de optimizat */}
+          <img src="/brand/logo/svg/lockup/kru-horizontal-dark.svg" alt="kru" className="h-12 w-auto" />
           <div className="flex gap-2">
             <Link
               href={map ? "/discover" : "/discover?view=map"}
