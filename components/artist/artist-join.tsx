@@ -136,7 +136,7 @@ export function ArtistJoin() {
               className={FIELD}
             />
           </Field>
-          <Field id="artist-handle" label="Your page" hint="kru / a / …">
+          <Field id="artist-handle" label="Your page" hint="5–24 characters">
             <Input
               id="artist-handle"
               value={shownHandle}

@@ -19,6 +19,8 @@ const MESSAGES: Record<string, string> = {
   kind_invalid: "Pick concert, club or festival.",
   blurb_invalid: `Keep the line under ${BLURB_MAX} characters.`,
   too_many_nights: "You already have 10 upcoming nights.",
+  text_invalid: "Use letters, numbers and the usual punctuation.",
+  mentions_artist: "Your night can't use another artist's name.",
   artist_required: "Sign in with your artist account first.",
 };
 

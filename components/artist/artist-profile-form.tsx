@@ -29,7 +29,13 @@ export function ArtistProfileForm({ handle, bio: startBio, genre: startGenre }: 
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { reason?: string };
-        setProblem(body.reason === "bio_invalid" ? `Keep it under ${ARTIST_BIO_MAX} characters.` : "Couldn't save. Try again.");
+        setProblem(
+          body.reason === "bio_invalid"
+            ? `Keep it under ${ARTIST_BIO_MAX} characters, in Latin letters.`
+            : body.reason === "mentions_artist"
+              ? "Your bio can't use another artist's name."
+              : "Couldn't save. Try again.",
+        );
         return;
       }
       setSaved(true);

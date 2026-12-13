@@ -15,10 +15,12 @@ export default async function Page({ searchParams }: PageProps<"/discover">) {
       .order("featured", { ascending: false })
       .order("starts_at")
       .order("billing", { referencedTable: "event_artists" }),
-    // țigla „Last DROP”: cel mai nou montaj gata; montajele sunt publice (bucket-ul drop-edits)
+    // țigla „Last DROP”: cel mai nou montaj gata; montajele sunt publice (bucket-ul drop-edits).
+    // Doar de la serile kru (fără created_by): o seară pusă de un artist cu cont nu ajunge la toți fanii fără review
     supabase
       .from("drop_edits")
-      .select("video_path, drops(events(name))")
+      .select("video_path, drops!inner(events!inner(name, created_by))")
+      .is("drops.events.created_by", null)
       .eq("status", "ready")
       .not("video_path", "is", null)
       .order("ready_at", { ascending: false })
