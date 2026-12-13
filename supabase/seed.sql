@@ -21,6 +21,7 @@
 -- cover_credit (și photo_credit la artiști) e obligatoriu când cover_path (photo_path)
 -- nu e null, și null altfel: un check din migrația image_credits le cere împreună.
 
+-- …005–…010: afișele desenate din cod (13 dec, 03:41; nu sunt generate AI), credit „Afiș: kru”, fără featured.
 insert into public.events (id, name, venue, city, starts_at, ends_at, kind, genres, featured, cover_path, cover_credit)
 values
   -- NIBIRU (Costinești) e un loc real: numele e folosit cu OK-ul organizatorului
@@ -42,17 +43,23 @@ values
    '2027-02-12 18:00:00+00', '2027-02-12 21:00:00+00', 'concert', array['hip-hop', 'trap'], true,
    '/brand/events/kai-solen-live.webp', 'Imagine generată AI'),
   ('00000000-0000-0000-0000-000000000005', 'Pixel Bloom Club Night', 'Atelier 21', 'Cluj-Napoca',
-   '2027-03-05 20:00:00+00', '2027-03-06 03:00:00+00', 'club', array['indie', 'electronic'], false, null, null),
+   '2027-03-05 20:00:00+00', '2027-03-06 03:00:00+00', 'club', array['indie', 'electronic'], false,
+   '/brand/events/pixel-bloom-club-night.webp', 'Afiș: kru'),
   ('00000000-0000-0000-0000-000000000006', 'Greenvale Weekender 2027', 'Câmpul Greenvale', 'Sibiu',
-   '2027-06-11 14:00:00+00', '2027-06-13 23:00:00+00', 'festival', array['indie', 'rock', 'pop'], false, null, null),
+   '2027-06-11 14:00:00+00', '2027-06-13 23:00:00+00', 'festival', array['indie', 'rock', 'pop'], false,
+   '/brand/events/greenvale-weekender-2027.webp', 'Afiș: kru'),
   ('00000000-0000-0000-0000-000000000007', 'Glowmark District', 'Depozitul Est', 'Iași',
-   '2027-04-16 20:00:00+00', '2027-04-17 04:00:00+00', 'club', array['house', 'disco'], false, null, null),
+   '2027-04-16 20:00:00+00', '2027-04-17 04:00:00+00', 'club', array['house', 'disco'], false,
+   '/brand/events/glowmark-district.webp', 'Afiș: kru'),
   ('00000000-0000-0000-0000-000000000008', 'Neon Criș Fest 2027', 'Malul Crișului Stage', 'Oradea',
-   '2027-08-27 15:00:00+00', '2027-08-29 23:00:00+00', 'festival', array['pop', 'dance'], false, null, null),
+   '2027-08-27 15:00:00+00', '2027-08-29 23:00:00+00', 'festival', array['pop', 'dance'], false,
+   '/brand/events/neon-cris-fest-2027.webp', 'Afiș: kru'),
   ('00000000-0000-0000-0000-000000000009', 'Lowlight Sessions', 'Sala Lowlight', 'Brașov',
-   '2027-02-26 21:00:00+00', '2027-02-27 05:00:00+00', 'club', array['techno'], false, null, null),
+   '2027-02-26 21:00:00+00', '2027-02-27 05:00:00+00', 'club', array['techno'], false,
+   '/brand/events/lowlight-sessions.webp', 'Afiș: kru'),
   ('00000000-0000-0000-0000-000000000010', 'Driftline Winter Session', 'Driftline Loft', 'București',
-   '2027-12-10 20:00:00+00', '2027-12-11 03:00:00+00', 'club', array['pop', 'house'], false, null, null)
+   '2027-12-10 20:00:00+00', '2027-12-11 03:00:00+00', 'club', array['pop', 'house'], false,
+   '/brand/events/driftline-winter-session.webp', 'Afiș: kru')
 on conflict (id) do update set
   name       = excluded.name,
   venue      = excluded.venue,
