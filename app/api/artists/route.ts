@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto'
+
 import { fail, NO_STORE } from '@/lib/db/access'
 import { inviteProblem } from '@/lib/db/artist-auth'
 import { ARTIST_NAME_MAX, ARTIST_NAME_MIN, ARTIST_NAME_RE, cleanText, isGenre } from '@/lib/db/artist-rules'
@@ -77,6 +79,12 @@ export async function POST(request: Request) {
   if (problemError) {
     console.error('POST /api/artists: artist_name_problem failed', problemError.code)
     return fail(500, 'Could not create the artist account.')
+  }
+  // un nume luat sau rezervat contează mai mult decât un handle prea scurt („INNA” → „inna”): îl verificăm și cu un
+  // handle de probă, valid, ca artistul să afle întâi că numele nu se poate
+  if (problem === 'handle_invalid') {
+    const { data: nameOnly } = await admin.rpc('artist_name_problem', { p_name: name, p_handle: `zq${randomBytes(5).toString('hex')}` })
+    if (nameOnly && nameOnly !== 'handle_taken') return nameFail(nameOnly)
   }
   if (problem) return nameFail(problem)
 
