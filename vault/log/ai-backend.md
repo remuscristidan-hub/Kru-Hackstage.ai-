@@ -82,3 +82,4 @@ Regulamentul (Art. 5.2) cere să notăm ce tool-uri AI am folosit și ce părți
 | 13.12 07:38 | Claude Code (Claude Opus 5.5) + Pillow | titlul, descrierea și iconițele din `app/layout.tsx` în locul celor din scaffold; `app/favicon.ico` convertit din logo-ul kru |
 | 13.12 07:49 | Claude Code (Claude Opus 5.5) + Pillow | contul demo pentru juriu: ruta `POST /api/demo/fan`, avatarul din logo-ul kru, testul local pe baza comună (12/12), contractul §18 și decizia |
 | 13.12 07:58 | Claude Code (Claude Opus 5.5) | README: pasul 1 cu contul demo pentru juriu (și ce se întâmplă dacă e oprit), conturile demo la date personale, `KRU_DEMO_FANS`, harta repo-ului completată |
+| 13.12 08:01 | Claude Code (Claude Opus 5.5) + Chrome headless | verificarea contului demo pe producție ca vizitator nou (capturi cu profil gol), testul rutei pe producție 11/11, ștergerea conturilor de test |
