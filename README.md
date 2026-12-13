@@ -1,3 +1,15 @@
+<p align="center">
+  <img src=".github/readme/kru-logo.gif" width="560" alt="A pink drop falls on the kru logo and forms it, then: kru. Find your squad before the drop.">
+</p>
+
+<p align="center">
+  <a href="https://kru-xi.vercel.app"><img alt="Live: kru-xi.vercel.app" src="https://img.shields.io/badge/live-kru--xi.vercel.app-B8FF00?labelColor=0B0B0B"></a>
+  <img alt="Hackstage 2026" src="https://img.shields.io/badge/Hackstage-2026-FF2E88?labelColor=0B0B0B">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-0B0B0B?logo=nextdotjs">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%C2%B7%20Realtime-0B0B0B?logo=supabase">
+  <img alt="Vercel" src="https://img.shields.io/badge/Vercel-deployed-0B0B0B?logo=vercel">
+</p>
+
 # kru
 
 **kru turns the crowd into the artist's camera crew.** The artist presses DROP, every fan films the same 15 seconds on their phone, and an AI editor syncs the clips and cuts them on the beat into one vertical video, ready to post. Around the DROP, fans find their squad for the night, chat, meet up, earn points and get their own clip back as a memory.
@@ -7,6 +19,22 @@ Built at Hackstage 2026 (Bucharest, 12–13 December 2026). Challenge: **Fans & 
 - **App:** https://kru-xi.vercel.app (fan app, best on a phone)
 - **Artist DROP dashboard:** https://kru-xi.vercel.app/artist (demo, no login)
 - **Pitch (PDF):** [pitch/kru-pitch-hackstage.pdf](pitch/kru-pitch-hackstage.pdf)
+
+**Contents:** [Why kru](#why-kru) · [Screens](#screens) · [Try it](#try-it-about-5-minutes) · [What's in kru](#whats-in-kru) · [How a DROP works](#how-a-drop-works) · [AI](#ai-in-the-product-and-in-how-we-built-it) · [Real and demo](#whats-real-and-whats-demo) · [Privacy](#privacy-and-safety) · [Run it locally](#run-it-locally)
+
+## Why kru
+- **Going alone.** A concert is better with your people, but plans fall apart: friends cancel at the last minute, and many fans go alone or stay home.
+- **A thousand angles, no video.** At the big moment the whole crowd films the same seconds. The clips stay in camera rolls, shaky and unedited.
+- **Artists miss the best footage.** The show filmed from every angle is already on the fans' phones, and it never reaches the artist.
+
+kru connects the three: fans find a squad for the night, and when the artist presses DROP, the crowd's clips become one edited video that the artist posts and every fan gets back.
+
+## Screens
+![The fan app: Discover with the map of Romania, the NIBIRU 2027 night, the Neon Wolves squad on the festival map, and the DROPs feed with an AI montage](.github/readme/screens.png)
+
+The artist's DROP dashboard, made for a projector: fans ready to film, the DROP button, the DROP stage and the squad leaderboard.
+
+![The artist dashboard for NIBIRU 2027 with the DROP button](.github/readme/dashboard.png)
 
 ## Try it (about 5 minutes)
 You need a phone for the fan and a laptop for the artist.
@@ -50,6 +78,7 @@ Contracts (tables, routes, realtime events, the DROP step by step): [vault/produ
   - the posters of Copperline Fest 2027, Subgrid Night and KAI SOLEN: Live (AI-generated images);
   - the NIBIRU festival map renders: a Blender scene built with Claude Code;
   - the montages: AI edit, also burned into the video ("made with kru · AI edit").
+  - the pitch video and the logo animation at the top of this README: motion design written as code with Claude Code (Remotion), around real screens of the app.
 - **Not AI:** the posters of the 6 smaller nights are drawn from code ("Afiș: kru"); the kru logo is an SVG written in code.
 - Test clips with invented fans (Higgsfield Seedance) were used only to test the editor and are not in the repo.
 
@@ -65,6 +94,7 @@ Contracts (tables, routes, realtime events, the DROP step by step): [vault/produ
 - **Noua Unspe at Beach, Please!**: the poster and the 2 concert montages, with Beach, Please!'s OK.
 - **NIBIRU**: the venue name and the photo from nibiru.net, with the organizer's OK.
 - **Music in `drop-editor/music/`** (INNA, Noua Unspe): from the artists' official channels, used only for this event.
+- **Pitch video:** music "LIGHTS ON (Instrumental Version)" by Heyson & Tilden Parc, and sound effects, from Epidemic Sound under our licence.
 - All of the above leave the repo after the event. The decisions, with times, are in [vault/decizii.md](vault/decizii.md). Only the team appears in our own photos and video.
 
 ## Privacy and safety
@@ -110,6 +140,7 @@ The schema is in [supabase/migrations/](supabase/migrations/), the demo data in 
 - `nibiru/`: the NIBIRU festival map renders
 - `pitch/`: the pitch deck
 - `setup/`: per-role Claude Code settings (who can edit which files)
+- `.github/readme/`: the images in this README
 - `vault/`: our docs: product, contracts, decisions, AI logs ([vault/00-start.md](vault/00-start.md))
 
 ## Team
