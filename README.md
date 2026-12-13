@@ -39,7 +39,7 @@ The artist's DROP dashboard, made for a projector: fans ready to film, the DROP 
 ## Try it (about 5 minutes)
 You need a phone for the fan and a laptop for the artist.
 
-1. **Open the app on the phone:** https://kru-xi.vercel.app. During judging you get a guest account on the spot (`guest.xxxx`, no form) and land straight in Discover.
+1. **Open the app on the phone:** https://kru-xi.vercel.app. During judging you get a guest account on the spot (`guest.xxxx`, no form, 100 points to spend) and land straight in Discover.
    - Outside judging, kru asks for a real account first, because squads, chat and photos are between real people: your name and @username, two consent boxes, your date of birth (14+, checked on the server and never stored), a selfie taken on the spot, then an email and a password. No email is ever sent.
    - If you see that form, the guest accounts are off: make the account, it takes about a minute.
 2. **Join NIBIRU 2027.** In Discover open **NIBIRU 2027** and join a squad (Neon Wolves, Bass Mamas Crew or Costinești Crew), or press **Film solo**. The demo dashboard runs its DROP on this night.
@@ -49,13 +49,13 @@ You need a phone for the fan and a laptop for the artist.
    - The edit needs at least one clip from a phone: a DROP with no clips ends without a video.
 5. **See finished AI montages.** https://kru-xi.vercel.app/a/nouaunspe (DROPs), and the "Last DROP" tile in Discover.
 6. **Make your own artist account (optional).** On /artist press **I'm an artist**: an invented stage name (artists already on kru can't be claimed), an email, a password and the invite code **from the hand-in form** (it isn't here because this repo is public). You get your own dashboard: "New night" puts your night in Discover with a "New" sticker, fans join it, and you press DROP for it. Your public page is `/a/<your-handle>`, where fans follow you.
-7. **On Me** (fan app): your points, your clips and whether they made the final cut, memories (your clip comes back 21 days after the DROP), friends, Download my data and Delete my data.
+7. **On Me** (fan app): **Rewards** (spend your points on a drink, stickers or a merch discount and get a `KRU-XXXX-XXXX` code to show at the stand), your clips and whether they made the final cut, memories (your clip comes back 21 days after the DROP), friends, Download my data and Delete my data.
 
 ## What's in kru
 - **Discover:** nights on a list and on a map of Romania, filters, posters, line-ups, artist pages with Follow.
 - **Squads:** join with a swipe or start your own (name, size, vibes). Squad chat, BeReal-style squad photos, a festival map with the squad's meeting point.
 - **DROP:** synced countdown, 15 s clips, live clip counter and leaderboards (squads and solo), AI montage with caption and hashtags, credit for the fan whose clip made the cut.
-- **Points:** 10 for every clip, +50 for every member of the squad that tops the night. Squads change every concert, so the points follow the fan.
+- **Points and rewards:** 10 points for every night you film, +50 when the squad you filmed with wins the night, +20 after your first clip; squads change every concert, so the points follow the fan. Spend them on 6 rewards (a drink, stickers, merch discount, fast lane, tote bag, backstage) and show the code at the stand.
 - **Friends:** search by @username, requests, a BeReal-style feed for friends.
 - **Artists:** accounts with an invite code, their own nights in Discover, DROPs without a PIN on their nights, a list of their montages.
 - **Memories:** every clip comes back 21 days after the DROP.
@@ -83,7 +83,7 @@ Contracts (tables, routes, realtime events, the DROP step by step): [vault/produ
 - Test clips with invented fans (Higgsfield Seedance) were used only to test the editor and are not in the repo.
 
 ## What's real and what's demo
-- **Real, on production:** accounts, squads, chat, photos, friends, meeting points, the DROP, filming, upload, the AI montage, leaderboards, points, memories, artist accounts, data export and deletion.
+- **Real, on production:** accounts, squads, chat, photos, friends, meeting points, the DROP, filming, upload, the AI montage, leaderboards, points and rewards, memories, artist accounts, data export and deletion.
 - **Demo data:** the 34 fans already in the squads and their messages are invented (they can't log in and have no points). The invented artists (Bass Mamas, KAI SOLEN, Velvet Quarry, Tin Lantern Parade, Glass Heron Club, NIGHT LEDGER, IRON LATTICE) were checked against real artists. Most nights are invented.
 - **Real artists and venues, with invented details:** where a real artist or venue appears (INNA, the 7 Global Records nights, NIBIRU, Noua Unspe at Beach, Please!), dates, times and line-ups that weren't on the poster are illustrative, not announcements.
 - **Tested on production:** 53/53 full stack (DROP and account), 101/101 social (friends, photos, usernames), 18/18 on the jury's path on the morning of the hand-in.
