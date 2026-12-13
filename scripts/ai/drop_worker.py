@@ -5,6 +5,9 @@ Supabase mode (the demo runs this on a laptop that stays online and awake):
     python3 scripts/ai/drop_worker.py
   reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from the environment or .env.local
   (never printed), picks up queued rows at start, then polls drop_edits every second.
+  Rows left processing by a stopped worker go back to queued at start. Errors (a 502 from
+  Supabase too) are logged and the loop goes on; only Ctrl-C stops it. After an error only the
+  row this worker was on goes back to queued. One worker at a time: stop the old one first.
 
 One drop:
     python3 scripts/ai/drop_worker.py --once DROP_ID             # a queued drop, for real
@@ -29,6 +32,8 @@ Order per drop, as in the contract:
   7. used_in_edit = true on exactly the clips in the plan
   8. one update: status=ready, video_path={drop_id}.mp4, caption (no '#'), hashtags (<=5, never null)
   Montage fails -> status=failed, used_in_edit untouched. Only the text fails -> still ready.
+  failed is written only over processing, so it never overwrites ready. A clip that does not
+  download is left out; the drop fails only when no clip is left.
 """
 from __future__ import annotations
 
@@ -262,12 +267,18 @@ def process(sb: SB, edit_row: dict, tier: str, keep: str | None = None) -> None:
             raise RuntimeError("no clip file arrived")
         log(f"  files: {len(have)}/{len(rows)} after {time.time() - t_start:.1f}s")
         with tempfile.TemporaryDirectory(prefix=f"kru_{drop_id[:8]}_") as tmp:
-            def fetch(r: dict) -> tuple[str, str]:
+            def fetch(r: dict) -> tuple[str, str] | None:
                 dest = os.path.join(tmp, f"{r['id']}{Path(r['storage_path']).suffix}")
-                sb.download("drop-clips", r["storage_path"], dest)
+                try:
+                    sb.download("drop-clips", r["storage_path"], dest)
+                except Exception as e:  # noqa: BLE001   one clip that does not download is left out,
+                    log(f"  clip {r['id']} not downloaded, left out: {e}")   # not the whole drop
+                    return None
                 return r["id"], dest
             with ThreadPoolExecutor(max_workers=6) as ex:
-                clips = list(ex.map(fetch, have))
+                clips = [c for c in ex.map(fetch, have) if c]
+            if not clips:
+                raise RuntimeError("no clip could be downloaded")
             remote = os.path.join(tmp, "track.mp3")
             try:
                 sb.download("drop-assets", "track.mp3", remote)
@@ -298,22 +309,54 @@ def process(sb: SB, edit_row: dict, tier: str, keep: str | None = None) -> None:
     except Exception as e:  # noqa: BLE001
         log(f"drop {drop_id}: FAILED: {e}")
         traceback.print_exc()
-        try:
-            sb.update("drop_edits", {"id": f"eq.{edit_id}"}, {"status": "failed"})
-        except Exception as e2:  # noqa: BLE001
-            log(f"  could not set failed: {e2}")
+        # failed only over processing: if the ready PATCH reached the server and only its answer
+        # was lost, the row is already ready and stays ready. 3 tries; a row left processing
+        # goes back to queued in serve().
+        for attempt in range(1, 4):
+            try:
+                if not sb.update("drop_edits", {"id": f"eq.{edit_id}", "status": "eq.processing"},
+                                 {"status": "failed"}):
+                    log("  not set to failed: the row is no longer processing (already ready?)")
+                break
+            except Exception as e2:  # noqa: BLE001
+                log(f"  could not set failed ({attempt}/3): {e2}")
+                if attempt < 3:
+                    time.sleep(2)
+        else:
+            # no try got an answer: the row may still be processing. Raise, so serve() puts this
+            # row back to queued (returning here would leave it processing until the next restart).
+            raise RuntimeError(f"drop {drop_id}: could not set failed after 3 tries, row may be left processing")
 
 
 def serve(tier: str) -> None:
     sb = SB(*load_env())
     log(f"kru worker online (tier={tier}, flash check {'on' if flashcheck else 'MISSING'}), watching drop_edits")
+    reset = True
+    mine = None     # the row process() raised on (claim or failed without an answer): state unknown
     while True:
         try:
+            if reset:
+                # a row left processing (laptop asleep, Ctrl-C, crash, a claim whose answer was lost)
+                # is taken by nobody: back to queued. Safe because only one worker runs and process()
+                # is synchronous, so here this worker is not editing anything.
+                # Only at start: after an error only `mine` goes back (below), so a row that another
+                # worker or a --once run is editing right now is never taken from it.
+                back = sb.update("drop_edits", {"status": "eq.processing"}, {"status": "queued"})
+                if back:
+                    log(f"back to queued (were stuck in processing): {[r['drop_id'] for r in back]}")
+                reset = False
+            if mine:
+                if sb.update("drop_edits", {"id": f"eq.{mine['id']}", "status": "eq.processing"},
+                             {"status": "queued"}):
+                    log(f"back to queued after the error: {mine['drop_id']}")
+                mine = None
             for e in sb.select("drop_edits", {"status": "eq.queued", "select": "id,drop_id,created_at",
                                                "order": "created_at.asc"}):
+                mine = e
                 process(sb, e, tier)
-        except requests.RequestException as e:
-            log(f"network: {e}")
+                mine = None
+        except Exception as e:  # noqa: BLE001   a 502/503 (RuntimeError from _ok) must not stop the
+            log(f"poll error, again in 3 s: {e}")   # worker; Ctrl-C (KeyboardInterrupt) still does
             time.sleep(3)
         time.sleep(POLL)
 
