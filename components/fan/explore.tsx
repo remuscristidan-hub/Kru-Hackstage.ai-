@@ -7,7 +7,7 @@ import { LayoutGrid, Map as MapIcon, Play, Search, Sparkle, Sparkles, Users, X }
 import type { FeedEvent } from "@/components/fan/event-card";
 import { outlineButton } from "@/components/fan/fan-button";
 import { enter, eventMorphName, exit, NAV_SLIDE } from "@/components/fan/motion";
-import { MiniMap, RomaniaMap } from "@/components/fan/romania-map";
+import { MapBand, RomaniaMap } from "@/components/fan/romania-map";
 
 // montajul public al ultimului DROP gata (drop_edits.video_path), sau null dacă nu e niciunul
 export type LastDrop = { eventName: string; url: string } | null;
@@ -197,9 +197,10 @@ function Grid({ events, lastDrop, withMap, stagger }: { events: FeedEvent[]; las
     { key: first.id, span: "col-span-2 row-span-2", node: <EventTile event={first} big /> },
     ...rest.map((e) => ({ key: e.id, node: <EventTile event={e} /> })),
   ];
-  // ordinea din mock-up: montajul în mijlocul rândului de sub țigla mare, harta după el, în dreapta
+  // montajul în mijlocul rândului de sub țigla mare
   if (lastDrop) cells.splice(4, 0, { key: "drop", node: <DropTile drop={lastDrop} /> });
-  if (withMap) cells.splice(6, 0, { key: "map", span: "col-span-2 col-start-2 row-span-2", node: <MapTile events={events} /> });
+  // harta: o bandă pe toată lățimea, imediat sub prima seară, nu o țiglă printre celelalte
+  if (withMap) cells.splice(3, 0, { key: "map", span: "col-span-3", node: <MapBand events={events} /> });
 
   return (
     <ul role="list" aria-label="Nights" className="relative -mx-6 grid grid-flow-dense grid-cols-3 gap-1">
@@ -324,27 +325,6 @@ function PosterTile({ event: e, cover }: { event: FeedEvent; cover: NonNullable<
       {/* creditul se vede întreg: pe țigla mică „Imagine generată AI” nu încape pe un rând */}
       <span className="relative line-clamp-2 shrink-0 bg-black px-3 py-1 text-body-sm text-snow/70">{cover.credit}</span>
     </span>
-  );
-}
-
-function MapTile({ events }: { events: FeedEvent[] }) {
-  // ca harta mare: doar serile care urmează
-  const ahead = events.filter((e) => e.upcoming);
-  const cities = new Set(ahead.map((e) => e.city)).size;
-  return (
-    <Link
-      href="/discover?view=map"
-      className="flex aspect-4/5 w-full flex-col justify-between overflow-hidden bg-ink p-5 transition-transform duration-150 active:scale-97"
-    >
-      <span className="flex w-fit items-center gap-1.5 rounded-full bg-lime px-3 py-1.5 text-chip text-ink">
-        <MapIcon size={16} aria-hidden />
-        Map
-      </span>
-      <MiniMap events={events} />
-      <span className="text-body font-bold tabular-nums">
-        {ahead.length} {ahead.length === 1 ? "night" : "nights"} ahead · {cities} {cities === 1 ? "city" : "cities"}
-      </span>
-    </Link>
   );
 }
 

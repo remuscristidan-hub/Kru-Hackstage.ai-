@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { ChevronRight } from "lucide-react";
+import { useRef, useState } from "react";
+import { motion, useInView, useReducedMotion } from "motion/react";
+import { ArrowRight, ChevronRight, Map as MapIcon } from "lucide-react";
 import type { FeedEvent } from "@/components/fan/event-card";
 import { kindLabel, monthKey } from "@/components/fan/event-date";
 import { EASE_ENTER, enter, slow, staggerDelay } from "@/components/fan/motion";
@@ -110,23 +110,79 @@ function layoutCities(events: FeedEvent[]): City[] {
   return cities;
 }
 
-// harta mică din țigla de Discover: doar desen, țigla întreagă e linkul spre harta mare
-export function MiniMap({ events }: { events: FeedEvent[] }) {
+// Banda hărții din grila Discover, pe toată lățimea: aceeași hartă ca vederea Map, mai mică, cu orașul următoarei seri
+// care pulsează și seara în față. Toată banda e linkul spre harta mare. Punctele se aprind când banda intră pe ecran
+export function MapBand({ events }: { events: FeedEvent[] }) {
+  const reduce = useReducedMotion();
+  const svg = useRef<SVGSVGElement>(null);
+  const seen = useInView(svg, { once: true, amount: 0.4 });
+  const cities = layoutCities(events);
+  const nights = cities.flatMap((c) => c.nights).toSorted(byDate);
+  const next = nights[0];
+  if (!next) return null;
+
   return (
-    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="min-h-0 w-full flex-1" aria-hidden>
-      <path d={OUTLINE} className="fill-none stroke-snow/30" strokeWidth={3} strokeLinejoin="round" />
-      {layoutCities(events).map((c) =>
-        c.featured ? (
-          // oraș cu o seară featured: un inel care pulsează, ca pe harta unui festival „live”
-          <g key={c.city}>
-            <circle cx={c.x} cy={c.y} r={11} className="origin-center animate-pin-ping fill-lime transform-fill" />
-            <circle cx={c.x} cy={c.y} r={11} className="fill-lime" />
-          </g>
-        ) : (
-          <circle key={c.city} cx={c.x} cy={c.y} r={7} className="fill-snow" />
-        ),
-      )}
-    </svg>
+    <Link
+      href="/discover?view=map"
+      className="flex flex-col gap-3 overflow-hidden bg-ink p-5 transition-transform duration-150 active:scale-97"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex w-fit items-center gap-1.5 rounded-full bg-lime px-3 py-1.5 text-chip text-ink">
+          <MapIcon size={16} aria-hidden />
+          Map
+        </span>
+        <span className="text-chip text-snow/70 tabular-nums">
+          {nights.length} {nights.length === 1 ? "night" : "nights"} ahead · {cities.length} {cities.length === 1 ? "city" : "cities"}
+        </span>
+      </span>
+      <svg ref={svg} viewBox={`0 0 ${VB_W} ${VB_H}`} className="h-auto w-full" aria-hidden>
+        <defs>
+          <pattern id="ro-band-dots" width={DOT} height={DOT} patternUnits="userSpaceOnUse">
+            <circle cx={DOT / 2} cy={DOT / 2} r={1.3} className="fill-snow/20" />
+          </pattern>
+          <clipPath id="ro-band-shape">
+            <path d={OUTLINE} />
+          </clipPath>
+        </defs>
+        <path d={OUTLINE} className="fill-black stroke-snow/30" strokeWidth={1.5} strokeLinejoin="round" />
+        <g clipPath="url(#ro-band-shape)">
+          <motion.rect
+            x={0}
+            y={0}
+            height={VB_H}
+            fill="url(#ro-band-dots)"
+            initial={{ width: 0 }}
+            animate={{ width: seen ? VB_W : 0 }}
+            transition={reduce ? { duration: 0 } : { duration: 0.8, ease: EASE_ENTER }}
+          />
+        </g>
+        <path d={ARC} className="fill-none stroke-pink/50" strokeWidth={2} strokeDasharray="0.1 6" strokeLinecap="round" />
+        {cities.map((c) => {
+          const isNext = c.city === next.city;
+          const r = 5 + Math.min(c.nights.length, 4) * 1.6;
+          return isNext ? (
+            <g key={c.city}>
+              <circle cx={c.x} cy={c.y} r={r} className="origin-center animate-pin-ping fill-pink transform-fill" />
+              <circle cx={c.x} cy={c.y} r={r} className="fill-pink stroke-black" strokeWidth={2} />
+            </g>
+          ) : (
+            <circle key={c.city} cx={c.x} cy={c.y} r={r} className={`${c.featured ? "fill-lime" : "fill-snow"} stroke-black`} strokeWidth={2} />
+          );
+        })}
+      </svg>
+      <span className="flex items-end justify-between gap-3">
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="text-label text-pink uppercase">
+            Next · {next.month} {next.day} · {next.city}
+          </span>
+          <span className="truncate font-display text-title">{next.name}</span>
+        </span>
+        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-lime text-ink">
+          <ArrowRight size={20} />
+        </span>
+      </span>
+      <span className="sr-only">Open the map of upcoming nights</span>
+    </Link>
   );
 }
 
