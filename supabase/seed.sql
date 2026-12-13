@@ -21,32 +21,36 @@
 -- cover_credit (și photo_credit la artiști) e obligatoriu când cover_path (photo_path)
 -- nu e null, și null altfel: un check din migrația image_credits le cere împreună.
 
-insert into public.events (id, name, venue, city, starts_at, ends_at, kind, genres, featured, cover_path)
+insert into public.events (id, name, venue, city, starts_at, ends_at, kind, genres, featured, cover_path, cover_credit)
 values
   -- NIBIRU (Costinești) e un loc real: numele e folosit cu OK-ul organizatorului
   -- (transmis de Andrei, 12 dec, 17:13), doar pentru eveniment (Art. 9.1). Festivalul rămâne inventat.
   ('00000000-0000-0000-0000-000000000001', 'Driftline 2027', 'NIBIRU', 'Costinești',
-   '2027-07-16 15:00:00+00', '2027-07-18 23:00:00+00', 'festival', array['pop', 'house', 'hip-hop'], true, null),
+   '2027-07-16 15:00:00+00', '2027-07-18 23:00:00+00', 'festival', array['pop', 'house', 'hip-hop'], true,
+   '/brand/events/driftline-2027.webp', 'Imagine generată AI'),
   ('00000000-0000-0000-0000-000000000002', 'Copperline Fest 2027', 'Copperline Park Stage', 'Cluj-Napoca',
-   '2027-08-06 14:00:00+00', '2027-08-08 22:00:00+00', 'festival', array['indie', 'pop', 'hip-hop'], true, null),
+   '2027-08-06 14:00:00+00', '2027-08-08 22:00:00+00', 'festival', array['indie', 'pop', 'hip-hop'], true,
+   '/brand/events/copperline-fest-2027.webp', 'Imagine generată AI'),
   -- porți 23:00 ora României (UTC+2 iarna)
   ('00000000-0000-0000-0000-000000000003', 'Subgrid Night', 'Subgrid', 'București',
-   '2027-01-22 21:00:00+00', '2027-01-23 04:00:00+00', 'club', array['house', 'techno'], true, null),
+   '2027-01-22 21:00:00+00', '2027-01-23 04:00:00+00', 'club', array['house', 'techno'], true,
+   '/brand/events/subgrid-night.webp', 'Imagine generată AI'),
   -- concert: porți 20:00 ora României (UTC+2 iarna)
   ('00000000-0000-0000-0000-000000000004', 'KAI SOLEN: Live', 'Echo Vault', 'Timișoara',
-   '2027-02-12 18:00:00+00', '2027-02-12 21:00:00+00', 'concert', array['hip-hop', 'trap'], true, null),
+   '2027-02-12 18:00:00+00', '2027-02-12 21:00:00+00', 'concert', array['hip-hop', 'trap'], true,
+   '/brand/events/kai-solen-live.webp', 'Imagine generată AI'),
   ('00000000-0000-0000-0000-000000000005', 'Pixel Bloom Club Night', 'Atelier 21', 'Cluj-Napoca',
-   '2027-03-05 20:00:00+00', '2027-03-06 03:00:00+00', 'club', array['indie', 'electronic'], false, null),
+   '2027-03-05 20:00:00+00', '2027-03-06 03:00:00+00', 'club', array['indie', 'electronic'], false, null, null),
   ('00000000-0000-0000-0000-000000000006', 'Greenvale Weekender 2027', 'Câmpul Greenvale', 'Sibiu',
-   '2027-06-11 14:00:00+00', '2027-06-13 23:00:00+00', 'festival', array['indie', 'rock', 'pop'], false, null),
+   '2027-06-11 14:00:00+00', '2027-06-13 23:00:00+00', 'festival', array['indie', 'rock', 'pop'], false, null, null),
   ('00000000-0000-0000-0000-000000000007', 'Glowmark District', 'Depozitul Est', 'Iași',
-   '2027-04-16 20:00:00+00', '2027-04-17 04:00:00+00', 'club', array['house', 'disco'], false, null),
+   '2027-04-16 20:00:00+00', '2027-04-17 04:00:00+00', 'club', array['house', 'disco'], false, null, null),
   ('00000000-0000-0000-0000-000000000008', 'Neon Criș Fest 2027', 'Malul Crișului Stage', 'Oradea',
-   '2027-08-27 15:00:00+00', '2027-08-29 23:00:00+00', 'festival', array['pop', 'dance'], false, null),
+   '2027-08-27 15:00:00+00', '2027-08-29 23:00:00+00', 'festival', array['pop', 'dance'], false, null, null),
   ('00000000-0000-0000-0000-000000000009', 'Lowlight Sessions', 'Sala Lowlight', 'Brașov',
-   '2027-02-26 21:00:00+00', '2027-02-27 05:00:00+00', 'club', array['techno'], false, null),
+   '2027-02-26 21:00:00+00', '2027-02-27 05:00:00+00', 'club', array['techno'], false, null, null),
   ('00000000-0000-0000-0000-000000000010', 'Driftline Winter Session', 'Driftline Loft', 'București',
-   '2027-12-10 20:00:00+00', '2027-12-11 03:00:00+00', 'club', array['pop', 'house'], false, null)
+   '2027-12-10 20:00:00+00', '2027-12-11 03:00:00+00', 'club', array['pop', 'house'], false, null, null)
 on conflict (id) do update set
   name       = excluded.name,
   venue      = excluded.venue,
@@ -56,7 +60,8 @@ on conflict (id) do update set
   kind       = excluded.kind,
   genres     = excluded.genres,
   featured   = excluded.featured,
-  cover_path = excluded.cover_path;
+  cover_path = excluded.cover_path,
+  cover_credit = excluded.cover_credit;
 
 -- Coordonatele evenimentelor, pentru harta României (migrația events_geo).
 -- Locurile sunt inventate, deci punctele sunt în orașul evenimentului; două
@@ -279,8 +284,9 @@ on conflict (event_id, artist_id) do update set
 -- Fus orar: România și Moldova UTC+2 iarna, UTC+3 vara.
 -- lat/lng: locul serii, ca pin-urile să nu se suprapună cu cele vechi. Chișinău e în afara
 -- României (check-ul events_geo_romania), deci null: apare în grilă, nu pe hartă.
--- cover_path și cover_credit se pun împreună, după ce afișele sunt pe main; până atunci
--- null, iar featured rămâne false (fără țiglă mare fără imagine).
+-- cover_path și cover_credit: afișele sunt pe main din 13 dec, 02:59 (puse de Dan, cu acordul Design).
+-- featured doar la serile care urmează: Discover pune featured-urile primele, după dată, deci o seară
+-- trecută (…053, …056) ar ajunge țigla mare. Afișul apare oricum, și fără featured.
 insert into public.artists (id, name, handle)
 values
   ('00000000-0000-0000-0000-000000000033', 'Eva Timush', 'evatimush'),
@@ -299,25 +305,32 @@ insert into public.events (id, name, venue, city, starts_at, ends_at, kind, genr
 values
   -- 7 nov 2025, 16:00 (UTC+2) → 19:00
   ('00000000-0000-0000-0000-000000000053', 'Balul Bobocilor CNTD 2025', 'Sala Polivalentă', 'Caransebeș',
-   '2025-11-07 14:00:00+00', '2025-11-07 17:00:00+00', 'concert', array['pop'], false, null, null, 45.4146, 22.2197),
+   '2025-11-07 14:00:00+00', '2025-11-07 17:00:00+00', 'concert', array['pop'], false,
+   '/brand/events/balul-bobocilor-cntd-2025.webp', 'Afiș: Balul Bobocilor CNTD 2025', 45.4146, 22.2197),
   -- 8 dec 2027, 20:00 (UTC+2) → 23:00
   ('00000000-0000-0000-0000-000000000054', 'Alina Eremia: Antifragil', 'Palatul Bragadiru', 'București',
-   '2027-12-08 18:00:00+00', '2027-12-08 21:00:00+00', 'concert', array['pop'], false, null, null, 44.4167, 26.0889),
+   '2027-12-08 18:00:00+00', '2027-12-08 21:00:00+00', 'concert', array['pop'], true,
+   '/brand/events/alina-eremia-antifragil.webp', 'Afiș: Multi Sensorial Specials', 44.4167, 26.0889),
   -- 20 feb 2027, 20:00 (UTC+2) → 23:00
   ('00000000-0000-0000-0000-000000000055', 'Carla''s Dreams Simfonic', 'Sala Palatului', 'București',
-   '2027-02-20 18:00:00+00', '2027-02-20 21:00:00+00', 'concert', array['pop'], false, null, null, 44.4391, 26.0962),
+   '2027-02-20 18:00:00+00', '2027-02-20 21:00:00+00', 'concert', array['pop'], true,
+   '/brand/events/carlas-dreams-simfonic.webp', 'Afiș: Carla''s Dreams Simfonic', 44.4391, 26.0962),
   -- 13 nov 2026, 20:00 (UTC+2) → 23:00
   ('00000000-0000-0000-0000-000000000056', 'Irina Rimes', 'Palatul Național „Nicolae Sulac”', 'Chișinău',
-   '2026-11-13 18:00:00+00', '2026-11-13 21:00:00+00', 'concert', array['pop'], false, null, null, null, null),
+   '2026-11-13 18:00:00+00', '2026-11-13 21:00:00+00', 'concert', array['pop'], false,
+   '/brand/events/irina-rimes.webp', 'Afiș: GNB Agency', null, null),
   -- 14 aug 2027, 18:00 (UTC+3) → 02:00
   ('00000000-0000-0000-0000-000000000057', 'NORD Festival', 'Mamaia Nord', 'Mamaia',
-   '2027-08-14 15:00:00+00', '2027-08-14 23:00:00+00', 'festival', array['pop', 'dance'], false, null, null, 44.2705, 28.6195),
+   '2027-08-14 15:00:00+00', '2027-08-14 23:00:00+00', 'festival', array['pop', 'dance'], true,
+   '/brand/events/nord-festival.webp', 'Afiș: NORD Festival', 44.2705, 28.6195),
   -- 11 iul 2027, 18:00 (UTC+3) → 13 iul, 23:00
   ('00000000-0000-0000-0000-000000000058', 'Erika Isac la Beach, Please!', 'Beach, Please!', 'Costinești',
-   '2027-07-11 15:00:00+00', '2027-07-13 20:00:00+00', 'festival', array['pop', 'hip-hop'], false, null, null, 43.9500, 28.6372),
+   '2027-07-11 15:00:00+00', '2027-07-13 20:00:00+00', 'festival', array['pop', 'hip-hop'], true,
+   '/brand/events/erika-isac-beach-please.webp', 'Afiș: Beach, Please!', 43.9500, 28.6372),
   -- 16 aug 2027, 21:00 (UTC+3) → 00:00
   ('00000000-0000-0000-0000-000000000059', 'The Motans: Concert extraordinar', 'Piața Unirii', 'Focșani',
-   '2027-08-16 18:00:00+00', '2027-08-16 21:00:00+00', 'concert', array['pop'], false, null, null, 45.6966, 27.1838)
+   '2027-08-16 18:00:00+00', '2027-08-16 21:00:00+00', 'concert', array['pop'], true,
+   '/brand/events/the-motans-concert-extraordinar.webp', 'Afiș: The Motans, Concert extraordinar', 45.6966, 27.1838)
 on conflict (id) do update set
   name         = excluded.name,
   venue        = excluded.venue,
