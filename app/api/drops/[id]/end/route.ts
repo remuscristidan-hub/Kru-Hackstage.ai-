@@ -1,4 +1,4 @@
-import { artistPinProblem } from '@/lib/db/artist-pin'
+import { dropAccessProblem } from '@/lib/db/artist-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 // POST /api/drops/[id]/end (contracte.md, Fluxul DROP, pasul 6)
@@ -45,15 +45,21 @@ async function ensureMemories(admin: Admin, dropId: string) {
 }
 
 export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/end'>) {
-  const pinProblem = artistPinProblem(request)
-  if (pinProblem) return pinProblem
-
   const { id: dropId } = await ctx.params
   if (!UUID_RE.test(dropId)) {
     return Response.json({ error: 'Drop id must be a uuid.' }, { status: 400 })
   }
 
   const admin = createAdminClient()
+
+  // Închide artistul drop-ului (drops.artist_id, headliner-ul serii) sau oricine are PIN-ul comun.
+  const { data: owner, error: ownerError } = await admin.from('drops').select('artist_id').eq('id', dropId).maybeSingle()
+  if (ownerError) {
+    console.error('POST /api/drops/[id]/end: drop lookup failed', ownerError.code)
+    return Response.json({ error: 'Could not end the drop.' }, { status: 500 })
+  }
+  const accessProblem = await dropAccessProblem(request, owner?.artist_id ?? null)
+  if (accessProblem) return accessProblem
 
   // Doar un drop `live` trece în `ended`.
   const { data: ended, error: updateError } = await admin

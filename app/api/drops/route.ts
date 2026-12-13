@@ -1,4 +1,4 @@
-import { artistPinProblem } from '@/lib/db/artist-pin'
+import { dropAccessProblem } from '@/lib/db/artist-auth'
 import { DEMO_ARTIST_ID, DEMO_EVENT_ID } from '@/lib/db/demo'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -9,6 +9,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // broadcast-ul `countdown` cu { type, drop_id, starts_at }, fără subscribe.
 // artist_id = headliner-ul evenimentului (billing 1), sau artistul demo dacă
 // evenimentul n-are line-up. Răspunde 201 { drop_id, starts_at }.
+// Apasă artistul serii (contul lui de artist e headliner-ul) sau, ca rezervă,
+// oricine are PIN-ul comun (KRU_ARTIST_PIN), ca demo-ul pentru juriu.
 
 // 5 s, nu 3: la testul din 12 dec (13:38) broadcast-ul a ajuns cu doar 1,6 s
 // înainte de start. Un telefon care îl primește după starts_at filmează decalat.
@@ -19,9 +21,6 @@ const ACTIVE_WINDOW_MS = 30_000
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function POST(request: Request) {
-  const pinProblem = artistPinProblem(request)
-  if (pinProblem) return pinProblem
-
   let eventId = DEMO_EVENT_ID
 
   const raw = await request.text()
@@ -70,6 +69,10 @@ export async function POST(request: Request) {
     console.error('POST /api/drops: headliner lookup failed, using the demo artist', headlinerError.code)
   }
   const artistId = headliner?.artist_id ?? DEMO_ARTIST_ID
+
+  // înainte de orice răspuns despre drop-ul în desfășurare
+  const accessProblem = await dropAccessProblem(request, headliner?.artist_id ?? null)
+  if (accessProblem) return accessProblem
 
   if (activeError) {
     console.error('POST /api/drops: active drop lookup failed', activeError)

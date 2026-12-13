@@ -1,4 +1,4 @@
-import { artistPinProblem } from '@/lib/db/artist-pin'
+import { dropAccessProblem } from '@/lib/db/artist-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 // POST /api/drops/[id]/memories/unlock (contracte.md, pasul 10; doar pentru demo)
@@ -20,9 +20,6 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
   if (process.env.KRU_DEMO_UNLOCK !== '1') {
     return Response.json({ error: 'Not found.' }, { status: 404 })
   }
-  const pinProblem = artistPinProblem(request)
-  if (pinProblem) return pinProblem
-
   const { id: dropId } = await ctx.params
   if (!UUID_RE.test(dropId)) {
     return Response.json({ error: 'Drop id must be a uuid.' }, { status: 400 })
@@ -32,13 +29,16 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
 
   const { data: drop, error: dropError } = await admin
     .from('drops')
-    .select('id, event_id, status')
+    .select('id, event_id, status, artist_id')
     .eq('id', dropId)
     .maybeSingle()
   if (dropError) {
     console.error('POST /api/drops/[id]/memories/unlock: drop lookup failed', dropError)
     return Response.json({ error: 'Could not unlock the memories.' }, { status: 500 })
   }
+  // artistul drop-ului sau oricine are PIN-ul comun, înainte de orice răspuns despre drop
+  const accessProblem = await dropAccessProblem(request, drop?.artist_id ?? null)
+  if (accessProblem) return accessProblem
   if (!drop) {
     return Response.json({ error: 'Drop not found.' }, { status: 404 })
   }
