@@ -7,8 +7,8 @@ Fiecare fișier are un singur owner. Owner-ul îl editează liber, iar ceilalți
 
 | Zonă | Owner | Căi |
 |---|---|---|
-| Aplicația de fan (ecrane mobile) | Backend (Andrei), **temporar**: preluat de la Frontend pe 13 dec, 01:44, până îi revin limitele lui Dan; apoi înapoi la Frontend | `app/(fan)/**`, `components/fan/**`, `hooks/**` |
-| Dashboard-ul artistului | Backend (Andrei), **temporar**: preluat de la Frontend pe 13 dec, 01:44, până îi revin limitele lui Dan; apoi înapoi la Frontend | `app/(artist)/**`, `components/artist/**` |
+| Aplicația de fan (ecrane mobile) | Frontend (înapoi de la Backend pe 13 dec, 06:20) | `app/(fan)/**`, `components/fan/**`, `hooks/**` |
+| Dashboard-ul artistului | Frontend (înapoi de la Backend pe 13 dec, 06:20) | `app/(artist)/**`, `components/artist/**` |
 | Primitive UI, tokens, brand | Design+Pitch | `app/globals.css`, `components/ui/**`, `components/brand/**`, `public/brand/**` |
 | DB, auth, realtime, storage, API | Backend | `supabase/**`, `lib/supabase/**`, `lib/db/**`, `app/api/**` (în afară de `app/api/ai/**`) |
 | AI: tăiere video, scoruri, caption-uri | Backend (Andrei), preluat de la AI pe 12 dec, 19:02 | `lib/ai/**`, `app/api/ai/**`, `scripts/ai/**` |
