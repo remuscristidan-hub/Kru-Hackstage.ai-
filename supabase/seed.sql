@@ -25,9 +25,11 @@ insert into public.events (id, name, venue, city, starts_at, ends_at, kind, genr
 values
   -- NIBIRU (Costinești) e un loc real: numele e folosit cu OK-ul organizatorului
   -- (transmis de Andrei, 12 dec, 17:13), doar pentru eveniment (Art. 9.1). Festivalul rămâne inventat.
-  ('00000000-0000-0000-0000-000000000001', 'Driftline 2027', 'NIBIRU', 'Costinești',
+  -- 13 dec, 03:05: seara poartă direct numele NIBIRU (Andrei: îi putem folosi numele și o imagine de-a lor),
+  -- cu fotografia lor de noapte de pe nibiru.net, fără artiști (Art. 9.1). Datele și line-up-ul rămân inventate.
+  ('00000000-0000-0000-0000-000000000001', 'NIBIRU 2027', 'NIBIRU', 'Costinești',
    '2027-07-16 15:00:00+00', '2027-07-18 23:00:00+00', 'festival', array['pop', 'house', 'hip-hop'], true,
-   '/brand/events/driftline-2027.webp', 'Imagine generată AI'),
+   '/brand/events/nibiru-2027.webp', 'Foto: NIBIRU'),
   ('00000000-0000-0000-0000-000000000002', 'Copperline Fest 2027', 'Copperline Park Stage', 'Cluj-Napoca',
    '2027-08-06 14:00:00+00', '2027-08-08 22:00:00+00', 'festival', array['indie', 'pop', 'hip-hop'], true,
    '/brand/events/copperline-fest-2027.webp', 'Imagine generată AI'),
@@ -356,3 +358,31 @@ values
   ('00000000-0000-0000-0000-000000000059', '00000000-0000-0000-0000-000000000039', 1)
 on conflict (event_id, artist_id) do update set
   billing = excluded.billing;
+
+-- ---------------------------------------------------------------------
+-- Descrierile scurte (events.blurb, din 13 dec, 03:05): sub afiș și pe pagina serii, în locul
+-- creditului. La artiștii reali, doar ce scrie pe afiș (Art. 9.1); restul e inventat.
+-- ---------------------------------------------------------------------
+update public.events e
+set blurb = v.blurb
+from (values
+  ('00000000-0000-0000-0000-000000000001'::uuid, 'Three summer nights by the sea at NIBIRU'),
+  ('00000000-0000-0000-0000-000000000002'::uuid, 'Indie, pop and hip-hop under the Cluj summer sky'),
+  ('00000000-0000-0000-0000-000000000003'::uuid, 'House and techno until sunrise'),
+  ('00000000-0000-0000-0000-000000000004'::uuid, 'KAI SOLEN''s hip-hop show, live in Timișoara'),
+  ('00000000-0000-0000-0000-000000000005'::uuid, 'Indie and electronic all night at Atelier 21'),
+  ('00000000-0000-0000-0000-000000000006'::uuid, 'A weekend of indie and rock outside Sibiu'),
+  ('00000000-0000-0000-0000-000000000007'::uuid, 'Disco and house in an old warehouse'),
+  ('00000000-0000-0000-0000-000000000008'::uuid, 'Pop and dance on the banks of the Criș'),
+  ('00000000-0000-0000-0000-000000000009'::uuid, 'Techno in the dark, deep into the night'),
+  ('00000000-0000-0000-0000-000000000010'::uuid, 'Driftline''s winter club night'),
+  ('00000000-0000-0000-0000-000000000020'::uuid, 'Noua Unspe live at Beach, Please!'),
+  ('00000000-0000-0000-0000-000000000053'::uuid, 'Freshers'' ball with Eva Timush'),
+  ('00000000-0000-0000-0000-000000000054'::uuid, 'An evening with Alina Eremia, lit by a thousand candles'),
+  ('00000000-0000-0000-0000-000000000055'::uuid, 'Carla''s Dreams, symphonic, at Sala Palatului'),
+  ('00000000-0000-0000-0000-000000000056'::uuid, 'Irina Rimes live at Palatul Național'),
+  ('00000000-0000-0000-0000-000000000057'::uuid, 'Nicole Cherry live at NORD Festival'),
+  ('00000000-0000-0000-0000-000000000058'::uuid, 'Erika Isac on the Beach, Please! stage'),
+  ('00000000-0000-0000-0000-000000000059'::uuid, 'The Motans open-air in Piața Unirii')
+) as v(id, blurb)
+where e.id = v.id;

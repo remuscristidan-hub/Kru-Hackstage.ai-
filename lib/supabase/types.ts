@@ -319,6 +319,7 @@ export type Database = {
       }
       events: {
         Row: {
+          blurb: string | null
           city: string
           cover_credit: string | null
           cover_path: string | null
@@ -336,6 +337,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          blurb?: string | null
           city: string
           cover_credit?: string | null
           cover_path?: string | null
@@ -352,6 +354,7 @@ export type Database = {
           venue: string
         }
         Update: {
+          blurb?: string | null
           city?: string
           cover_credit?: string | null
           cover_path?: string | null
