@@ -32,7 +32,7 @@ export function MeetSheet({ open, ...panel }: Props) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: reduce ? { duration: 0 } : exit }}
           transition={reduce ? { duration: 0 } : enter}
-          className="fixed inset-0 z-20 bg-black/60"
+          className="fixed inset-0 z-20 mx-auto w-full max-w-140 bg-black/60"
         />
       )}
       {open && <Panel key="panel" {...panel} />}

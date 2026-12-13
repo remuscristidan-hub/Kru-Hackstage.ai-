@@ -92,7 +92,7 @@ export function JoinCelebration({ squadName, onDone }: { squadName: string | nul
       role="status"
       aria-live="assertive"
       onClick={leave}
-      className="fixed inset-0 z-50 flex animate-fade-in flex-col items-center justify-center gap-4 overflow-hidden bg-black px-6 text-center text-snow"
+      className="fixed inset-0 z-50 mx-auto flex w-full max-w-140 animate-fade-in flex-col items-center justify-center gap-4 overflow-hidden bg-black px-6 text-center text-snow"
     >
       {/* undele pleacă din spatele numelui; pink după lime, ca la DROP */}
       <span aria-hidden className="absolute size-44 animate-ripple rounded-full border-2 border-lime" style={delay(150)} />
