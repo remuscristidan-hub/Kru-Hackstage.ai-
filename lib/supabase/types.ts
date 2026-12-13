@@ -857,6 +857,7 @@ export type Database = {
         Row: {
           artist_id: string | null
           created_at: string
+          created_by: string | null
           event_id: string
           id: string
           max_members: number
@@ -867,6 +868,7 @@ export type Database = {
         Insert: {
           artist_id?: string | null
           created_at?: string
+          created_by?: string | null
           event_id: string
           id?: string
           max_members?: number
@@ -876,6 +878,7 @@ export type Database = {
         Update: {
           artist_id?: string | null
           created_at?: string
+          created_by?: string | null
           event_id?: string
           id?: string
           max_members?: number
@@ -888,6 +891,20 @@ export type Database = {
             columns: ["artist_id"]
             isOneToOne: false
             referencedRelation: "artists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "squads_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "squads_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
