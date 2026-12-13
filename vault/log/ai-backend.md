@@ -85,3 +85,4 @@ Regulamentul (Art. 5.2) cere să notăm ce tool-uri AI am folosit și ce părți
 | 13.12 08:01 | Claude Code (Claude Opus 5.5) + Chrome headless | verificarea contului demo pe producție ca vizitator nou (capturi cu profil gol), testul rutei pe producție 11/11, ștergerea conturilor de test |
 | 13.12 08:15 | Claude Code (Claude Opus 5.5) + Supabase CLI | punctele de start pentru conturile demo: migrația `demo_points` (test cu rollback), ruta demo, contractul §16 și §18 |
 | 13.12 08:29 | Claude Code (Claude Opus 5.5) + Chrome headless | ecranul Rewards verificat ca invitat pe producție (100 de puncte, catalogul), conturile de test șterse; README cu recompensele și punctele de start |
+| 13.12 08:49 | Claude Code (Claude Opus 5.5) | README recitit după schimbările lui Dan: cuprinsul complet, jurnalele AI descrise corect (al lui Design+Pitch e gol), cifrele testelor de azi |

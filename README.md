@@ -20,7 +20,7 @@ Built at Hackstage 2026 (Bucharest, 12–13 December 2026). Challenge: **Fans & 
 - **Artist DROP dashboard:** https://kru-xi.vercel.app/artist (demo, no login)
 - **Pitch (PDF):** [pitch/kru-pitch-hackstage.pdf](pitch/kru-pitch-hackstage.pdf)
 
-**Contents:** [Why kru](#why-kru) · [Screens](#screens) · [Try it](#try-it-about-5-minutes) · [What's in kru](#whats-in-kru) · [How a DROP works](#how-a-drop-works) · [AI](#ai-in-the-product-and-in-how-we-built-it) · [Real and demo](#whats-real-and-whats-demo) · [Privacy](#privacy-and-safety) · [Run it locally](#run-it-locally)
+**Contents:** [Why kru](#why-kru) · [Screens](#screens) · [Try it](#try-it-about-5-minutes) · [What's in kru](#whats-in-kru) · [How a DROP works](#how-a-drop-works) · [AI](#ai-in-the-product-and-in-how-we-built-it) · [Real and demo](#whats-real-and-whats-demo) · [Credits](#credits-and-permissions-art-91) · [Privacy](#privacy-and-safety) · [Tech](#tech-and-open-source) · [Run it locally](#run-it-locally) · [Team](#team)
 
 ## Why kru
 - **Going alone.** A concert is better with your people, but plans fall apart: friends cancel at the last minute, and many fans go alone or stay home.
@@ -72,7 +72,7 @@ Contracts (tables, routes, realtime events, the DROP step by step): [vault/produ
 
 ## AI: in the product and in how we built it
 - **In the product: the AI editor** ([scripts/ai/](scripts/ai/)). It syncs clips by sound (cross-correlation), scores the shots, cuts on a beat grid, loops to the track and runs a flash check. It runs locally with ffmpeg, numpy and OpenCV. Fan clips and photos are never sent to an external AI model (Art. 9.5). The caption and hashtags come from a template filled with the night and artist, not from a model.
-- **Building it:** all four of us worked with **Claude Code** (Claude Opus 5.5 and Claude Sonnet 5.5): code, database migrations, tests, security reviews, the AI editor, copy. Every role logged what AI generated: [vault/log/](vault/log/) (`ai-frontend.md`, `ai-backend.md`, `ai-ai.md`, `ai-design-pitch.md`). The exports of our AI conversations are attached to the hand-in.
+- **Building it:** all four of us worked with **Claude Code** (Claude Opus 5.5 and Claude Sonnet 5.5): code, database migrations, tests, security reviews, the AI editor, copy. What AI generated is logged by role in [vault/log/](vault/log/): `ai-frontend.md`, `ai-backend.md` and `ai-ai.md`, one row per finished piece. The exports of our AI conversations are attached to the hand-in.
 - **Generated media, labelled in the app with an "AI" chip (Art. 9.2):**
   - the montage track: generated with ElevenLabs Music (through Higgsfield);
   - the posters of Copperline Fest 2027, Subgrid Night and KAI SOLEN: Live (AI-generated images);
@@ -86,7 +86,7 @@ Contracts (tables, routes, realtime events, the DROP step by step): [vault/produ
 - **Real, on production:** accounts, squads, chat, photos, friends, meeting points, the DROP, filming, upload, the AI montage, leaderboards, points and rewards, memories, artist accounts, data export and deletion.
 - **Demo data:** the 34 fans already in the squads and their messages are invented (they can't log in and have no points). The invented artists (Bass Mamas, KAI SOLEN, Velvet Quarry, Tin Lantern Parade, Glass Heron Club, NIGHT LEDGER, IRON LATTICE) were checked against real artists. Most nights are invented.
 - **Real artists and venues, with invented details:** where a real artist or venue appears (INNA, the 7 Global Records nights, NIBIRU, Noua Unspe at Beach, Please!), dates, times and line-ups that weren't on the poster are illustrative, not announcements.
-- **Tested on production:** 53/53 full stack (DROP and account), 101/101 social (friends, photos, usernames), 18/18 on the jury's path on the morning of the hand-in.
+- **Tested on production:** 53/53 full stack (DROP and account), 101/101 social (friends, photos, usernames); on the morning of the hand-in, 18/18 on the jury's path, 11/11 for guest accounts and 6/6 for rewards (100 points → a drink → a `KRU-…` code → 80 left).
 
 ## Credits and permissions (Art. 9.1)
 - **INNA** (Global Records) is the demo dashboard's artist, with the organizer's OK.
