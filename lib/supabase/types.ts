@@ -121,6 +121,13 @@ export type Database = {
             foreignKeyName: "drop_clips_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "drop_clips_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -298,6 +305,13 @@ export type Database = {
             foreignKeyName: "event_fans_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "event_fans_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -386,6 +400,13 @@ export type Database = {
             foreignKeyName: "friend_snaps_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "friend_snaps_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -422,8 +443,22 @@ export type Database = {
             foreignKeyName: "friendships_addressee_id_fkey"
             columns: ["addressee_id"]
             isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "friendships_addressee_id_fkey"
+            columns: ["addressee_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friendships_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
           },
           {
             foreignKeyName: "friendships_requester_id_fkey"
@@ -499,6 +534,13 @@ export type Database = {
             foreignKeyName: "memories_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "memories_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -528,6 +570,13 @@ export type Database = {
           squad_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "messages_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
           {
             foreignKeyName: "messages_profile_id_fkey"
             columns: ["profile_id"]
@@ -667,6 +716,13 @@ export type Database = {
             foreignKeyName: "squad_meetups_set_by_fkey"
             columns: ["set_by"]
             isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "squad_meetups_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -704,6 +760,13 @@ export type Database = {
           squad_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "squad_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
           {
             foreignKeyName: "squad_members_profile_id_fkey"
             columns: ["profile_id"]
@@ -757,6 +820,13 @@ export type Database = {
           squad_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "squad_snaps_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "fan_points"
+            referencedColumns: ["profile_id"]
+          },
           {
             foreignKeyName: "squad_snaps_profile_id_fkey"
             columns: ["profile_id"]
@@ -851,6 +921,16 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      fan_points: {
+        Row: {
+          clip_points: number | null
+          points: number | null
+          profile_id: string | null
+          win_points: number | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       solo_points: {
         Row: {
