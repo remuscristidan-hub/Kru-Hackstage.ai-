@@ -22,7 +22,10 @@ export function AccountGate({ children, hold = false }: { children: React.ReactN
     let active = true;
     const check = (user: User | null | undefined) => {
       if (!active) return;
-      if (hasAccount(user) || location.pathname.startsWith("/a/")) return setAllowed(true);
+      if (location.pathname.startsWith("/a/")) return setAllowed(true);
+      // un cont de artist nu e cont de fan (contracte.md, „Artiștii cu cont”): locul lui e dashboard-ul
+      if (user?.app_metadata?.kru_artist === true) return router.replace("/artist");
+      if (hasAccount(user)) return setAllowed(true);
       router.replace(`/account?next=${encodeURIComponent(location.pathname + location.search)}` as Route);
     };
     // la fiecare ecran nou: getSession citește sesiunea locală (și o reîmprospătează dacă a expirat).

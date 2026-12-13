@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Download, LogOut, Trash2, Users } from "lucide-react";
 import { hotButton, outlineButton, primaryButton } from "@/components/fan/fan-button";
+import { MyArtists } from "@/components/fan/my-artists";
 import { MyMemories } from "@/components/fan/my-memories";
 import { EditProfile } from "@/components/fan/edit-profile";
 import { MyClips, MyStats, type Clip } from "@/components/fan/me-clips";
@@ -165,6 +166,8 @@ export function MyProfile() {
         </Link>
         <EditProfile onSaved={(saved) => setFullName(saved.fullName || null)} />
       </div>
+
+      {profileId && <MyArtists profileId={profileId} />}
 
       <MyMemories />
 

@@ -50,6 +50,11 @@ export function ArtistFollow({ artistId, handle, own }: { artistId: string; hand
       router.push(`/account?next=${encodeURIComponent(`/a/${handle}`)}` as Route);
       return;
     }
+    // un cont de artist nu urmărește (nu e cont de fan; baza îl refuză oricum)
+    if (user?.app_metadata?.kru_artist === true) {
+      setProblem("Artist accounts can't follow. Use your fan account.");
+      return;
+    }
     const following = state?.following ?? false;
     setPending(true);
     // optimist: cifra și butonul se schimbă pe loc, apoi recitim
@@ -57,10 +62,8 @@ export function ArtistFollow({ artistId, handle, own }: { artistId: string; hand
     const { error } = following
       ? await supabase.from("artist_follows").delete().eq("artist_id", artistId).eq("profile_id", user!.id)
       : await supabase.from("artist_follows").insert({ artist_id: artistId, profile_id: user!.id });
-    // 23505: îl urmăreai deja (alt tab); 23503: contul n-are profil de fan (un cont de artist)
-    if (error && error.code !== "23505") {
-      setProblem(error.code === "23503" ? "Artist accounts can't follow. Use your fan account." : "Couldn't update. Try again.");
-    }
+    // 23505: îl urmăreai deja (alt tab)
+    if (error && error.code !== "23505") setProblem("Couldn't update. Try again.");
     await load();
     setPending(false);
   }
