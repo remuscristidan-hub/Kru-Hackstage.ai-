@@ -328,7 +328,9 @@ function PosterTile({ event: e, cover }: { event: FeedEvent; cover: NonNullable<
 }
 
 function MapTile({ events }: { events: FeedEvent[] }) {
-  const cities = new Set(events.map((e) => e.city)).size;
+  // ca harta mare: doar serile care urmează
+  const ahead = events.filter((e) => e.upcoming);
+  const cities = new Set(ahead.map((e) => e.city)).size;
   return (
     <Link
       href="/discover?view=map"
@@ -340,7 +342,7 @@ function MapTile({ events }: { events: FeedEvent[] }) {
       </span>
       <MiniMap events={events} />
       <span className="text-body font-bold tabular-nums">
-        {events.length} {events.length === 1 ? "night" : "nights"} · {cities} {cities === 1 ? "city" : "cities"}
+        {ahead.length} {ahead.length === 1 ? "night" : "nights"} ahead · {cities} {cities === 1 ? "city" : "cities"}
       </span>
     </Link>
   );

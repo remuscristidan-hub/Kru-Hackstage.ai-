@@ -13,6 +13,10 @@ export type FeedEvent = {
   date: string;
   day: string;
   month: string;
+  // starts_at, ISO în UTC: ordinea serilor și luna din filtrul hărții
+  startsAt: string;
+  // încă n-a trecut (ends_at, după ora serverului): doar serile astea apar pe hartă
+  upcoming: boolean;
   squads: number;
   // pentru căutarea din Discover
   squadNames: string[];

@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { ChevronRight } from "lucide-react";
 import type { FeedEvent } from "@/components/fan/event-card";
-import { slow } from "@/components/fan/motion";
+import { kindLabel, monthKey } from "@/components/fan/event-date";
+import { EASE_ENTER, enter, slow, staggerDelay } from "@/components/fan/motion";
 
 // Conturul României, simplificat: (lng, lat), în sensul acelor de ceasornic, din colțul de nord-vest.
 // shortcut: ~70 de puncte ajung pentru un contur recognoscibil pe telefon; pentru zoom și străzi, Leaflet sau MapLibre (după demo)
@@ -24,6 +27,11 @@ const BORDER: [number, number][] = [
   [21.5, 45.15], [21.0, 45.35], [20.8, 45.5], [20.75, 45.75], [20.4, 45.95], [20.26, 46.12], [20.75, 46.18], [21.2, 46.4],
   [21.3, 46.8], [21.65, 47.0], [21.9, 47.4], [22.2, 47.7], [22.6, 47.85],
 ];
+// Carpații, doar ca decor: din Maramureș spre curbură, apoi spre vest (aproximativ, fără relief)
+const CARPATHIANS: [number, number][] = [
+  [24.45, 47.75], [25.35, 47.35], [25.75, 46.8], [26.05, 46.2], [26.4, 45.75], [25.9, 45.45], [25.0, 45.45], [24.0, 45.4],
+  [23.0, 45.3], [22.4, 45.1],
+];
 
 // proiecție echirectangulară, cu longitudinea strânsă la latitudinea României (cos 46°)
 const [WEST, EAST, NORTH, SOUTH] = [20, 30, 48.5, 43.4];
@@ -32,56 +40,177 @@ const UNIT = 50;
 const VB_W = (EAST - WEST) * KX * UNIT;
 const VB_H = (NORTH - SOUTH) * UNIT;
 const project = (lat: number, lng: number) => [(lng - WEST) * KX * UNIT, (NORTH - lat) * UNIT] as const;
-const OUTLINE = `M${BORDER.map(([lng, lat]) => project(lat, lng).map((n) => n.toFixed(1)).join(" ")).join(" L")} Z`;
-// serile din același oraș stau una lângă alta: pe toată lățimea, 44 de unități înseamnă ≥ 45 px între pin-uri la 360 px
-const SPREAD = 44;
-// orașele apar unul după altul, după ce s-a desenat conturul (400 ms)
-const popDelay = (i: number) => ({ animationDelay: `${300 + i * 50}ms` });
+const line = (points: [number, number][]) => `M${points.map(([lng, lat]) => project(lat, lng).map((n) => n.toFixed(1)).join(" ")).join(" L")}`;
+const OUTLINE = `${line(BORDER)} Z`;
+const ARC = line(CARPATHIANS);
+// grila de puncte din interiorul țării, ca un panou de lumini de festival
+const DOT = 8.5;
+// două orașe mai apropiate de atât (Mamaia și Costinești) se depărtează: la 375 px, ~44 px între centre, cât o zonă de tap
+const MIN_GAP = 40;
+// unde stă eticheta față de marker
+const LABEL_POS = {
+  top: "bottom-full left-1/2 -translate-x-1/2 items-center text-center",
+  bottom: "top-full left-1/2 -translate-x-1/2 items-center text-center",
+  left: "right-full top-1/2 -translate-y-1/2 items-end text-right",
+  right: "left-full top-1/2 -translate-y-1/2 items-start text-left",
+  "below-left": "top-full right-1/2 mr-1 items-end text-right",
+};
+// eticheta stă unde nu acoperă vecinii; un oraș nou din DB primește eticheta dedesubt
+const LABEL_SIDE: Record<string, keyof typeof LABEL_POS> = {
+  Oradea: "top",
+  "Cluj-Napoca": "right",
+  Iași: "bottom",
+  Timișoara: "bottom",
+  Sibiu: "left",
+  // dedesubt, spre stânga: drept dedesubt, data ar intra sub marker-ul din București
+  Brașov: "below-left",
+  Focșani: "right",
+  // spre stânga ar atinge eticheta de la Brașov, dedesubt drept pe cea de la Costinești
+  București: "below-left",
+  // la dreapta n-are loc (marginea ecranului), sus s-ar lipi de Focșani
+  Mamaia: "left",
+  Costinești: "left",
+};
+// mărimea marker-ului după numărul de seri din oraș
+const MARKER_SIZE = ["size-6", "size-6", "size-7", "size-8", "size-9"];
+const markerSize = (n: number) => MARKER_SIZE[Math.min(n, MARKER_SIZE.length - 1)];
+// orașele apar după ce s-a desenat conturul (400 ms), în ordinea primei seri: harta spune cum curge anul
+const popDelay = (rank: number) => ({ animationDelay: `${450 + Math.min(rank, 10) * 60}ms` });
+
+type City = { city: string; x: number; y: number; nights: FeedEvent[]; featured: boolean };
+
+const byDate = (a: FeedEvent, b: FeedEvent) => a.startsAt.localeCompare(b.startsAt);
+
+// serile viitoare cu coordonate, câte un punct pe oraș (contracte.md: pentru demo, coordonatele orașului), sortate după prima seară
+function layoutCities(events: FeedEvent[]): City[] {
+  const placed = events.filter((e) => e.upcoming && e.lat !== null && e.lng !== null).toSorted(byDate);
+  const cities = [...Map.groupBy(placed, (e) => e.city)].map(([city, nights]) => {
+    const [x, y] = project(nights[0].lat!, nights[0].lng!);
+    return { city, x, y, nights, featured: nights.some((e) => e.featured) };
+  });
+  // câteva treceri ajung pentru 10 orașe; perechile apropiate se împing simetric, pe linia dintre ele
+  for (let pass = 0; pass < 4; pass++) {
+    for (let i = 0; i < cities.length; i++) {
+      for (let j = i + 1; j < cities.length; j++) {
+        const [a, b] = [cities[i], cities[j]];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d >= MIN_GAP) continue;
+        const push = (MIN_GAP - d) / 2;
+        const [ux, uy] = d === 0 ? [0, 1] : [dx / d, dy / d];
+        a.x -= ux * push;
+        a.y -= uy * push;
+        b.x += ux * push;
+        b.y += uy * push;
+      }
+    }
+  }
+  for (const c of cities) c.y = Math.min(Math.max(c.y, 16), VB_H - 16);
+  return cities;
+}
 
 // harta mică din țigla de Discover: doar desen, țigla întreagă e linkul spre harta mare
 export function MiniMap({ events }: { events: FeedEvent[] }) {
   return (
     <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="min-h-0 w-full flex-1" aria-hidden>
       <path d={OUTLINE} className="fill-none stroke-snow/30" strokeWidth={3} strokeLinejoin="round" />
-      {events
-        .filter((e) => e.lat !== null && e.lng !== null)
-        .map((e) => {
-          const [x, y] = project(e.lat!, e.lng!);
-          return e.featured ? (
-            // featured: un inel care pulsează în jurul pin-ului, ca pe harta unui festival „live”
-            <g key={e.id}>
-              <circle cx={x} cy={y} r={11} className="origin-center animate-pin-ping fill-lime transform-fill" />
-              <circle cx={x} cy={y} r={11} className="fill-lime" />
-            </g>
-          ) : (
-            <circle key={e.id} cx={x} cy={y} r={7} className="fill-snow" />
-          );
-        })}
+      {layoutCities(events).map((c) =>
+        c.featured ? (
+          // oraș cu o seară featured: un inel care pulsează, ca pe harta unui festival „live”
+          <g key={c.city}>
+            <circle cx={c.x} cy={c.y} r={11} className="origin-center animate-pin-ping fill-lime transform-fill" />
+            <circle cx={c.x} cy={c.y} r={11} className="fill-lime" />
+          </g>
+        ) : (
+          <circle key={c.city} cx={c.x} cy={c.y} r={7} className="fill-snow" />
+        ),
+      )}
     </svg>
   );
 }
 
 export function RomaniaMap({ events }: { events: FeedEvent[] }) {
   const reduce = useReducedMotion();
-  const placed = events.filter((e) => e.lat !== null && e.lng !== null);
-  const missing = events.length - placed.length;
-  // serile din același oraș au aceleași coordonate (contracte.md: pentru demo, cele ale orașului)
-  const byCity = Map.groupBy(placed, (e) => e.city);
-  const cities = [...byCity].map(([city, list]) => {
-    const [x, y] = project(list[0].lat!, list[0].lng!);
-    // primul pin stă pe oraș, celelalte spre est (la vest de Cluj e Oradea); x = mijlocul grupului, pentru etichetă
-    return { city, x: x + ((list.length - 1) / 2) * SPREAD, y, list };
-  }).toSorted((a, b) => a.x - b.x);
+  const [chosenMonth, setMonth] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const cities = layoutCities(events);
+  const nights = cities.flatMap((c) => c.nights).toSorted(byDate);
+  // serile viitoare fără coordonate (ex. în afara țării) rămân doar în listă
+  const missing = events.filter((e) => e.upcoming && (e.lat === null || e.lng === null)).length;
+  const months = [...new Set(nights.map((e) => monthKey(e.startsAt)))];
+  // anul apare lângă lună doar dacă serile trec dintr-un an în altul
+  const manyYears = new Set(months.map((m) => m.slice(0, 4))).size > 1;
+  const monthName = (m: string) => {
+    const first = nights.find((e) => monthKey(e.startsAt) === m)!;
+    return manyYears ? `${first.month} ’${m.slice(2, 4)}` : first.month;
+  };
+  // un filtru din Discover poate scoate luna aleasă: atunci harta revine la tot anul
+  const month = chosenMonth && months.includes(chosenMonth) ? chosenMonth : null;
+  const inMonth = (e: FeedEvent) => month === null || monthKey(e.startsAt) === month;
+  const visible = nights.filter(inMonth);
+  const live = cities.filter((c) => c.nights.some(inMonth));
+  // orașul ales; fără alegere (sau fără seri în luna aleasă), cel cu cea mai apropiată seară
+  const active = live.find((c) => c.city === picked) ?? live.find((c) => c.city === visible[0]?.city);
+  const list = active ? active.nights.filter(inMonth) : [];
+  const rank = new Map(cities.map((c, i) => [c.city, i]));
+
+  if (cities.length === 0) {
+    return (
+      <section className="flex flex-col items-start gap-2">
+        <p className="font-display text-title-sm">No upcoming nights on the map.</p>
+        <p className="text-body text-snow/70">Past nights stay in the list.</p>
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby="map-title" className="flex flex-col gap-3">
-      <h2 id="map-title" className="text-label text-snow/70 uppercase">
-        Nights on the map
-      </h2>
-      {/* pe toată lățimea ecranului: altfel pin-urile din același oraș nu mai au loc de 44 px fiecare */}
+      <div className="flex flex-col gap-1">
+        <h2 id="map-title" className="text-label text-snow/70 uppercase">
+          Nights ahead
+        </h2>
+        <p className="font-display text-title tabular-nums" aria-live="polite">
+          {visible.length} {visible.length === 1 ? "night" : "nights"} · {live.length} {live.length === 1 ? "city" : "cities"}
+        </p>
+      </div>
+
+      {months.length > 1 && (
+        <div role="group" aria-label="Month" className="-mx-6 flex gap-2 overflow-x-auto px-6">
+          {[null, ...months].map((m) => {
+            const on = m === month;
+            return (
+              <button
+                key={m ?? "all"}
+                type="button"
+                aria-pressed={on}
+                onClick={(ev) => {
+                  setMonth(m);
+                  ev.currentTarget.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "center" });
+                }}
+                className={`relative flex min-h-11 shrink-0 items-center rounded-full border px-4 text-chip transition-colors duration-250 ${on ? "border-transparent text-ink" : "border-snow/20"}`}
+              >
+                {/* pastila lime alunecă de la luna veche la cea nouă, ca la filtrele din Discover */}
+                {on && <motion.span layoutId="month-pill" aria-hidden className="absolute inset-0 rounded-full bg-lime" transition={enter} />}
+                <span className="relative">{m === null ? "All year" : monthName(m)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* pe toată lățimea ecranului: marker-ele și etichetele au nevoie de fiecare pixel */}
       <div className="relative -mx-6">
         <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="h-auto w-full" aria-hidden>
-          {/* conturul se desenează, apoi apar orașele și pin-urile, de la vest la est */}
+          <defs>
+            <pattern id="ro-map-dots" width={DOT} height={DOT} patternUnits="userSpaceOnUse">
+              <circle cx={DOT / 2} cy={DOT / 2} r={1.3} className="fill-snow/20" />
+            </pattern>
+            <clipPath id="ro-map-shape">
+              <path d={OUTLINE} />
+            </clipPath>
+          </defs>
+          {/* conturul se desenează, punctele se aprind de la vest la est, apoi apar orașele */}
           <motion.path
             d={OUTLINE}
             className="fill-ink stroke-snow/30"
@@ -91,38 +220,82 @@ export function RomaniaMap({ events }: { events: FeedEvent[] }) {
             animate={{ pathLength: 1 }}
             transition={reduce ? { duration: 0 } : slow} // MotionConfig nu oprește pathLength; initial rămâne la fel ca pe server
           />
-          {cities.map((c, i) => (
-            <text key={c.city} x={c.x} y={c.y + 26} textAnchor="middle" style={popDelay(i)} className="animate-fade-in fill-snow text-chip">
-              {c.city}
-            </text>
-          ))}
+          <g clipPath="url(#ro-map-shape)">
+            <motion.rect
+              x={0}
+              y={0}
+              height={VB_H}
+              fill="url(#ro-map-dots)"
+              initial={{ width: 0 }}
+              animate={{ width: VB_W }}
+              transition={reduce ? { duration: 0 } : { duration: 0.8, ease: EASE_ENTER, delay: 0.15 }}
+            />
+          </g>
+          <path
+            d={ARC}
+            style={{ animationDelay: "400ms" }}
+            className="animate-fade-in fill-none stroke-pink/50"
+            strokeWidth={2}
+            strokeDasharray="0.1 6"
+            strokeLinecap="round"
+          />
+          <text transform={`translate(${VB_W - 9} 222) rotate(90)`} textAnchor="middle" className="fill-snow/70 text-label">
+            BLACK SEA
+          </text>
         </svg>
-        <ul aria-label="Events on the map" className="absolute inset-0">
-          {cities.flatMap((c, ci) =>
-            c.list.map((e, i) => {
-              const x = c.x + (i - (c.list.length - 1) / 2) * SPREAD;
-              return (
-                <li
-                  key={e.id}
-                  className="absolute -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${(x / VB_W) * 100}%`, top: `${(c.y / VB_H) * 100}%` }}
-                >
-                  <Link
-                    href={`/discover/${e.id}?from=map`}
-                    aria-label={`${e.name}, ${e.city}, ${e.date}`}
-                    className="flex size-11 items-center justify-center rounded-full"
+
+        <ul aria-label="Cities with upcoming nights" className="absolute inset-0">
+          {cities.map((c) => {
+            const here = c.nights.filter(inMonth);
+            const n = here.length;
+            const on = c.city === active?.city;
+            const side = LABEL_SIDE[c.city] ?? "bottom";
+            return (
+              <li
+                key={c.city}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 ${on ? "z-10" : ""}`}
+                style={{ left: `${(c.x / VB_W) * 100}%`, top: `${(c.y / VB_H) * 100}%` }}
+              >
+                <div className="relative flex size-11 items-center justify-center">
+                  {n > 0 ? (
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={`${c.city}: ${n} ${n === 1 ? "night" : "nights"}, next on ${here[0].date}`}
+                      onClick={() => setPicked(c.city)}
+                      className="relative flex size-11 items-center justify-center rounded-full transition-transform duration-150 active:scale-90"
+                    >
+                      {on && <span aria-hidden className={`absolute ${markerSize(n)} animate-pin-ping rounded-full bg-pink`} />}
+                      <span
+                        style={popDelay(rank.get(c.city) ?? 0)}
+                        className={`relative flex ${markerSize(n)} animate-pop items-center justify-center rounded-full border-2 border-black text-chip font-bold tabular-nums transition-colors duration-250 ${on ? "bg-pink text-black" : c.featured ? "bg-lime text-ink" : "bg-snow text-ink"}`}
+                      >
+                        {n}
+                      </span>
+                    </button>
+                  ) : (
+                    // fără seri în luna aleasă: orașul rămâne pe hartă, stins, ca harta să nu sară
+                    <span aria-hidden className="size-3 rounded-full bg-snow/30" />
+                  )}
+                  <span
+                    aria-hidden
+                    style={popDelay(rank.get(c.city) ?? 0)}
+                    className={`pointer-events-none absolute flex animate-fade-in flex-col whitespace-nowrap transition-opacity duration-250 ${LABEL_POS[side]} ${n > 0 ? "" : "opacity-30"}`}
                   >
-                    <span
-                      style={popDelay(ci)}
-                      className={`animate-pop ${e.featured ? "size-6 rounded-full border-2 border-black bg-lime" : "size-3 rounded-full bg-snow"}`}
-                    />
-                  </Link>
-                </li>
-              );
-            }),
-          )}
+                    <span className="text-chip font-bold">{c.city}</span>
+                    {n > 0 && (
+                      <span className={`text-label uppercase transition-colors duration-250 ${on ? "text-pink" : "text-lime"}`}>
+                        {here[0].month} {here[0].day}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
+
       <div className="flex flex-wrap items-center gap-4 text-body-sm text-snow/70">
         <span className="flex items-center gap-2">
           <span className="size-3 rounded-full bg-lime" aria-hidden /> Featured
@@ -130,11 +303,51 @@ export function RomaniaMap({ events }: { events: FeedEvent[] }) {
         <span className="flex items-center gap-2">
           <span className="size-3 rounded-full bg-snow" aria-hidden /> More nights
         </span>
-        <span>Tap a pin to open the night.</span>
+        <span>Tap a city to see its nights.</span>
       </div>
+
+      {active && (
+        <section aria-labelledby="city-nights" className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-3" aria-live="polite">
+            <h3 id="city-nights" className="font-display text-title-sm">
+              {active.city}
+            </h3>
+            <span className="text-body-sm text-snow/70">
+              {list.length} {list.length === 1 ? "night" : "nights"}
+            </span>
+          </div>
+          {/* key: alt oraș sau altă lună, rândurile intră din nou, pe rând */}
+          <ul key={`${active.city}-${month ?? "all"}`} className="flex flex-col gap-2">
+            {list.map((e, i) => {
+              const headliner = e.lineup.find((a) => a.headliner)?.name;
+              return (
+                <li key={e.id} style={{ animationDelay: `${staggerDelay(i) * 1000}ms` }} className="animate-rise">
+                  <Link
+                    href={`/discover/${e.id}?from=map`}
+                    className="flex items-center gap-3 rounded-tile bg-ink px-4 py-3 transition-transform duration-150 active:scale-97"
+                  >
+                    <span className="flex w-11 shrink-0 flex-col items-center">
+                      <span className="text-label text-lime uppercase">{e.month}</span>
+                      <span className="font-display text-title-sm tabular-nums">{e.day}</span>
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-bold">{e.name}</span>
+                      <span className="truncate text-body-sm text-snow/70">
+                        {[headliner, kindLabel(e.kind)].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <ChevronRight size={20} aria-hidden className="shrink-0 text-snow/70" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {missing > 0 && (
         <p className="text-body-sm text-snow/70">
-          {missing} {missing === 1 ? "night isn't" : "nights aren't"} on the map yet. Switch to the list to see all.
+          {missing} upcoming {missing === 1 ? "night isn't" : "nights aren't"} on the map yet. Switch to the list to see all.
         </p>
       )}
     </section>

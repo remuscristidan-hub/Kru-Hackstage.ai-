@@ -1,5 +1,5 @@
 import type { FeedEvent } from "@/components/fan/event-card";
-import { dayAndMonth, formatEventDate } from "@/components/fan/event-date";
+import { dayAndMonth, formatEventDate, isAhead } from "@/components/fan/event-date";
 import { Explore } from "@/components/fan/explore";
 import { RetryButton } from "@/components/fan/retry-button";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: PageProps<"/discover">) {
   const [{ data, error }, { data: edit }] = await Promise.all([
     supabase
       .from("events")
-      .select("id, name, venue, city, starts_at, kind, featured, lat, lng, cover_path, cover_credit, squads(name, max_members, squad_members(count)), event_artists(billing, artists(id, name))")
+      .select("id, name, venue, city, starts_at, ends_at, kind, featured, lat, lng, cover_path, cover_credit, squads(name, max_members, squad_members(count)), event_artists(billing, artists(id, name))")
       .order("featured", { ascending: false })
       .order("starts_at")
       .order("billing", { referencedTable: "event_artists" }),
@@ -37,6 +37,9 @@ export default async function Page({ searchParams }: PageProps<"/discover">) {
     lng: e.lng,
     date: formatEventDate(e.starts_at),
     ...dayAndMonth(e.starts_at),
+    startsAt: e.starts_at,
+    // un festival care ține încă e tot „viitor”: contează sfârșitul serii
+    upcoming: isAhead(e.ends_at),
     squads: e.squads.length,
     squadNames: e.squads.map((s) => s.name),
     spotsLeft: e.squads.reduce((sum, s) => sum + Math.max(0, s.max_members - (s.squad_members[0]?.count ?? 0)), 0),
