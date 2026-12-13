@@ -11,7 +11,7 @@ import { createClient } from '@/lib/supabase/server'
 //   200 fișier kru-my-data-YYYY-MM-DD.json: contul (inclusiv emailul, e al lui),
 //   profilul, squad-urile, solo, mesajele, clipurile, memories (și cele încă
 //   blocate), punctele de întâlnire puse de el, pozele din squad și pentru
-//   prieteni, prieteniile. Fișierele (poza, clipurile, pozele) au linkuri
+//   prieteni, prieteniile, artiștii pe care îi urmărește. Fișierele (poza, clipurile, pozele) au linkuri
 //   semnate de 10 minute; un fișier care lipsește are link null.
 //   401 fără sesiune, 404 { reason: 'no_profile' }, 500 dacă o citire pică:
 //   exportul e complet sau nu e deloc, niciodată pe jumătate.
@@ -33,7 +33,7 @@ export async function GET() {
   const uid = user.id
   const admin = createAdminClient()
 
-  const [profileRes, squadsRes, soloRes, messagesRes, clipsRes, memoriesRes, meetupsRes, squadSnapsRes, friendSnapsRes, friendshipsRes] =
+  const [profileRes, squadsRes, soloRes, messagesRes, clipsRes, memoriesRes, meetupsRes, squadSnapsRes, friendSnapsRes, friendshipsRes, followsRes] =
     await Promise.all([
       admin
         .from('profiles')
@@ -56,9 +56,10 @@ export async function GET() {
         .from('friendships')
         .select('requester_id, addressee_id, status, created_at, accepted_at')
         .or(`requester_id.eq.${uid},addressee_id.eq.${uid}`),
+      admin.from('artist_follows').select('created_at, artists(name, handle)').eq('profile_id', uid).order('created_at'),
     ])
 
-  const failed = [profileRes, squadsRes, soloRes, messagesRes, clipsRes, memoriesRes, meetupsRes, squadSnapsRes, friendSnapsRes, friendshipsRes].find(
+  const failed = [profileRes, squadsRes, soloRes, messagesRes, clipsRes, memoriesRes, meetupsRes, squadSnapsRes, friendSnapsRes, friendshipsRes, followsRes].find(
     (res) => res.error,
   )
   if (failed) {
@@ -173,6 +174,11 @@ export async function GET() {
         accepted_at: f.accepted_at,
       }
     }),
+    artists_you_follow: (followsRes.data ?? []).map((f) => ({
+      artist: f.artists?.name ?? null,
+      handle: f.artists?.handle ?? null,
+      since: f.created_at,
+    })),
     notes: {
       public_montages:
         'Clips with used_in_public_montage = true are part of a public DROP video made from many fans; deleting your account removes your clip, not that video.',
