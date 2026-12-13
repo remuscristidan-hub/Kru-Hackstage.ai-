@@ -21,6 +21,7 @@ import {
   joinHref,
   readPendingJoin,
   SignInNeeded,
+  SquadFull,
   startProfile,
   useFanProfile,
   usePendingJoin,
@@ -91,7 +92,8 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
   const [step, setStep] = useState<Step | null>(null);
   const [upload, setUpload] = useState<Upload | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [joinError, setJoinError] = useState(false);
+  // full = squad-ul s-a umplut cât fanul își făcea contul: nu are ce reîncerca, alege alt squad
+  const [joinError, setJoinError] = useState<"failed" | "full" | null>(null);
   // intrarea în squad după cont a reușit: momentul cu confetti, apoi /drop
   const [celebrate, setCelebrate] = useState<{ squadName: string | null } | null>(null);
   const toDrop = useCallback(() => router.replace("/drop"), [router]);
@@ -113,8 +115,9 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
         router.prefetch("/drop");
         setCelebrate({ squadName: join.squadName });
       } catch (err) {
+        if (err instanceof SquadFull) return setJoinError("full");
         console.error("join after account failed", err);
-        setJoinError(true);
+        setJoinError("failed");
       }
     },
     [next, router],
@@ -193,12 +196,21 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
             )}
           </h1>
 
-          {joinError && pending ? (
+          {joinError === "full" && pending ? (
+            <>
+              <p role="alert" className={`${ERROR} animate-shake`}>
+                Your account is ready, but this squad is full.
+              </p>
+              <Link href={`/discover/${pending.eventId}`} onClick={clearPendingJoin} className={primaryButton}>
+                Pick another squad
+              </Link>
+            </>
+          ) : joinError && pending ? (
             <>
               <p role="alert" className={`${ERROR} animate-shake`}>
                 Your account is ready, but joining didn&apos;t work.
               </p>
-              <button className={primaryButton} onClick={() => (setJoinError(false), finish())}>
+              <button className={primaryButton} onClick={() => (setJoinError(null), finish())}>
                 Try again
               </button>
               <Link href={joinHref(pending)} onClick={clearPendingJoin} className={outlineButton}>

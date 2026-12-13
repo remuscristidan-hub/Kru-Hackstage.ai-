@@ -18,6 +18,8 @@ const PENDING_KEY = "kru.pendingJoin";
 
 // după cont, un join anonim ar face alt profil: fanul intră cu email și parola (contracte.md, Ghid §6)
 export class SignInNeeded extends Error {}
+// squad-ul are deja max_members: fanul alege altul
+export class SquadFull extends Error {}
 
 // un profil stricat în localStorage sau salvat înainte de eventId (nu știe pe ce canal să asculte): fanul intră din nou
 function parseProfile(raw: string): FanProfile | null {
@@ -73,10 +75,12 @@ export async function addToEvent(target: JoinTarget): Promise<FanProfile> {
   // @username-ul din cont (poate fi schimbat pe Me sau pe alt telefon)
   const { handle } = (await supabase.from("profiles").select("handle").eq("id", profileId).single().throwOnError()).data;
   if (target.squadId) {
-    await supabase
+    const { error } = await supabase
       .from("squad_members")
-      .upsert({ squad_id: target.squadId, profile_id: profileId }, { ignoreDuplicates: true })
-      .throwOnError();
+      .upsert({ squad_id: target.squadId, profile_id: profileId }, { ignoreDuplicates: true });
+    // 23514 = squad-ul e plin: trigger-ul din bază, mesajul squad_full (singurul check la intrarea în squad)
+    if (error?.code === "23514") throw new SquadFull();
+    if (error) throw error;
   } else {
     await supabase
       .from("event_fans")
@@ -204,6 +208,10 @@ export function useJoinSquad(target: JoinTarget) {
       if (err instanceof SignInNeeded) {
         setNeedsSignIn(true);
         setError("You have an account. Sign in to join.");
+        return null;
+      }
+      if (err instanceof SquadFull) {
+        setError("Squad full. Pick another squad.");
         return null;
       }
       console.error("join failed", err);
