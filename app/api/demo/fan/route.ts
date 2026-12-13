@@ -13,12 +13,15 @@ import { createClient } from '@/lib/supabase/server'
 // - userul: email inventat, parolă aleatoare, app_metadata.kru_demo = true (după eveniment se șterg toți);
 // - profilul: handle `guest.xxxx`, iar coloanele contului le pune serverul (consent_at, age_confirmed_at,
 //   avatar_path), pentru că un cont demo n-are acord, vârstă sau selfie de dat: poza lui e logo-ul kru;
-// - cel mult DEMO_CAP conturi demo, ca nimeni să nu poată face mii.
+// - cel mult DEMO_CAP conturi demo, ca nimeni să nu poată face mii;
+// - DEMO_POINTS puncte de start (profiles.demo_points, migrația demo_points), ca juratul să poată
+//   revendica o recompensă fără să filmeze întâi (§16).
 // Răspunde 201 { profile_id, handle, email, password }; browserul face imediat signInWithPassword.
 // 200 { already: true } dacă sesiunea e deja un cont. Erori: 404 demo_off, 429 demo_full, 500.
 
 const DEMO_CAP = 300
 const HANDLE_TRIES = 5
+const DEMO_POINTS = 100
 
 export async function POST() {
   if (process.env.KRU_DEMO_FANS !== '1') {
@@ -88,6 +91,7 @@ export async function POST() {
       consent_at: now,
       age_confirmed_at: now,
       avatar_path: avatarPath,
+      demo_points: DEMO_POINTS,
     })
     if (!error) {
       return Response.json({ profile_id: uid, handle, email, password }, { status: 201, headers: NO_STORE })

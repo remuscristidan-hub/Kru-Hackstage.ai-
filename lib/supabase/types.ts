@@ -787,6 +787,7 @@ export type Database = {
           city: string | null
           consent_at: string | null
           created_at: string
+          demo_points: number
           display_name: string | null
           full_name: string | null
           handle: string
@@ -801,6 +802,7 @@ export type Database = {
           city?: string | null
           consent_at?: string | null
           created_at?: string
+          demo_points?: number
           display_name?: string | null
           full_name?: string | null
           handle: string
@@ -814,6 +816,7 @@ export type Database = {
           city?: string | null
           consent_at?: string | null
           created_at?: string
+          demo_points?: number
           display_name?: string | null
           full_name?: string | null
           handle?: string
