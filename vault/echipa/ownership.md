@@ -12,7 +12,7 @@ Fiecare fișier are un singur owner. Owner-ul îl editează liber, iar ceilalți
 | Primitive UI, tokens, brand | Design+Pitch | `app/globals.css`, `components/ui/**`, `components/brand/**`, `public/brand/**` |
 | DB, auth, realtime, storage, API | Backend | `supabase/**`, `lib/supabase/**`, `lib/db/**`, `app/api/**` (în afară de `app/api/ai/**`) |
 | AI: tăiere video, scoruri, caption-uri | Backend (Andrei), preluat de la AI pe 12 dec, 19:02 | `lib/ai/**`, `app/api/ai/**`, `scripts/ai/**` |
-| Pitch, demo | Design+Pitch | `pitch/**` |
+| Pitch, demo | Design+Pitch (deck-ul în Canva); fișierul din repo îl pune Backend (Andrei), din 13 dec, 08:05 | `pitch/**` |
 | README | Backend (Andrei), preluat de la Design+Pitch pe 13 dec, 07:24 | `README.md` |
 
 ## Vault
