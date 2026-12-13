@@ -4,7 +4,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // POST /api/drops/[id]/end (contracte.md, Fluxul DROP, pasul 6)
 // Nu primește nimic. Pune drops.status = 'ended', trimite pe drop:{event_id}
 // broadcast-ul `ended` cu { type, drop_id } și creează rândul din drop_edits
-// cu status 'queued' (pentru AI). Răspunde 201 { drop_edit_id }.
+// cu status 'queued' (pentru AI), sau 'failed' dacă drop-ul n-are niciun clip.
+// Răspunde 201 { drop_edit_id }.
 // E idempotentă: un al doilea apel pe același drop răspunde 200 cu același
 // drop_edit_id, fără să mai trimită `ended`.
 // Creează și memories (pasul 10): câte unul pentru fiecare clip, deblocat la
@@ -16,14 +17,22 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 type Admin = ReturnType<typeof createAdminClient>
 
 // Rândul din drop_edits pentru drop: îl creează dacă lipsește (drop_id e unic).
+// Un drop fără niciun clip primește montajul direct `failed`: n-are ce tăia, iar dashboard-ul nu mai stă pe
+// „AI edit in progress” (un jurat care apasă DROP fără telefoane pe /drop vede pe loc starea de final).
 async function ensureDropEdit(admin: Admin, dropId: string) {
   const existing = await admin.from('drop_edits').select('id').eq('drop_id', dropId).maybeSingle()
   if (existing.error) return { id: null, error: existing.error }
   if (existing.data) return { id: existing.data.id, error: null }
 
+  const { count, error: countError } = await admin
+    .from('drop_clips')
+    .select('id', { count: 'exact', head: true })
+    .eq('drop_id', dropId)
+  if (countError) return { id: null, error: countError }
+
   const inserted = await admin
     .from('drop_edits')
-    .insert({ drop_id: dropId, status: 'queued' })
+    .insert({ drop_id: dropId, status: count === 0 ? 'failed' : 'queued' })
     .select('id')
     .single()
   if (!inserted.error) return { id: inserted.data.id, error: null }
