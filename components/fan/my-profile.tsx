@@ -19,6 +19,8 @@ export function MyProfile() {
   const profile = useFanProfile();
   const [clips, setClips] = useState<Clip[] | null>(null);
   const [squadPoints, setSquadPoints] = useState<number | null>(null);
+  // fan_points: punctele tale de la toate concertele; null = view-ul n-a răspuns, MyStats numără doar clipurile
+  const [myPoints, setMyPoints] = useState<number | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [leave, setLeave] = useState<"idle" | "confirm" | "leaving" | "error">("idle");
@@ -67,8 +69,10 @@ export function MyProfile() {
         .order("created_at", { ascending: false })
         .throwOnError(),
       squadId ? supabase.from("squad_points").select("points").eq("squad_id", squadId).maybeSingle().throwOnError() : null,
+      // fără throwOnError: punctele personale sunt un plus, o eroare aici nu ascunde clipurile
+      supabase.from("fan_points").select("points").eq("profile_id", profileId).maybeSingle(),
     ])
-      .then(([mine, squad]) => {
+      .then(([mine, squad, personal]) => {
         if (!active) return;
         setClips(
           mine.data.map((c) => ({
@@ -79,6 +83,7 @@ export function MyProfile() {
           })),
         );
         setSquadPoints(squad?.data?.points ?? 0);
+        setMyPoints(personal.data?.points ?? null);
         setError(false);
       })
       // și o eroare din mapare (ex. un drop fără eveniment) ajunge aici, nu lasă skeleton-ul pe ecran
@@ -149,7 +154,7 @@ export function MyProfile() {
       ) : clips === null ? (
         <div aria-hidden className="h-44 rounded-card bg-snow/12" />
       ) : (
-        <MyStats clips={clips.length} squadPoints={profile.squadId ? squadPoints : null} />
+        <MyStats clips={clips.length} points={myPoints} squadPoints={profile.squadId ? squadPoints : null} />
       )}
 
       <div className="flex flex-col gap-2">

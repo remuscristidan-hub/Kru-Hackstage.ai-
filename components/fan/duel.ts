@@ -2,6 +2,8 @@ import type { SquadPoints } from "@/hooks/use-squad-points";
 
 // squad_points dă 10 puncte pe clip (contracte.md)
 export const POINTS_PER_CLIP = 10;
+// fan_points: +50 pentru fiecare seară în care squad-ul tău e pe primul loc (contracte.md)
+export const POINTS_PER_WIN = 50;
 
 export type Duel = { mine: SquadPoints; rival: SquadPoints; line: string };
 

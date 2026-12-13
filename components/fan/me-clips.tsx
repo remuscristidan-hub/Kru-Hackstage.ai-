@@ -7,7 +7,7 @@ import { Film, Sparkles, TriangleAlert } from "lucide-react";
 import { CountUp } from "@/components/fan/count-up";
 import { formatEventDate } from "@/components/fan/event-date";
 import { primaryButton } from "@/components/fan/fan-button";
-import { POINTS_PER_CLIP } from "@/components/fan/duel";
+import { POINTS_PER_CLIP, POINTS_PER_WIN } from "@/components/fan/duel";
 import { enter, exit, staggerDelay } from "@/components/fan/motion";
 import type { EditCredit } from "@/hooks/use-drop";
 
@@ -28,14 +28,15 @@ const CREDIT_LOOK: Record<EditCredit, string> = {
   failed: "border border-pink bg-black text-snow",
 };
 
-// Cardul erou al ecranului: punctele tale cresc de la 0, iar squad-ul stă dedesubt, pe negru
-export function MyStats({ clips, squadPoints }: { clips: number; squadPoints: number | null }) {
+// Cardul erou al ecranului: punctele tale cresc de la 0, iar squad-ul stă dedesubt, pe negru.
+// points = fan_points.points (clipurile de la toate concertele + premiile de seară); null = view-ul n-a răspuns, deci doar clipurile
+export function MyStats({ clips, points, squadPoints }: { clips: number; points: number | null; squadPoints: number | null }) {
   return (
     <section aria-label="Your stats" style={{ animationDelay: "150ms" }} className="flex animate-rise flex-col gap-1 rounded-card bg-pink p-5 text-black">
       <span className="text-label uppercase">Your points</span>
-      <CountUp value={clips * POINTS_PER_CLIP} from={0} className="font-display text-display-xl" />
+      <CountUp value={points ?? clips * POINTS_PER_CLIP} from={0} className="font-display text-display-xl" />
       <span className="text-body font-bold">
-        {clips} DROP {clips === 1 ? "clip" : "clips"} × {POINTS_PER_CLIP}
+        {POINTS_PER_CLIP} per clip · +{POINTS_PER_WIN} when your squad tops the night
       </span>
       {squadPoints !== null && (
         <span className="mt-3 flex items-center justify-between gap-3 rounded-tile bg-black px-4 py-3 text-snow">

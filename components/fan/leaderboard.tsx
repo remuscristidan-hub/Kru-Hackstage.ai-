@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DuelCard } from "@/components/fan/battle-duel";
 import { Points } from "@/components/fan/battle-points";
 import { CountUp } from "@/components/fan/count-up";
-import { findDuel, POINTS_PER_CLIP } from "@/components/fan/duel";
+import { findDuel, POINTS_PER_CLIP, POINTS_PER_WIN } from "@/components/fan/duel";
 import { initials } from "@/components/fan/initials";
 import { enter, exit, staggerDelay } from "@/components/fan/motion";
 import { SquadName } from "@/components/fan/squad-name";
@@ -132,7 +132,13 @@ export function Leaderboard({ eventId }: { eventId: string }) {
         </section>
       )}
 
-      {duel && <DuelCard duel={duel} rank={rankOf(duel.mine.points)} />}
+      {duel && (
+        <>
+          <DuelCard duel={duel} rank={rankOf(duel.mine.points)} />
+          {/* fan_points: fiecare membru al squad-ului de pe primul loc primește +50 la punctele lui (contracte.md) */}
+          <p className="text-body-sm text-snow/70">Top squad right now: +{POINTS_PER_WIN} points for every member</p>
+        </>
+      )}
 
       <section aria-labelledby="leaderboard-title" className="flex flex-col gap-2">
         <h2 id="leaderboard-title" className="text-label text-snow/70 uppercase">
