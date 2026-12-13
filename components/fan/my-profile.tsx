@@ -11,6 +11,7 @@ import { EditProfile } from "@/components/fan/edit-profile";
 import { MyClips, MyStats, type Clip } from "@/components/fan/me-clips";
 import { ProfileHeader, ProfileHeaderSkeleton } from "@/components/fan/me-header";
 import { listRow } from "@/components/fan/me-row";
+import { RewardsRow, useRewards } from "@/components/fan/rewards";
 import { deleteMyData, myPhoto } from "@/hooks/use-account";
 import { creditOf } from "@/hooks/use-drop";
 import { leaveSquad, useFanProfile } from "@/hooks/use-join-squad";
@@ -22,6 +23,8 @@ export function MyProfile() {
   const [squadPoints, setSquadPoints] = useState<number | null>(null);
   // fan_points: punctele tale de la toate concertele; null = view-ul n-a răspuns, MyStats numără doar clipurile
   const [myPoints, setMyPoints] = useState<number | null>(null);
+  // portofelul de recompense (contracte.md §16): soldul de pe Me și rândul Rewards; fără cont nu răspunde
+  const { data: rewards } = useRewards();
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [leave, setLeave] = useState<"idle" | "confirm" | "leaving" | "error">("idle");
@@ -115,7 +118,10 @@ export function MyProfile() {
 
   if (profile === null) {
     return (
-      <section className="flex animate-rise flex-col gap-3 rounded-card border border-pink p-5">
+      <>
+        {/* contul demo de la jurizare n-are profil până la primul join, dar are deja puncte de cheltuit */}
+        <RewardsRow data={rewards} />
+        <section className="flex animate-rise flex-col gap-3 rounded-card border border-pink p-5">
         <p className="text-label text-snow/70 uppercase">No profile yet</p>
         <p className="font-display text-title-sm">Join a squad to start collecting points.</p>
         <Link href="/discover" className={primaryButton}>
@@ -124,7 +130,8 @@ export function MyProfile() {
         <Link href="/account?signin=1" className={outlineButton}>
           I have an account
         </Link>
-      </section>
+        </section>
+      </>
     );
   }
 
@@ -155,10 +162,11 @@ export function MyProfile() {
       ) : clips === null ? (
         <div aria-hidden className="h-44 rounded-card bg-snow/12" />
       ) : (
-        <MyStats clips={clips.length} points={myPoints} squadPoints={profile.squadId ? squadPoints : null} />
+        <MyStats clips={clips.length} points={rewards ? rewards.wallet.balance : myPoints} squadPoints={profile.squadId ? squadPoints : null} />
       )}
 
       <div className="flex flex-col gap-2">
+        <RewardsRow data={rewards} />
         <Link href="/friends" className={listRow}>
           <Users size={20} aria-hidden className="shrink-0 text-lime" />
           <span className="flex-1">Friends</span>

@@ -29,14 +29,14 @@ const CREDIT_LOOK: Record<EditCredit, string> = {
 };
 
 // Cardul erou al ecranului: punctele tale cresc de la 0, iar squad-ul stă dedesubt, pe negru.
-// points = fan_points.points (clipurile de la toate concertele + premiile de seară); null = view-ul n-a răspuns, deci doar clipurile
+// points = soldul de recompense (contracte.md §16), cu rezerva fan_points.points; null = n-a răspuns niciunul, deci doar clipurile
 export function MyStats({ clips, points, squadPoints }: { clips: number; points: number | null; squadPoints: number | null }) {
   return (
     <section aria-label="Your stats" style={{ animationDelay: "150ms" }} className="flex animate-rise flex-col gap-1 rounded-card bg-pink p-5 text-black">
       <span className="text-label uppercase">Your points</span>
       <CountUp value={points ?? clips * POINTS_PER_CLIP} from={0} className="font-display text-display-xl" />
       <span className="text-body font-bold">
-        {POINTS_PER_CLIP} per clip · +{POINTS_PER_WIN} when your squad tops the night
+        {POINTS_PER_CLIP} per night you film · +{POINTS_PER_WIN} when your squad wins the night · +20 after your first clip
       </span>
       {squadPoints !== null && (
         <span className="mt-3 flex items-center justify-between gap-3 rounded-tile bg-black px-4 py-3 text-snow">
