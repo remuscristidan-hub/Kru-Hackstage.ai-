@@ -477,7 +477,7 @@ Cerut de Andrei: juriul are multe proiecte și n-are timp pentru pașii contului
 | cheia modelului AI (ex. `ANTHROPIC_API_KEY`) | doar server. O adaugă AI după spike |
 | `KRU_ARTIST_PIN` | doar server. Dacă e setat, butoanele dashboard-ului (`POST /api/drops`, `/end`, `/memories/unlock`) cer header-ul `x-kru-artist-pin` cu aceeași valoare; dacă lipsește, rutele merg fără PIN, ca înainte. Îl pune Andrei pe Vercel Production, după ce dashboard-ul trimite header-ul |
 | `KRU_ARTIST_INVITE_CODE` | doar server. Codul de invitație pentru conturile de artist (`POST /api/artists`, ecranul „I'm an artist” de pe `/artist`). Dacă lipsește sau are sub 16 caractere, conturile de artist sunt închise (`403 signup_closed`): altfel oricine ar putea pune seri în Discover sau ar putea ghici codul. Îl pune Andrei pe Vercel Production (un cod lung și aleator, dat doar artiștilor) |
-| `KRU_DEMO_UNLOCK` | doar server. `1` pornește `POST /api/drops/[id]/memories/unlock` pentru demo; dacă lipsește, ruta dă `404`. O pune Andrei pe Vercel Production înainte de repetiția de la 09:00, cu redeploy, și o scoate după pitch |
+| `KRU_DEMO_UNLOCK` | doar server. `1` pornește `POST /api/drops/[id]/memories/unlock` pentru demo; dacă lipsește, ruta dă `404`. Pornit pe Vercel Production pentru jurizare (13 dec, 09:07, decizia lui Andrei; îl pune Dan, cu redeploy), ca juriul să vadă Memories după DROP („Jump 21 days” pe dashboard); se scoate după pitch, odată cu `KRU_DEMO_FANS` |
 | `KRU_DEMO_FANS` | doar server. `1` pornește `POST /api/demo/fan`: fiecare vizitator fără cont primește pe loc un cont demo (§18). Îl pune Andrei pe Vercel Production pentru jurizare, cu redeploy, și îl scoate după pitch; fără el, ruta dă `404` și aplicația cere contul obișnuit |
 
 ## Date demo (fictive)

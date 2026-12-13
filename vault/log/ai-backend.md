@@ -88,3 +88,4 @@ Regulamentul (Art. 5.2) cere să notăm ce tool-uri AI am folosit și ce părți
 | 13.12 08:49 | Claude Code (Claude Opus 5.5) | README recitit după schimbările lui Dan: cuprinsul complet, jurnalele AI descrise corect (al lui Design+Pitch e gol), cifrele testelor de azi |
 | 13.12 08:52 | Claude Code (Claude Opus 5.5) + PDFKit | PDF-ul final de pitch (14 pagini) citit tot (text și imagini, randat cu PDFKit), verificat fără secrete, pus în `pitch/kru-pitch-hackstage.pdf` |
 | 13.12 09:06 | Claude Code (Claude Opus 5.5) + Chrome headless | verificarea finală pe producție (18/18, 11/11, 6/6), planșa cu ce vede un jurat nou, exportul conversațiilor refăcut și scriptul care le unește |
+| 13.12 09:07 | Claude Code (Claude Opus 5.5) | README: „Jump 21 days” la pasul 4; contractul și decizia pentru `KRU_DEMO_UNLOCK` pornit la jurizare |
