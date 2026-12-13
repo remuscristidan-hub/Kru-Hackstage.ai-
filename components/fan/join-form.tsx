@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
 import { LogOut } from "lucide-react";
 import { primaryButton } from "@/components/fan/fan-button";
+import { JoinCelebration } from "@/components/fan/join-celebration";
 import { savePendingJoin, useFanProfile, useJoinSquad, type JoinTarget } from "@/hooks/use-join-squad";
 
 // numele și @username-ul se aleg în fluxul de cont (primul pas), nu aici
@@ -14,10 +16,17 @@ export function JoinForm({ target }: { target: JoinTarget }) {
   // un fan e într-un singur squad: îi spunem înainte că îl lasă pe cel vechi
   const leaving = current?.squadId && current.squadId !== target.squadId ? current.squadName : null;
 
+  // intrarea a reușit: momentul cu confetti, apoi /drop (pregătit între timp)
+  const [joined, setJoined] = useState(false);
+  const toDrop = useCallback(() => router.push("/drop"), [router]);
+
   async function onJoin() {
     const result = await join();
+    if (!result) return;
     // aplicația merge doar cu cont: fără el, fanul trece întâi prin /account, apoi intră în squad
-    if (result) router.push(result === "account" ? "/account" : "/drop");
+    if (result === "account") return router.push("/account");
+    router.prefetch("/drop");
+    setJoined(true);
   }
 
   // după sign-in, fanul intră direct în squad-ul de pe pagina asta
@@ -26,6 +35,7 @@ export function JoinForm({ target }: { target: JoinTarget }) {
 
   return (
     <div className="flex flex-col gap-3">
+      {joined && <JoinCelebration squadName={target.squadName} onDone={toDrop} />}
       {/* key: o eroare nouă scutură din nou */}
       {error && (
         <p key={error} role="alert" className="animate-shake text-body font-semibold">

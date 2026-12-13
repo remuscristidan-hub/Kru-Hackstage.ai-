@@ -9,6 +9,7 @@ import { ArrowLeft, Camera, Check as CheckIcon, KeyRound, RotateCcw } from "luci
 import { Input } from "@/components/ui/input";
 import { CheckBox, type FieldStatus, StatusIcon, StepBar, StepScreen, useShake, Viewfinder } from "@/components/fan/account-ui";
 import { outlineButton, primaryButton } from "@/components/fan/fan-button";
+import { JoinCelebration } from "@/components/fan/join-celebration";
 import { enter, exit, staggerDelay } from "@/components/fan/motion";
 import { createAccount, requestPhotoUpload, saveFullName, setMyPhoto, signInAndRestore, uploadPhoto } from "@/hooks/use-account";
 import { checkHandle, HANDLE_MESSAGES, normalizeHandle, suggestHandles, useHandleCheck } from "@/hooks/use-handle-check";
@@ -91,6 +92,9 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
   const [upload, setUpload] = useState<Upload | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [joinError, setJoinError] = useState(false);
+  // intrarea în squad după cont a reușit: momentul cu confetti, apoi /drop
+  const [celebrate, setCelebrate] = useState<{ squadName: string | null } | null>(null);
+  const toDrop = useCallback(() => router.replace("/drop"), [router]);
   // doar vizual: contul e gata și fanul pleacă (în squad sau înapoi); finish() rămâne neschimbat
   const [welcome, setWelcome] = useState(false);
   const reduce = useReducedMotion();
@@ -106,7 +110,8 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
       if (!join) return router.replace(safeNext(next) ?? fallback);
       try {
         await addToEvent(join);
-        router.replace("/drop");
+        router.prefetch("/drop");
+        setCelebrate({ squadName: join.squadName });
       } catch (err) {
         console.error("join after account failed", err);
         setJoinError(true);
@@ -160,6 +165,7 @@ export function AccountFlow({ startWithSignIn, next }: { startWithSignIn: boolea
   return (
     // overflow-x-clip: pasul care alunecă nu face scroll orizontal pe telefon
     <main className="flex flex-1 flex-col gap-4 overflow-x-clip px-6 pt-14 pb-8">
+      {celebrate && <JoinCelebration squadName={celebrate.squadName} onDone={toDrop} />}
       <header className="flex flex-col gap-3">
         {pending && (
           <Link
