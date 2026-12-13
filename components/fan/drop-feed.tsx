@@ -3,7 +3,7 @@ import { MontageList } from "@/components/fan/montage-list";
 import { RetryButton } from "@/components/fan/retry-button";
 import { createClient } from "@/lib/supabase/server";
 
-// shortcut: primele 20, fără paginare și fără poster (fiecare video își cere doar metadata); cu mai multe seri, paginare pe starts_at
+// shortcut: primele 20, fără paginare; cu mai multe seri, paginare pe starts_at
 const LIMIT = 20;
 
 // Toate montajele AI gata, de la toate serile kru, cele mai noi DROP-uri primele. Watermark-ul kru
@@ -14,7 +14,7 @@ export async function DropFeed() {
   // la toți fanii fără review. drop_edits e unul pe drop, deci vine ca obiect.
   const { data, error } = await supabase
     .from("drops")
-    .select("id, starts_at, events!inner(name, city, created_by), artists(name), drop_edits!inner(status, video_path)")
+    .select("id, starts_at, events!inner(name, city, created_by), artists(name), drop_edits!inner(status, video_path, poster_path)")
     .is("events.created_by", null)
     .eq("drop_edits.status", "ready")
     .not("drop_edits.video_path", "is", null)
@@ -39,6 +39,9 @@ export async function DropFeed() {
             title: `${d.events.name} · ${d.events.city}`,
             meta: [formatEventDate(d.starts_at), d.artists?.name].filter(Boolean).join(" · "),
             url: supabase.storage.from("drop-edits").getPublicUrl(d.drop_edits.video_path).data.publicUrl,
+            poster: d.drop_edits.poster_path
+              ? supabase.storage.from("drop-edits").getPublicUrl(d.drop_edits.poster_path).data.publicUrl
+              : undefined,
           },
         ]
       : [],

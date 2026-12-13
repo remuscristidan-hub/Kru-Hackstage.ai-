@@ -88,6 +88,50 @@ export async function createAccount(email: string, password: string): Promise<st
   return "ok";
 }
 
+// Contul demo pentru jurizare (contracte.md §18). true = fanul e logat cu contul demo (sau avea deja cont);
+// false = rămâne contul obișnuit. Parola vine doar în răspuns și pleacă doar în sign-in: nu o salvăm nicăieri.
+async function makeDemoAccount(): Promise<boolean> {
+  const result = await call<{ email: string; password: string }>("/api/demo/fan", { method: "POST" });
+  // 404 demo_off, 429 demo_full, 500 sau rețea: contul obișnuit
+  if (!result.ok) return false;
+  // 200 { already: true }: sesiunea e deja un cont
+  if (result.status === 200) return true;
+  const user = await signIn(result.data.email, result.data.password);
+  if (!user) return false;
+  // contul demo e nou și fără squad: profilul local (alt fan, telefon împrumutat) nu mai e al lui
+  if (readProfile()?.profileId !== user.id) {
+    clearProfile();
+    localStorage.removeItem("kru.lastDrop");
+  }
+  setMyPhoto(null);
+  markAccount();
+  return true;
+}
+
+// cererea în curs e comună: două gărzi deschise deodată (sau un ecran nou) nu fac două conturi.
+// Un refuz rămâne ținut minte până la sign-out, ca fiecare ecran să nu mai ceară; un „true” nu: dacă sesiunea
+// dispare fără SIGNED_OUT (cookie-uri șterse), gardul nu deschide ecranul fără ea
+let pending: Promise<boolean> | null = null;
+let refused = false;
+
+export function demoAccount(): Promise<boolean> {
+  if (refused) return Promise.resolve(false);
+  pending ??= makeDemoAccount()
+    .catch(() => false)
+    .then((ok) => {
+      pending = null;
+      refused = !ok;
+      return ok;
+    });
+  return pending;
+}
+
+// după „Delete my data” sau sign-out: următorul ecran fără cont poate primi alt cont demo.
+// O cerere încă în curs rămâne: altfel un sign-out venit în timpul ei ar face al doilea cont
+export function forgetDemoAccount() {
+  refused = false;
+}
+
 type Me = {
   handle: string;
   squads: { squad_id: string; event_id: string; squad_name: string; artist_name: string | null }[];
