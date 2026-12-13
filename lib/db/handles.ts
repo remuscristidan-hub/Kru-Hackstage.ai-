@@ -70,8 +70,11 @@ async function artistHandles(admin: Admin): Promise<string[]> {
 
 // inna, inna.ro, inna_1, inna2: handle-ul artistului, singur sau urmat de
 // punct, underscore sau cifre. innamorata nu e blocat.
+// Comparat ca text, nu ca regex: handle-urile artiștilor noi pot avea puncte („a.a” nu blochează „ana.popescu”).
 function looksLikeArtist(handle: string, artists: string[]): boolean {
-  return artists.some((artist) => handle === artist || new RegExp(`^${artist}[._0-9]`).test(handle))
+  return artists.some(
+    (artist) => handle === artist || (handle.startsWith(artist) && /[._0-9]/.test(handle.charAt(artist.length))),
+  )
 }
 
 // Până la 3 variante libere pornind de la o bază (ex. ana.popescu →

@@ -9,6 +9,9 @@ export type ArtistGenre = (typeof ARTIST_GENRES)[number]
 export const ARTIST_NAME_MIN = 2
 export const ARTIST_NAME_MAX = 40
 export const ARTIST_BIO_MAX = 160
+// numele de scenă: litere latine cu diacriticele românești, cifre, spațiu și . & ' ’ ! -
+// (artist_name_problem are aceeași listă: literele chirilice sau grecești care arată ca latinele nu trec)
+export const ARTIST_NAME_RE = /^[A-Za-z0-9ĂÂÎȘȚŞŢăâîșțşţ .&'’!-]+$/
 
 export const NIGHT_NAME_MIN = 2
 export const NIGHT_NAME_MAX = 60
@@ -23,7 +26,7 @@ export type NightKind = (typeof NIGHT_KINDS)[number]
 
 // motivele de la POST /api/artists, cu textul pentru formular
 export const ARTIST_NAME_PROBLEMS: Record<string, string> = {
-  name_invalid: `Your stage name needs ${ARTIST_NAME_MIN}–${ARTIST_NAME_MAX} characters.`,
+  name_invalid: `Your stage name needs ${ARTIST_NAME_MIN}–${ARTIST_NAME_MAX} characters: letters, numbers, spaces and . & ' ! -`,
   handle_invalid: '3–24 characters: lowercase letters, numbers, dots and underscores.',
   name_reserved: 'That name is reserved.',
   name_taken: 'That name belongs to an artist already on kru.',

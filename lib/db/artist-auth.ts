@@ -9,13 +9,13 @@ import { createClient } from '@/lib/supabase/server'
 // Artiștii cu cont (contracte.md, „Artiștii cu cont”; migrația artist_accounts).
 // - sessionArtist(): artistul pe care îl conduce contul din sesiune (artist_members),
 //   sau null: fără sesiune, sesiune anonimă, cont de fan.
-// - dropAccessProblem(): butoanele dashboard-ului (POST /api/drops, /end,
-//   /memories/unlock) merg pentru artistul serii (headliner-ul, billing 1, adică
+// - dropAccessProblem(): butoanele DROP ale dashboard-ului (POST /api/drops și /end)
+//   merg pentru artistul serii (headliner-ul, billing 1, adică
 //   drops.artist_id) sau, ca rezervă, cu PIN-ul comun (KRU_ARTIST_PIN; nesetat = ca
 //   înainte, fără PIN). Demo-ul pentru juriu rămâne pe PIN.
 // - inviteProblem(): codul de invitație pentru contul de artist (KRU_ARTIST_INVITE_CODE).
-//   Fără variabila pe server, conturile de artist sunt închise (403 signup_closed):
-//   altfel oricine ar putea pune seri în Discover.
+//   Fără variabila pe server (sau cu un cod sub 16 caractere), conturile de artist sunt
+//   închise (403 signup_closed): altfel oricine ar putea pune seri în Discover.
 
 export type SessionArtist = { uid: string; artistId: string }
 
@@ -46,9 +46,15 @@ export async function dropAccessProblem(request: Request, artistId: string | nul
   return artistPinProblem(request)
 }
 
+// un cod scurt se poate ghici (ruta n-are limită de încercări): sub 16 caractere, conturile rămân închise
+const MIN_INVITE_LENGTH = 16
+
 export function inviteProblem(code: unknown): Response | null {
   const expected = process.env.KRU_ARTIST_INVITE_CODE
-  if (!expected) return fail(403, 'Artist sign-up is closed.', 'signup_closed')
+  if (!expected || expected.length < MIN_INVITE_LENGTH) {
+    if (expected) console.error('artist-auth: KRU_ARTIST_INVITE_CODE is shorter than 16 characters, sign-up stays closed')
+    return fail(403, 'Artist sign-up is closed.', 'signup_closed')
+  }
   const given = Buffer.from(typeof code === 'string' ? code.trim() : '')
   const wanted = Buffer.from(expected)
   if (given.length === wanted.length && timingSafeEqual(given, wanted)) return null

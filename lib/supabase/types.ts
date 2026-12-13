@@ -1097,6 +1097,7 @@ export type Database = {
       handle_available: { Args: { p_handle: string }; Returns: boolean }
       jwt_is_account: { Args: Record<PropertyKey, never>; Returns: boolean }
       kru_fold: { Args: { p: string }; Returns: string }
+      kru_skeleton: { Args: { p: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

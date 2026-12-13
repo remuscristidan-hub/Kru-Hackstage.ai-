@@ -1,6 +1,6 @@
 import { fail, NO_STORE } from '@/lib/db/access'
 import { inviteProblem } from '@/lib/db/artist-auth'
-import { ARTIST_NAME_MAX, ARTIST_NAME_MIN, cleanText, isGenre } from '@/lib/db/artist-rules'
+import { ARTIST_NAME_MAX, ARTIST_NAME_MIN, ARTIST_NAME_RE, cleanText, isGenre } from '@/lib/db/artist-rules'
 import { slugifyName } from '@/lib/db/handles'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -20,7 +20,7 @@ const MIN_PASSWORD_BYTES = 8
 const MAX_PASSWORD_BYTES = 72 // limita bcrypt
 
 const NAME_MESSAGES: Record<string, readonly [number, string]> = {
-  name_invalid: [400, `The stage name needs ${ARTIST_NAME_MIN}–${ARTIST_NAME_MAX} characters.`],
+  name_invalid: [400, `The stage name needs ${ARTIST_NAME_MIN}–${ARTIST_NAME_MAX} characters: letters, numbers, spaces and . & ' ! -`],
   handle_invalid: [400, 'The @handle needs 3–24 characters: lowercase letters, numbers, dots and underscores.'],
   name_reserved: [409, 'That name is reserved.'],
   name_taken: [409, 'That name belongs to an artist already on kru.'],
@@ -63,7 +63,8 @@ export async function POST(request: Request) {
     return fail(400, 'The password needs 8 to 72 characters.', 'weak_password')
   }
   const name = cleanText(rawName)
-  if (name.length < ARTIST_NAME_MIN || name.length > ARTIST_NAME_MAX) return nameFail('name_invalid')
+  // doar litere latine (și diacriticele românești): un „ІNNA” cu I chirilic nu trece drept INNA
+  if (name.length < ARTIST_NAME_MIN || name.length > ARTIST_NAME_MAX || !ARTIST_NAME_RE.test(name)) return nameFail('name_invalid')
   const handle = (typeof rawHandle === 'string' && rawHandle.trim() ? rawHandle.trim() : slugifyName(name)).toLowerCase()
   if (rawGenre !== undefined && rawGenre !== null && !isGenre(rawGenre)) {
     return fail(400, 'Pick a genre from the list.', 'invalid_genre')
@@ -86,10 +87,13 @@ export async function POST(request: Request) {
   }
   if (taken) return fail(409, 'This email already has a kru account.', 'email_taken')
 
+  // app_metadata.kru_artist (îl pune doar serverul): jwt_is_account() nu-l socotește cont de fan, deci fără
+  // acord, vârstă și poză nu intră în squad-uri, chat sau follows (migrația artist_accounts_hardening)
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
+    app_metadata: { kru_artist: true },
   })
   if (createError || !created.user) {
     if (createError?.code === 'email_exists' || createError?.status === 422) {
