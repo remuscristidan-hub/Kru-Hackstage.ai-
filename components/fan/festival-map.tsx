@@ -14,6 +14,7 @@ import { useFanProfile } from "@/hooks/use-join-squad";
 import { useSquadMeetup } from "@/hooks/use-squad-meetup";
 import { useSquadMembers } from "@/hooks/use-squad-members";
 import drone from "@/nibiru/renders/NIGHT_Drone.png";
+import { AiChip } from "@/components/fan/ai-chip";
 
 // zonele apar pe hartă una după alta (CSS, rulează și înainte de JS); avatarele squad-ului, în același val
 const pinDelay = (i: number) => `${200 + Math.round(staggerDelay(i) * 1000)}ms`;
@@ -84,6 +85,8 @@ export function FestivalMap({ eventId }: { eventId: string }) {
             layoutScroll: avatarul care alunecă între zone ține cont de derulare */}
         <motion.div layoutScroll className="-mx-6 flex overflow-x-auto px-6">
           <div className="relative aspect-video h-96 shrink-0 overflow-hidden rounded-sheet">
+            {/* Art. 9.2: randarea e generată AI */}
+            <AiChip className="absolute top-3 left-3 z-10" />
             <Image
               src={drone}
               alt="Aerial view of the festival site at night: stages, food court, lunapark and the entrance by the sea"
@@ -164,8 +167,7 @@ export function FestivalMap({ eventId }: { eventId: string }) {
             })}
           </div>
         </motion.div>
-        {/* Art. 9.2 și contracte.md, Ghid §4: creditul stă mereu lângă imagine */}
-        <p className="text-body-sm text-snow/70">Imagine generată AI. Spots are illustrative, not live GPS.</p>
+        <p className="text-body-sm text-snow/70">Spots are illustrative, not live GPS.</p>
         {squadId && profile && (
           <section
             aria-labelledby="meet-title"

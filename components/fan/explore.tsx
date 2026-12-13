@@ -8,6 +8,7 @@ import type { FeedEvent } from "@/components/fan/event-card";
 import { outlineButton } from "@/components/fan/fan-button";
 import { enter, eventMorphName, exit, NAV_SLIDE } from "@/components/fan/motion";
 import { MapBand, RomaniaMap } from "@/components/fan/romania-map";
+import { AI_CREDIT, AiChip } from "@/components/fan/ai-chip";
 
 // montajul public al ultimului DROP gata (drop_edits.video_path), sau null dacă nu e niciunul
 export type LastDrop = { eventName: string; url: string } | null;
@@ -314,7 +315,7 @@ function HeroTile({ event: e }: { event: FeedEvent }) {
 }
 
 // cu afiș: afișul întreg (are deja titlul și data pe el), pe un fundal din același afiș, blurat (fără benzi negre),
-// cu creditul sub el, mereu vizibil (Ghid §3, §4)
+// cu descrierea scurtă sub el; imaginea generată AI are chip-ul „AI” în colț (Art. 9.2)
 function PosterTile({ event: e, cover }: { event: FeedEvent; cover: NonNullable<FeedEvent["cover"]> }) {
   return (
     <span className="relative flex aspect-4/5 w-full flex-col overflow-hidden bg-black">
@@ -322,8 +323,9 @@ function PosterTile({ event: e, cover }: { event: FeedEvent; cover: NonNullable<
       <img src={cover.path} alt="" aria-hidden className="absolute inset-0 size-full scale-125 object-cover opacity-50 blur-xl" />
       {/* eslint-disable-next-line @next/next/no-img-element -- la fel */}
       <img src={cover.path} alt={`${e.name} poster`} className="relative min-h-0 w-full flex-1 object-contain" />
-      {/* creditul se vede întreg: pe țigla mică „Imagine generată AI” nu încape pe un rând */}
-      <span className="relative line-clamp-2 shrink-0 bg-black px-3 py-1 text-body-sm text-snow/70">{cover.credit}</span>
+      {cover.credit === AI_CREDIT && <AiChip className="absolute top-3 left-2" />}
+      {/* pe țigla mică descrierea are cel mult două rânduri */}
+      {e.blurb && <span className="relative line-clamp-2 shrink-0 bg-black px-3 py-1 text-body-sm text-snow/70">{e.blurb}</span>}
     </span>
   );
 }

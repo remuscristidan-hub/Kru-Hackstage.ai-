@@ -7,6 +7,7 @@ import { outlineButton } from "@/components/fan/fan-button";
 import { dayAndMonth, formatEventDate, kindLabel } from "@/components/fan/event-date";
 import { FESTIVAL_MAP_EVENT_ID } from "@/components/fan/festival-zones";
 import { NibiruGallery } from "@/components/fan/nibiru-gallery";
+import { AI_CREDIT, AiChip } from "@/components/fan/ai-chip";
 import { eventMorphName, NAV_SLIDE } from "@/components/fan/motion";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,7 +20,7 @@ export default async function Page({ params, searchParams }: PageProps<"/discove
   const { data: e } = await supabase
     .from("events")
     .select(
-      "name, venue, city, starts_at, kind, featured, cover_path, cover_credit, squads(id, name, max_members, vibe_tags, squad_members(joined_at, profiles(handle)))",
+      "name, venue, city, starts_at, kind, featured, cover_path, cover_credit, blurb, squads(id, name, max_members, vibe_tags, squad_members(joined_at, profiles(handle)))",
     )
     .eq("id", eventId)
     .maybeSingle();
@@ -46,8 +47,11 @@ export default async function Page({ params, searchParams }: PageProps<"/discove
           <div className="flex items-center gap-4">
             <ViewTransition name={eventMorphName(eventId)} share="morph" default="none">
               {cover ? (
-                // eslint-disable-next-line @next/next/no-img-element -- imagine din public/, ca în grilă
-                <img src={cover.path} alt="" className="aspect-4/5 w-22 shrink-0 rounded-tile object-cover" />
+                <span className="relative shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- imagine din public/, ca în grilă */}
+                  <img src={cover.path} alt="" className="aspect-4/5 w-22 rounded-tile object-cover" />
+                  {cover.credit === AI_CREDIT && <AiChip className="absolute bottom-2 left-2" />}
+                </span>
               ) : (
                 <div
                   aria-hidden
@@ -66,8 +70,8 @@ export default async function Page({ params, searchParams }: PageProps<"/discove
               <p className="text-body-sm text-snow/70">
                 {e.venue}, {e.city}
               </p>
-              {/* creditul afișului stă mereu lângă imagine (Ghid §3, §4) */}
-              {cover && <p className="text-body-sm text-snow/70">{cover.credit}</p>}
+              {/* descrierea scurtă a serii, în locul creditului afișului */}
+              {e.blurb && <p className="text-body-sm text-snow/70">{e.blurb}</p>}
             </div>
           </div>
           <h1 className="font-display text-display-sm">

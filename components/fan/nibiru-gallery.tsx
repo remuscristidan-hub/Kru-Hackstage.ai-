@@ -1,4 +1,5 @@
 import Image, { type StaticImageData } from "next/image";
+import { AiChip } from "@/components/fan/ai-chip";
 import arena from "@/nibiru/renders/NIGHT_Arena.png";
 import astro from "@/nibiru/renders/NIGHT_Astro.png";
 import centerStage from "@/nibiru/renders/NIGHT_CenterStage.png";
@@ -9,7 +10,7 @@ import promenade from "@/nibiru/renders/NIGHT_Promenade.png";
 import rocket from "@/nibiru/renders/NIGHT_RocketView.png";
 import sunsetDrone from "@/nibiru/renders/SUNSET_Drone.png";
 
-// Randările hărții 3D, făcute de Dan în Blender (nibiru/README.md). Lângă fiecare, creditul „Imagine generată AI” (Art. 9.2)
+// Randările hărții 3D, făcute de Dan în Blender (nibiru/README.md). Pe fiecare, chip-ul „AI” (Art. 9.2)
 const SHOTS: { src: StaticImageData; name: string }[] = [
   { src: sunsetDrone, name: "From above, at sunset" },
   { src: arena, name: "Main stage" },
@@ -33,7 +34,7 @@ export function NibiruGallery({ venue }: { venue: string }) {
       <ul className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-2 overflow-x-auto px-6 pb-1">
         {SHOTS.map((shot, i) => (
           <li key={shot.name} className="w-72 shrink-0 snap-start">
-            <figure className="flex flex-col overflow-hidden rounded-tile bg-ink">
+            <figure className="relative flex flex-col overflow-hidden rounded-tile bg-ink">
               <Image
                 src={shot.src}
                 alt={`${venue}: ${shot.name}`}
@@ -43,10 +44,8 @@ export function NibiruGallery({ venue }: { venue: string }) {
                 loading={i < 2 ? "eager" : "lazy"}
                 className="aspect-video w-full object-cover"
               />
-              <figcaption className="flex flex-col px-4 py-3">
-                <span className="truncate font-bold">{shot.name}</span>
-                <span className="text-body-sm text-snow/70">Imagine generată AI</span>
-              </figcaption>
+              <AiChip className="absolute top-2 left-2" />
+              <figcaption className="truncate px-4 py-3 font-bold">{shot.name}</figcaption>
             </figure>
           </li>
         ))}

@@ -22,6 +22,9 @@ export type FeedEvent = {
   squadNames: string[];
   spotsLeft: number;
   lineup: { id: string; name: string; headliner: boolean }[];
-  // afișul din public/brand/events și creditul lui; vin mereu împreună (contracte.md, events)
+  // afișul din public/brand/events și creditul lui; vin mereu împreună (contracte.md, events). Creditul nu se mai
+  // afișează: din el se vede doar dacă imaginea e generată AI (chip-ul „AI”, Art. 9.2)
   cover: { path: string; credit: string } | null;
+  // descrierea scurtă a serii (events.blurb): sub afiș și pe pagina serii, în locul creditului
+  blurb: string | null;
 };
