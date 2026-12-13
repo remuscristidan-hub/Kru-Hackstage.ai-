@@ -3,6 +3,7 @@ import { connection } from 'next/server'
 import { handleProblem } from '@/lib/db/handles'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { isArtistAccount } from '@/lib/db/artist-rules'
 
 // Fișierul are GET, PATCH (descrise lângă funcțiile lor) și DELETE /api/me.
 //
@@ -74,7 +75,8 @@ export async function GET() {
   }
 
   const isAnonymous = claims.is_anonymous !== false
-  const hasAccount = !isAnonymous && Boolean(profile.consent_at && profile.age_confirmed_at && profile.avatar_path)
+  // un cont de artist nu e cont de fan, chiar cu profil
+  const hasAccount = !isAnonymous && !isArtistAccount(claims.app_metadata) && Boolean(profile.consent_at && profile.age_confirmed_at && profile.avatar_path)
 
   let photoUrl: string | null = null
   if (hasAccount && profile.avatar_path) {

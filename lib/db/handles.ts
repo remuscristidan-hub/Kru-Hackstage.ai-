@@ -62,18 +62,47 @@ export async function handleProblem(admin: Admin, handle: string, ownId?: string
   return null
 }
 
-// Handle-urile artiștilor din DB, cu litere mici.
-async function artistHandles(admin: Admin): Promise<string[]> {
-  const { data } = await admin.from('artists').select('handle')
-  return (data ?? []).map((row) => row.handle.toLowerCase())
+type ArtistKey = { handle: string; skeletons: string[] }
+
+// Handle-urile artiștilor din DB, cu litere mici, și scheletele handle-ului și numelui lor.
+async function artistHandles(admin: Admin): Promise<ArtistKey[]> {
+  const { data } = await admin.from('artists').select('handle, name')
+  return (data ?? []).map((row) => ({
+    handle: row.handle.toLowerCase(),
+    skeletons: [skeleton(row.handle), skeleton(row.name.trim().toLowerCase().replace(/^(the|dj|mc)\s+/, ''))],
+  }))
+}
+
+// Ca kru_skeleton din bază (migrația artist_accounts_hardening_2): fără diacritice și semne, iar literele și cifrele
+// care seamănă devin una (l/1/i, 0/o, rn/m...), ca „lnna” sau „i.nna” să fie tot INNA.
+const FOLD_FROM = 'ăâîșşțţéèëêáàäöőüűóòíì'
+const FOLD_TO = 'aaisstteeeeaaaoouuooii'
+const LOOK_FROM = '013456789l'
+const LOOK_TO = 'oieasgtbgi'
+export function skeleton(value: string): string {
+  const folded = [...value.replace(/[!|]/g, 'l').toLowerCase()]
+    .map((c) => (FOLD_FROM.includes(c) ? FOLD_TO[FOLD_FROM.indexOf(c)] : c))
+    .join('')
+    .replace(/[^a-z0-9]/g, '')
+  return [...folded]
+    .map((c) => (LOOK_FROM.includes(c) ? LOOK_TO[LOOK_FROM.indexOf(c)] : c))
+    .join('')
+    .replace(/rn/g, 'm')
+    .replace(/vv/g, 'w')
+    .replace(/cl/g, 'd')
 }
 
 // inna, inna.ro, inna_1, inna2: handle-ul artistului, singur sau urmat de
 // punct, underscore sau cifre. innamorata nu e blocat.
 // Comparat ca text, nu ca regex: handle-urile artiștilor noi pot avea puncte („a.a” nu blochează „ana.popescu”).
-function looksLikeArtist(handle: string, artists: string[]): boolean {
+// În plus, același schelet ca handle-ul sau numele unui artist („lnna”, „1nna”, „i.nna”), ca triggerul din bază.
+function looksLikeArtist(handle: string, artists: ArtistKey[]): boolean {
+  const key = skeleton(handle)
   return artists.some(
-    (artist) => handle === artist || (handle.startsWith(artist) && /[._0-9]/.test(handle.charAt(artist.length))),
+    ({ handle: artist, skeletons }) =>
+      handle === artist ||
+      (handle.startsWith(artist) && /[._0-9]/.test(handle.charAt(artist.length))) ||
+      (key.length >= 4 && skeletons.includes(key)),
   )
 }
 

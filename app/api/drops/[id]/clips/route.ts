@@ -1,6 +1,7 @@
 import { after } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { isArtistAccount } from '@/lib/db/artist-rules'
 
 // POST /api/drops/[id]/clips (contracte.md, Fluxul DROP, pasul 5)
 // Primește { squad_id, ext, duration_ms }. Fanul (profile_id) vine din sesiunea
@@ -55,6 +56,10 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
   // e doar pasul temporar cât fanul își face contul.
   if (claimsData.claims.is_anonymous !== false) {
     return Response.json({ error: 'Create your account first.', reason: 'account_required' }, { status: 403 })
+  }
+  // un cont de artist nu filmează ca fan (RLS îl oprește oricum la squad și la event_fans)
+  if (isArtistAccount(claimsData.claims.app_metadata)) {
+    return Response.json({ error: 'Use your fan account for this.', reason: 'artist_account' }, { status: 403 })
   }
 
   let body: { squad_id?: unknown; ext?: unknown; duration_ms?: unknown } | null

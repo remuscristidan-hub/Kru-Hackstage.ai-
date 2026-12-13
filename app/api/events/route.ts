@@ -3,6 +3,7 @@ import { bucharestToUtc, sessionArtist } from '@/lib/db/artist-auth'
 import {
   BLURB_MAX,
   cleanText,
+  NIGHT_TEXT_RE,
   isNightKind,
   NIGHT_HOURS,
   NIGHT_NAME_MAX,
@@ -20,7 +21,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // genul artistului ca gen al serii și created_by = contul (badge-ul „New”). Ține 5 ore.
 // Doar cu cont de artist: 401 artist_required. 201 { event_id }.
 // Erori: 400 invalid_body / name_invalid / venue_invalid / city_invalid / invalid_date /
-// kind_invalid / blurb_invalid, 409 too_many_nights (10 seri viitoare), 500.
+// kind_invalid / blurb_invalid / text_invalid (litere care nu sunt latine) / mentions_artist
+// (numele, locul sau descrierea pomenesc alt artist), 409 too_many_nights (10 seri viitoare), 500.
 
 export async function POST(request: Request) {
   const me = await sessionArtist()
@@ -59,6 +61,11 @@ export async function POST(request: Request) {
     if (blurb && blurb.length > BLURB_MAX) return fail(400, `Keep the line under ${BLURB_MAX} characters.`, 'blurb_invalid')
   }
 
+  // literele chirilice sau grecești (care arată ca latinele) nu trec; baza verifică la fel și dacă textul pomenește alt artist
+  if (!NIGHT_TEXT_RE.test(name) || !NIGHT_TEXT_RE.test(venue) || (blurb && !NIGHT_TEXT_RE.test(blurb))) {
+    return fail(400, 'Use letters, numbers and the usual punctuation.', 'text_invalid')
+  }
+
   const startsAt = bucharestToUtc(date, time)
   const now = Date.now()
   // cel puțin o oră de acum, ca fanii să aibă timp să-și facă squad-ul; cel mult 2 ani
@@ -92,6 +99,12 @@ export async function POST(request: Request) {
   if (error || !eventId) {
     if (error?.message === 'too_many_nights') {
       return fail(409, 'You already have 10 upcoming nights.', 'too_many_nights')
+    }
+    if (error?.message === 'mentions_artist') {
+      return fail(400, "Your night can't use another artist's name.", 'mentions_artist')
+    }
+    if (error?.message === 'text_invalid') {
+      return fail(400, 'Use letters, numbers and the usual punctuation.', 'text_invalid')
     }
     if (error?.message === 'invalid_date') {
       return fail(400, 'Pick a date and time from the next two years.', 'invalid_date')

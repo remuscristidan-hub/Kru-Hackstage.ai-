@@ -21,7 +21,7 @@ const MAX_PASSWORD_BYTES = 72 // limita bcrypt
 
 const NAME_MESSAGES: Record<string, readonly [number, string]> = {
   name_invalid: [400, `The stage name needs ${ARTIST_NAME_MIN}–${ARTIST_NAME_MAX} characters: letters, numbers, spaces and . & ' ! -`],
-  handle_invalid: [400, 'The @handle needs 3–24 characters: lowercase letters, numbers, dots and underscores.'],
+  handle_invalid: [400, 'The @handle needs 5–24 characters: lowercase letters, numbers, dots and underscores.'],
   name_reserved: [409, 'That name is reserved.'],
   name_taken: [409, 'That name belongs to an artist already on kru.'],
   handle_taken: [409, 'That @handle is taken.'],

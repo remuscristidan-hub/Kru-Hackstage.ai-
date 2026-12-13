@@ -2,6 +2,7 @@ import { connection } from 'next/server'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { isArtistAccount } from '@/lib/db/artist-rules'
 
 // GET /api/squads/[id]/members (contracte.md, tabelul API și Ghid §5)
 // Membrii unui squad, în ordinea intrării, pentru preview și pagina squad-ului:
@@ -108,7 +109,7 @@ async function viewerHasCompleteAccount(admin: ReturnType<typeof createAdminClie
     const supabase = await createClient()
     const { data: claimsData, error: claimsError } = await supabase.auth.getClaims()
     const claims = claimsData?.claims
-    if (claimsError || !claims?.sub || claims.is_anonymous !== false) return false
+    if (claimsError || !claims?.sub || claims.is_anonymous !== false || isArtistAccount(claims.app_metadata)) return false
 
     const { data: viewer, error: viewerError } = await admin
       .from('profiles')

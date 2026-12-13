@@ -3,6 +3,7 @@ import { connection } from 'next/server'
 import { ageInBucharest } from '@/lib/db/age'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { isArtistAccount } from '@/lib/db/artist-rules'
 
 // POST /api/me/photo (contracte.md, Fluxul DROP, pasul 9, și Ghid §6, ecranul 2)
 // Primește { birth_date: 'YYYY-MM-DD', parental_consent: boolean,
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
   const profileId = claimsData?.claims?.sub
   if (claimsError || !profileId) {
     return fail(401, 'No session. Join a squad first.')
+  }
+  // un cont de artist nu-și face profil de fan (vârsta, acordul, poza)
+  if (isArtistAccount(claimsData.claims.app_metadata)) {
+    return fail(403, 'Use your fan account for this.', 'artist_account')
   }
 
   let body: unknown

@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { isArtistAccount } from '@/lib/db/artist-rules'
 
 // Verificările comune pentru rutele care cer cont (contracte.md, Ghid §11–§12).
 // requireAccount(): fanul din sesiune are cont complet.
@@ -39,6 +40,10 @@ export async function requireAccount(): Promise<Access> {
   }
   if (claims.is_anonymous !== false) {
     return { ok: false, response: fail(403, 'Create your account first.', 'account_required') }
+  }
+  // un cont de artist nu e cont de fan, chiar dacă și-a făcut un profil
+  if (isArtistAccount(claims.app_metadata)) {
+    return { ok: false, response: fail(403, 'Use your fan account for this.', 'artist_account') }
   }
   const uid = claims.sub
 
