@@ -87,3 +87,4 @@ Regulamentul (Art. 5.2) cere să notăm ce tool-uri AI am folosit și ce părți
 | 13.12 08:29 | Claude Code (Claude Opus 5.5) + Chrome headless | ecranul Rewards verificat ca invitat pe producție (100 de puncte, catalogul), conturile de test șterse; README cu recompensele și punctele de start |
 | 13.12 08:49 | Claude Code (Claude Opus 5.5) | README recitit după schimbările lui Dan: cuprinsul complet, jurnalele AI descrise corect (al lui Design+Pitch e gol), cifrele testelor de azi |
 | 13.12 08:52 | Claude Code (Claude Opus 5.5) + PDFKit | PDF-ul final de pitch (14 pagini) citit tot (text și imagini, randat cu PDFKit), verificat fără secrete, pus în `pitch/kru-pitch-hackstage.pdf` |
+| 13.12 09:06 | Claude Code (Claude Opus 5.5) + Chrome headless | verificarea finală pe producție (18/18, 11/11, 6/6), planșa cu ce vede un jurat nou, exportul conversațiilor refăcut și scriptul care le unește |
