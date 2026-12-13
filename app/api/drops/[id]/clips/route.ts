@@ -39,6 +39,9 @@ async function ensureMemoriesIfEnded(admin: Admin, dropId: string) {
   if (memoriesError) console.error('POST /api/drops/[id]/clips: create_memories failed', memoriesError)
 }
 
+// countdown 5 s + filmare 15 s + înregistrarea clipului pe un Wi-Fi încet, cu marjă: după asta un drop `live` e închis
+const LATE_AFTER_MS = 120_000
+
 export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/clips'>) {
   const { id: dropId } = await ctx.params
   if (!UUID_RE.test(dropId)) {
@@ -95,7 +98,7 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
 
   const { data: drop, error: dropError } = await admin
     .from('drops')
-    .select('id, status, event_id')
+    .select('id, status, event_id, starts_at')
     .eq('id', dropId)
     .maybeSingle()
   if (dropError) {
@@ -105,12 +108,15 @@ export async function POST(request: Request, ctx: RouteContext<'/api/drops/[id]/
   if (!drop) {
     return Response.json({ error: 'Drop not found.' }, { status: 404 })
   }
-  if (drop.status !== 'live') {
+  // Un drop rămas `live` (nimeni n-a chemat /end) nu mai primește clipuri noi după fereastra lui: altfel
+  // clipurile și punctele ar curge oricât. Un clip deja înregistrat își poate relua upload-ul, ca după /end.
+  const late = drop.status === 'live' && drop.starts_at !== null && Date.now() > Date.parse(drop.starts_at) + LATE_AFTER_MS
+  if (drop.status !== 'live' || late) {
     // Retry după /end: un clip deja înregistrat cât drop-ul era live (upload pornit,
     // apoi picat pe Wi-Fi) primește un link de upload nou, pe aceeași cale. Montajul
     // așteaptă fișierele până la 60 s de la queued (contracte.md, pasul 7). Un clip
     // nou, înregistrat abia după /end, rămâne refuzat.
-    if (drop.status === 'ended') {
+    if (drop.status === 'ended' || late) {
       const { data: existing, error: existingError } = await admin
         .from('drop_clips')
         .select('id, storage_path')

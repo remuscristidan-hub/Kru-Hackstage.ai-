@@ -10,8 +10,12 @@ import { fail, NO_STORE, PHOTO_EXPIRES_IN, requireAccount, signPaths } from '@/l
 //   relation }], photo_expires_in: 600 }, cu relation = 'none' | 'friends' |
 //   'pending_out' (ai trimis cererea) | 'pending_in' (ți-a trimis cererea).
 // 400 dacă q are sub 2 sau peste 24 de caractere.
+// Numele real (contracte.md, §13: dat personal): căutarea după el pornește de la 3
+// caractere, iar full_name apare în rezultat doar pentru prietenii acceptați; pentru
+// ceilalți e null (fanii pot avea 14–15 ani: numele lor nu se adună cu un script).
 
 const MAX_RESULTS = 20
+const MIN_NAME_QUERY = 3
 
 export async function GET(request: Request) {
   await connection()
@@ -35,14 +39,16 @@ export async function GET(request: Request) {
       .neq('id', uid)
       .order('handle')
       .limit(MAX_RESULTS),
-    admin
-      .from('profiles')
-      .select(columns)
-      .ilike('full_name', `%${escaped}%`)
-      .not('avatar_path', 'is', null)
-      .neq('id', uid)
-      .order('full_name')
-      .limit(MAX_RESULTS),
+    q.length >= MIN_NAME_QUERY
+      ? admin
+          .from('profiles')
+          .select(columns)
+          .ilike('full_name', `%${escaped}%`)
+          .not('avatar_path', 'is', null)
+          .neq('id', uid)
+          .order('full_name')
+          .limit(MAX_RESULTS)
+      : Promise.resolve({ data: [] as { id: string; handle: string; full_name: string | null; avatar_color: string | null; avatar_path: string | null }[], error: null }),
   ])
   if (byHandle.error || byName.error) {
     console.error('GET /api/friends/search: select failed', byHandle.error?.code, byName.error?.code)
@@ -80,7 +86,7 @@ export async function GET(request: Request) {
   const results = people.map((p) => ({
     profile_id: p.id,
     handle: p.handle,
-    full_name: p.full_name,
+    full_name: relation.get(p.id) === 'friends' ? p.full_name : null,
     avatar_color: p.avatar_color,
     photo_url: p.avatar_path ? (urls.get(p.avatar_path) ?? null) : null,
     relation: relation.get(p.id) ?? 'none',
