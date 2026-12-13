@@ -11,7 +11,9 @@ Built at Hackstage 2026 (Bucharest, 12–13 December 2026). Challenge: **Fans & 
 ## Try it (about 5 minutes)
 You need a phone for the fan and a laptop for the artist.
 
-1. **Make a fan account on the phone.** Open https://kru-xi.vercel.app. The fan app starts with the account, because squads, chat and photos are between real people: your name and @username, two consent boxes, your date of birth (14+, checked on the server and never stored), a selfie taken on the spot, then an email and a password. No email is ever sent, and the password can't be reset, so keep it.
+1. **Open the app on the phone:** https://kru-xi.vercel.app. During judging you get a guest account on the spot (`guest.xxxx`, no form) and land straight in Discover.
+   - Outside judging, kru asks for a real account first, because squads, chat and photos are between real people: your name and @username, two consent boxes, your date of birth (14+, checked on the server and never stored), a selfie taken on the spot, then an email and a password. No email is ever sent.
+   - If you see that form, the guest accounts are off: make the account, it takes about a minute.
 2. **Join NIBIRU 2027.** In Discover open **NIBIRU 2027** and join a squad (Neon Wolves, Bass Mamas Crew or Costinești Crew), or press **Film solo**. The demo dashboard runs its DROP on this night.
 3. **Get ready to film.** Open the DROP screen and allow the camera. Keep it open.
 4. **Press DROP on the laptop.** On https://kru-xi.vercel.app/artist you see "Fans ready to film: 1". Press DROP. Every phone counts down together, films the same 15 seconds and uploads the clip. The dashboard counts the clips live and moves the squad leaderboard. After 30 seconds the DROP ends and the AI edit starts; when it's ready you get the video, a caption, hashtags and a download.
@@ -69,6 +71,7 @@ Contracts (tables, routes, realtime events, the DROP step by step): [vault/produ
 - An account needs explicit consent (terms and photo) and age 14+, checked on the server with today's date in Bucharest; at 14–15 a parent's OK. The date of birth is never stored.
 - Real names and profile photos are shown only to fans with an account, through links that expire in 10 minutes.
 - Rules live in the database (Row Level Security on every table), not only in the app: without an account you can't join a squad, write in chat or film.
+- **Guest accounts for judging** (`POST /api/demo/fan`): while `KRU_DEMO_FANS=1` is on, a visitor without an account gets a real account with no form, so the database rules stay the same. Guest accounts skip the 14+ check and the selfie (the kru logo is their photo), so they are on only during judging, capped at 300, and deleted after the event.
 - Fans download all their data (`GET /api/me/export`) and delete their account with every clip and photo (`DELETE /api/me`). Only a public montage they were part of stays.
 
 ## Tech and open source
@@ -92,6 +95,7 @@ npm run dev
 | `KRU_ARTIST_INVITE_CODE` | invite code for artist accounts (16+ characters); without it artist sign-up is closed |
 | `KRU_ARTIST_PIN` | optional: a PIN for the demo dashboard buttons |
 | `KRU_DEMO_UNLOCK` | `1` turns on the demo button that unlocks memories at once |
+| `KRU_DEMO_FANS` | `1` gives every visitor without an account a guest account (judging only) |
 
 The schema is in [supabase/migrations/](supabase/migrations/), the demo data in `supabase/seed.sql` and `supabase/seed_demo_fans.sql`. The AI worker: `python3 scripts/ai/drop_worker.py` (needs ffmpeg and the Python packages above).
 
@@ -102,6 +106,10 @@ The schema is in [supabase/migrations/](supabase/migrations/), the demo data in 
 - `lib/supabase/`, `lib/db/`: Supabase clients, rules, demo ids
 - `supabase/`: migrations and seed
 - `scripts/ai/`, `drop-editor/`: the AI editor
+- `reports/`, `research_notes/`: our research on automatic montage
+- `nibiru/`: the NIBIRU festival map renders
+- `pitch/`: the pitch deck
+- `setup/`: per-role Claude Code settings (who can edit which files)
 - `vault/`: our docs: product, contracts, decisions, AI logs ([vault/00-start.md](vault/00-start.md))
 
 ## Team

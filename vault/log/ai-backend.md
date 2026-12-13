@@ -81,3 +81,4 @@ Regulamentul (Art. 5.2) cere să notăm ce tool-uri AI am folosit și ce părți
 | 13.12 07:31 | Claude Code (Claude Opus 5.5) + Supabase CLI + ffmpeg | posterele montajelor: migrația `drop_edits_poster` (test cu rollback), posterul și gardul pentru `--tier pro` în worker (test pe un Supabase fals), scriptul pentru posterele vechi, contractul §17 pentru feed-ul DROPs |
 | 13.12 07:38 | Claude Code (Claude Opus 5.5) + Pillow | titlul, descrierea și iconițele din `app/layout.tsx` în locul celor din scaffold; `app/favicon.ico` convertit din logo-ul kru |
 | 13.12 07:49 | Claude Code (Claude Opus 5.5) + Pillow | contul demo pentru juriu: ruta `POST /api/demo/fan`, avatarul din logo-ul kru, testul local pe baza comună (12/12), contractul §18 și decizia |
+| 13.12 07:58 | Claude Code (Claude Opus 5.5) | README: pasul 1 cu contul demo pentru juriu (și ce se întâmplă dacă e oprit), conturile demo la date personale, `KRU_DEMO_FANS`, harta repo-ului completată |
