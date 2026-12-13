@@ -520,6 +520,8 @@ Dan a lăsat alegerea la Claude. **Am ales E8.** E rețeta implicită pentru age
 - „THE CROWD.” apare peste fețe din sală. Într-un DROP real, acolo sunt fanii care au acceptat „Your clip may appear in this drop's public video”;
 - montajul e făcut din filmările lui Dan, nu din clipuri de DROP filmate în același timp de mai multe telefoane.
 
+**Exemplele, la calitate maximă:** `drop-editor/examples/E8-poveste-hq.mp4` (stilul ales) și `E6-zoom-hq.mp4` (locul 2), făcute cu `python3 drop-editor/reference/build.py --hq`. În ele apar oameni reali din sală; Dan a decis pe 13 dec să le urce în repo-ul public. Rămân în istoricul git chiar dacă fișierele se șterg mai târziu.
+
 ## 9. Ce propunem pentru pipeline-ul AI (`scripts/ai/`)
 
 Zona e a owner-ului AI: Dan îi trimite propunerea în chatul echipei, iar AI decide ce intră.
