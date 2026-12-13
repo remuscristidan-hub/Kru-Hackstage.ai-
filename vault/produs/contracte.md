@@ -169,6 +169,7 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 | `PATCH /api/artists/me` | Backend | `{ bio?: string \| null, genre?: string \| null }` | Artistul își schimbă descrierea (cel mult 160 de caractere; `""` sau `null` o șterge) și genul (din listă). `200` ca la GET. `400` (`invalid_body`, `bio_invalid`: peste 160 sau cu litere chirilice/grecești, `invalid_genre`, `mentions_artist`: bio-ul pomenește alt artist), `401`. Numele și handle-ul nu se schimbă. *Gata* |
 | `GET /api/artists/[id]/followers` | Backend | nimic; sesiunea e opțională | `200 { artist_id, followers, following }`: câți fani urmăresc artistul și dacă tu ești unul dintre ei (fără sesiune, `false`). Fără lista fanilor. `400` id greșit, `404` artist inexistent. *Gata* |
 | `POST /api/events` | Backend | `{ name, venue, city, date: 'YYYY-MM-DD', time: 'HH:MM', kind?, blurb? }`, cu data și ora din București; `city` din `lib/db/cities.ts` | Seara artistului (din 13 dec, 04:15): `201 { event_id }`. Seara are coordonatele orașului, `kind` (implicit `concert`), genul artistului, `featured: false`, fără afiș, ține 5 ore și are artistul ca headliner (`billing` 1); `created_by` = contul. Doar cu cont de artist: `401 artist_required`. `400` (`invalid_body`, `name_invalid` 2–60, `venue_invalid` 2–60, `city_invalid`, `invalid_date`: în trecut, sub o oră de acum sau peste 2 ani, `kind_invalid`, `blurb_invalid` peste 80, `text_invalid`: litere care nu sunt latine, `mentions_artist`: numele, locul sau descrierea pomenesc alt artist, ex. „INNA: Live”), `409 too_many_nights` (10 seri viitoare, și cu cereri în paralel). *Gata* (testat cap-coadă) |
+| `POST /api/demo/fan` | Backend | nimic; sesiunea e opțională | Contul demo pentru jurizare (din 13 dec, 07:48; §18): doar cu `KRU_DEMO_FANS=1` pe server, altfel `404 { reason: 'demo_off' }`. Face un cont adevărat, fără formular: email inventat, parolă aleatoare, `app_metadata.kru_demo = true`, profilul `guest.xxxx` cu coloanele contului puse de server și logo-ul kru ca poză. `201 { profile_id, handle, email, password }`, apoi **imediat** `supabase.auth.signInWithPassword({ email, password })` (parola nu se păstrează nicăieri). `200 { already: true }` dacă sesiunea e deja un cont. `429 demo_full` peste 300 de conturi demo, `500`. O sesiune anonimă primește un cont nou, cu alt id. *Gata* (testat 12/12 local pe baza comună; pe producție după push și după ce e pus flag-ul) |
 
 ## Ceasul comun
 `starts_at` vine în ora serverului, dar fiecare telefon numără după ceasul lui. Ceasurile telefoanelor pot diferi între ele, iar un clip pornit mai devreme sau mai târziu strică montajul cu mai multe unghiuri.
@@ -185,6 +186,7 @@ Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai 
 
 ### Ce e nou pentru Frontend (13 dec, 06:47)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Juriul intră fără formular** (§18, „API”, 07:48, cerut de Andrei): cât e pornit `KRU_DEMO_FANS=1`, `AccountGate` face pe loc un cont demo cu `POST /api/demo/fan` și se loghează, în loc să trimită la `/account`. Juriul ajunge direct în Discover, iar Join, Film solo și DROP merg din prima. **De făcut de Dan.**
 - **Feed-ul DROPs și posterele** (§17, „Date”, „Storage”, 07:35): răspunsul la cererea lui Dan. Marca kru e garantată pe toate montajele (fără `fan_video_path`), fiecare montaj are posterul în `drop_edits.poster_path`, iar serile puse de artiști rămân în afara feed-ului (fără `approved_at`).
 - **Recompensele pe puncte** (§16, „API”, „Date”, 07:07): fanul își schimbă punctele pe o băutură, stickere, o reducere la merch, fast lane, tote bag sau backstage și primește un cod de arătat la stand; punctele de cheltuit vin din DROP-uri reale (un clip urcat dă 10 pe seară, plus 20 de bun venit la primul clip), deci un DROP cu telefonul ajunge pentru băutură sau stickere. Pașii pentru UI sunt în §16.
 - **Din auditul lui Dan pe Backend** („Date”, „API”, 06:47, migrația `pre_submission_hardening`): squad-ul plin refuză în bază (`23514` `squad_full` la `squad_members`, de arătat ca „Squad full”); `messages`, `squad_members` și `event_fans` primesc doar coloanele pe care le trimite deja aplicația; căutarea de prieteni după nume de la 3 caractere și fără `full_name` la cei care nu sunt prieteni; `/clips` refuză clipurile noi la un drop `live` vechi de peste 120 s; ruta `POST /api/ai/drop-edit` e scoasă (apelul din `hooks/use-drop-stage.ts` dă 404, prins de `.catch`; îl scoate Dan).
@@ -453,6 +455,17 @@ Făcut de Dan pe Frontend (`/hype?view=drops`, `e655f5f`): toate montajele AI ga
 - **Doar serile kru** (`events.created_by` null), ca tile-ul „Last DROP”: montajele de la serile puse de artiști cu cont se văd pe `/artist/drops` și pe `/a/[handle]`, nu în feed. Un semn de review (`approved_at`) nu se face înainte de predare: n-are cine să aprobe.
 - **Live (opțional):** UPDATE pe `drop_edits` fără filtru, pe un canal al feed-ului (ex. `edits:hype`); la `ready` recitești lista. Ca peste tot, la `SUBSCRIBED` și la `visibilitychange` citești o dată.
 
+### 18. Juriul intră fără formular: contul demo (din 13 dec, 07:48)
+Cerut de Andrei: juriul are multe proiecte și n-are timp pentru pașii contului (nume, acord, vârstă, selfie, email). Regulile din bază rămân: fără cont nu intri în squad, nu filmezi, nu scrii. De aceea serverul face un cont adevărat pentru fiecare vizitator, fără formular, doar cât e pornit `KRU_DEMO_FANS=1`.
+- **În `AccountGate`** (fără sesiune sau cu sesiune anonimă), în loc de `router.replace('/account?next=…')`:
+  1. `const r = await fetch('/api/demo/fan', { method: 'POST' })`, o singură dată (un flag în modul, ca două ecrane deschise să nu facă două conturi);
+  2. la `201`: `await supabase.auth.signInWithPassword({ email, password })` cu valorile din răspuns, apoi `kru.hasAccount` și `kru.profile` ca după contul obișnuit (`nickname` = `handle`, fără squad), și `setAllowed(true)`. Parola nu se salvează nicăieri;
+  3. la `200 { already: true }`: `setAllowed(true)`;
+  4. la `404 demo_off`, `429 demo_full`, `500` sau o eroare de rețea: ca acum, `/account?next=…`.
+- **Ce primește juratul:** un cont `guest.xxxx`, cu logo-ul kru ca poză (avatarul din `avatars`), fără nume real. Merge peste tot ca un cont: Join, Film solo, Create a squad, DROP, chat, Snap, prieteni, puncte, Download și Delete my data.
+- **`/account`, „I have an account” și contul obișnuit** rămân cum sunt (cine vrea își face contul lui). Contul de artist nu se schimbă.
+- **Siguranța:** conturile demo sar peste 14+ și selfie, deci flag-ul stă pornit doar cât ține jurizarea, maximum 300 de conturi; după eveniment se șterg toți userii cu `app_metadata.kru_demo` (cu pozele din `avatars`). Decizia e în [[decizii]].
+
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:
 
@@ -465,6 +478,7 @@ Făcut de Dan pe Frontend (`/hype?view=drops`, `e655f5f`): toate montajele AI ga
 | `KRU_ARTIST_PIN` | doar server. Dacă e setat, butoanele dashboard-ului (`POST /api/drops`, `/end`, `/memories/unlock`) cer header-ul `x-kru-artist-pin` cu aceeași valoare; dacă lipsește, rutele merg fără PIN, ca înainte. Îl pune Andrei pe Vercel Production, după ce dashboard-ul trimite header-ul |
 | `KRU_ARTIST_INVITE_CODE` | doar server. Codul de invitație pentru conturile de artist (`POST /api/artists`, ecranul „I'm an artist” de pe `/artist`). Dacă lipsește sau are sub 16 caractere, conturile de artist sunt închise (`403 signup_closed`): altfel oricine ar putea pune seri în Discover sau ar putea ghici codul. Îl pune Andrei pe Vercel Production (un cod lung și aleator, dat doar artiștilor) |
 | `KRU_DEMO_UNLOCK` | doar server. `1` pornește `POST /api/drops/[id]/memories/unlock` pentru demo; dacă lipsește, ruta dă `404`. O pune Andrei pe Vercel Production înainte de repetiția de la 09:00, cu redeploy, și o scoate după pitch |
+| `KRU_DEMO_FANS` | doar server. `1` pornește `POST /api/demo/fan`: fiecare vizitator fără cont primește pe loc un cont demo (§18). Îl pune Andrei pe Vercel Production pentru jurizare, cu redeploy, și îl scoate după pitch; fără el, ruta dă `404` și aplicația cere contul obișnuit |
 
 ## Date demo (fictive)
 Seed-ul folosește ID-uri fixe, ca toată lumea să poată lucra pe mock înainte să fie gata baza de date. Constantele stau în `lib/db/demo.ts` (Backend).

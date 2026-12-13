@@ -80,3 +80,4 @@ Regulamentul (Art. 5.2) cere să notăm ce tool-uri AI am folosit și ce părți
 | 13.12 07:24 | Claude Code (Claude Opus 5.5) | README-ul pentru juriu (în engleză), scris din contract, Status live, jurnale și decizii, verificat pe cod și în bază; preluarea README-ului în ownership și decizia |
 | 13.12 07:31 | Claude Code (Claude Opus 5.5) + Supabase CLI + ffmpeg | posterele montajelor: migrația `drop_edits_poster` (test cu rollback), posterul și gardul pentru `--tier pro` în worker (test pe un Supabase fals), scriptul pentru posterele vechi, contractul §17 pentru feed-ul DROPs |
 | 13.12 07:38 | Claude Code (Claude Opus 5.5) + Pillow | titlul, descrierea și iconițele din `app/layout.tsx` în locul celor din scaffold; `app/favicon.ico` convertit din logo-ul kru |
+| 13.12 07:49 | Claude Code (Claude Opus 5.5) + Pillow | contul demo pentru juriu: ruta `POST /api/demo/fan`, avatarul din logo-ul kru, testul local pe baza comună (12/12), contractul §18 și decizia |
