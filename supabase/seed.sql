@@ -425,4 +425,5 @@ insert into public.point_rewards (id, title, description, kind, cost, stock, sor
   ('00000000-0000-0000-0000-000000000306', 'Backstage tour for two', 'Fifteen minutes behind the stage, with the crew.', 'backstage', 300, 5, 6)
 on conflict (id) do update set
   title = excluded.title, description = excluded.description, kind = excluded.kind,
-  cost = excluded.cost, stock = excluded.stock, sort = excluded.sort;
+  cost = excluded.cost, sort = excluded.sort;
+-- stock nu se rescrie la o rerulare a seed-ului: revendicările de până atunci rămân scăzute
