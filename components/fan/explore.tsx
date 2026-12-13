@@ -344,7 +344,7 @@ function PosterTile({ event: e, cover }: { event: FeedEvent; cover: NonNullable<
 }
 
 // montajul rulează în țiglă, fără sunet, doar cât se vede pe ecran (nu consumă Wi-Fi-ul sălii degeaba).
-// „AI edit”: conținutul generat de AI e etichetat (design-system, Accesibilitate; Art. 9.2)
+// chip-ul „AI”: conținutul generat de AI e etichetat (design-system, Accesibilitate; Art. 9.2), discret, ca pe afișe
 function DropTile({ drop }: { drop: NonNullable<LastDrop> }) {
   const video = useRef<HTMLVideoElement>(null);
   const inView = useInView(video, { amount: 0.5 });
@@ -368,7 +368,7 @@ function DropTile({ drop }: { drop: NonNullable<LastDrop> }) {
       {/* #t=0.1: Safari arată primul cadru doar cu un timp de start */}
       <video ref={video} src={`${drop.url}#t=0.1`} muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 size-full object-cover" />
       <span className="relative flex items-center justify-between p-3">
-        <span className="rounded-full bg-black px-3 py-1.5 text-chip">AI edit</span>
+        <AiChip what="edit" />
         <Play size={20} aria-hidden className="shrink-0 fill-current text-lime" />
       </span>
       <span className="relative flex min-w-0 flex-col bg-black px-3 py-2">

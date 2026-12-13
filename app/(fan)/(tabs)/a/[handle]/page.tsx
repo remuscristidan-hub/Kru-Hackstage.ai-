@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Play } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import { AI_CREDIT, AiChip } from "@/components/fan/ai-chip";
 import { ArtistFollow } from "@/components/fan/artist-follow";
 import { dayAndMonth, formatEventDate, isAhead } from "@/components/fan/event-date";
@@ -158,11 +158,8 @@ export default async function Page({ params }: PageProps<"/a/[handle]">) {
                 <div className="relative overflow-hidden rounded-card bg-black">
                   {/* #t=0.1: Safari arată primul cadru doar cu un timp de start */}
                   <video src={`${m.url}#t=0.1`} controls playsInline preload="metadata" className="aspect-9/16 w-full object-cover" />
-                  {/* montajul e tăiat de AI: eticheta stă pe video (Art. 9.2) */}
-                  <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-black px-3 py-1.5 text-chip">
-                    <Play size={14} aria-hidden className="fill-current text-lime" />
-                    AI edit
-                  </span>
+                  {/* montajul e tăiat de AI: eticheta stă pe video (Art. 9.2), discretă, ca pe afișe */}
+                  <AiChip what="edit" className="absolute top-3 left-3" />
                 </div>
                 <p className="flex flex-col">
                   <span className="text-body font-bold">{m.event}</span>
