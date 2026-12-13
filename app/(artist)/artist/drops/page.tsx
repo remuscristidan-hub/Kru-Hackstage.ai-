@@ -2,13 +2,16 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ArtistDrops } from "@/components/artist/artist-drops";
 import { MotionRoot } from "@/components/fan/motion-root";
+import { sessionArtist } from "@/lib/db/artist-auth";
 import { DEMO_ARTIST_ID } from "@/lib/db/demo";
 import { createClient } from "@/lib/supabase/server";
 
-// Montajele artistului (contracte.md, Ghid §14). Numele vine doar din DB, după ID
+// Montajele artistului (contracte.md, Ghid §14). Numele vine doar din DB, după ID.
+// Artistul cu cont își vede montajele lui; fără cont de artist, cele ale artistului demo
 export default async function Page() {
   const supabase = await createClient();
-  const { data: artist } = await supabase.from("artists").select("name").eq("id", DEMO_ARTIST_ID).maybeSingle();
+  const artistId = (await sessionArtist())?.artistId ?? DEMO_ARTIST_ID;
+  const { data: artist } = await supabase.from("artists").select("name").eq("id", artistId).maybeSingle();
 
   return (
     <main className="flex flex-1 flex-col gap-6 px-10 py-7">
@@ -27,7 +30,7 @@ export default async function Page() {
       </header>
       {/* reduced motion pentru motion/react (iconița de la Copy), ca în aplicația de fan */}
       <MotionRoot>
-        <ArtistDrops artistId={DEMO_ARTIST_ID} />
+        <ArtistDrops artistId={artistId} />
       </MotionRoot>
     </main>
   );

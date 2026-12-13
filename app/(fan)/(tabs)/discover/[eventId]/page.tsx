@@ -20,9 +20,10 @@ export default async function Page({ params, searchParams }: PageProps<"/discove
   const { data: e } = await supabase
     .from("events")
     .select(
-      "name, venue, city, starts_at, ends_at, kind, featured, cover_path, cover_credit, blurb, squads(id, name, max_members, vibe_tags, squad_members(joined_at, profiles(handle)))",
+      "name, venue, city, starts_at, ends_at, kind, featured, cover_path, cover_credit, blurb, squads(id, name, max_members, vibe_tags, squad_members(joined_at, profiles(handle))), event_artists(billing, artists(id, name, handle))",
     )
     .eq("id", eventId)
+    .order("billing", { referencedTable: "event_artists" })
     .maybeSingle();
   if (!e) notFound();
 
@@ -74,6 +75,21 @@ export default async function Page({ params, searchParams }: PageProps<"/discove
               {e.blurb && <p className="text-body-sm text-snow/70">{e.blurb}</p>}
             </div>
           </div>
+          {/* line-up-ul, în ordinea de pe afiș: fiecare artist duce la pagina lui (contracte.md, „Artiștii cu cont”) */}
+          {e.event_artists.length > 0 && (
+            <ul role="list" aria-label="Line-up" className="flex flex-wrap gap-2">
+              {e.event_artists.map((ea) => (
+                <li key={ea.artists.id}>
+                  <Link
+                    href={`/a/${ea.artists.handle}`}
+                    className={`flex min-h-11 items-center rounded-full px-4 text-chip font-bold transition-transform duration-150 active:scale-97 ${ea.billing === 1 ? "bg-lime text-ink" : "border border-snow/20"}`}
+                  >
+                    {ea.artists.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <h1 className="font-display text-display-sm">
             Pick your <span className="text-lime">squad</span>.
           </h1>

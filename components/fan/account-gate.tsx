@@ -8,7 +8,8 @@ import { hasAccount } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
 // Aplicația de fan merge doar cu cont: fără sesiune sau cu una anonimă, fanul ajunge în fluxul de cont
-// și revine aici după. Excepții: /account și /join (sunt chiar fluxul) și dashboard-ul /artist (proiectorul).
+// și revine aici după. Excepții: /account și /join (sunt chiar fluxul), dashboard-ul /artist (proiectorul) și
+// pagina publică a unui artist, /a/[handle] (linkul pe care artistul îl dă fanilor; Follow cere oricum cont).
 // Gardul adevărat e în bază (RLS cere cont); aici e doar drumul fanului.
 // hold: nu arată ecranul până nu știm (pe /drop, ca o sesiune fără cont să nu primească cererea de cameră)
 export function AccountGate({ children, hold = false }: { children: React.ReactNode; hold?: boolean }) {
@@ -21,7 +22,7 @@ export function AccountGate({ children, hold = false }: { children: React.ReactN
     let active = true;
     const check = (user: User | null | undefined) => {
       if (!active) return;
-      if (hasAccount(user)) return setAllowed(true);
+      if (hasAccount(user) || location.pathname.startsWith("/a/")) return setAllowed(true);
       router.replace(`/account?next=${encodeURIComponent(location.pathname + location.search)}` as Route);
     };
     // la fiecare ecran nou: getSession citește sesiunea locală (și o reîmprospătează dacă a expirat).

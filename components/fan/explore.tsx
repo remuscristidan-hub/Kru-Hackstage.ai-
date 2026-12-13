@@ -38,7 +38,8 @@ export function Explore({ events, lastDrop, map }: { events: FeedEvent[]; lastDr
   const input = useRef<HTMLInputElement>(null);
   const cities = [...new Set(events.map((e) => e.city))].sort((a, b) => a.localeCompare(b, "ro"));
   // line-up-urile vin deja în ordinea de pe afiș (page.tsx), deci headlinerii primii
-  const artists = [...new Set(events.flatMap((e) => e.lineup.map((a) => a.name)))];
+  // un artist o singură dată (după handle), cu linkul spre pagina lui
+  const artists = [...new Map(events.flatMap((e) => e.lineup.map((a) => [a.handle, { name: a.name, handle: a.handle }] as const))).values()];
   const q = fold(query.trim());
   const shown = events.filter(
     (e) =>
@@ -74,7 +75,7 @@ export function Explore({ events, lastDrop, map }: { events: FeedEvent[]; lastDr
           </div>
         </header>
 
-        {artists.length > 0 && <Marquee names={artists} rise={rise} />}
+        {artists.length > 0 && <Marquee artists={artists} rise={rise} />}
 
         <label
           style={delay(100)}
@@ -166,7 +167,9 @@ export function Explore({ events, lastDrop, map }: { events: FeedEvent[]; lastDr
 }
 
 // banda „de festival” cu artiștii din feed: doar decor (artiștii se caută din câmpul de mai jos)
-function Marquee({ names, rise }: { names: string[]; rise: string }) {
+// fiecare nume duce la pagina artistului (/a/[handle]). Banda e decor pentru cititorul de ecran (aria-hidden),
+// deci linkurile nu intră nici în ordinea tab-ului: aceiași artiști au linkuri în line-up-ul de pe pagina serii
+function Marquee({ artists, rise }: { artists: { name: string; handle: string }[]; rise: string }) {
   return (
     <div aria-hidden style={delay(50)} className={`-mx-6 ${rise} overflow-hidden py-2`}>
       {/* mai lată decât ecranul cu 16 px pe fiecare parte, ca rotită să nu-i se vadă capetele */}
@@ -174,11 +177,11 @@ function Marquee({ names, rise }: { names: string[]; rise: string }) {
         <div className="flex w-max animate-marquee font-display text-title-sm uppercase">
           {[0, 1].map((copy) => (
             <span key={copy} className="flex">
-              {names.map((name) => (
-                <span key={name} className="flex items-center gap-4 pr-4">
-                  {name}
+              {artists.map((a) => (
+                <Link key={a.handle} href={`/a/${a.handle}`} tabIndex={-1} className="flex items-center gap-4 pr-4">
+                  {a.name}
                   <Sparkle size={18} className="fill-current" />
-                </span>
+                </Link>
               ))}
             </span>
           ))}
@@ -241,6 +244,8 @@ function EventTile({ event: e, big = false }: { event: FeedEvent; big?: boolean 
         {e.cover ? <PosterTile event={e} cover={e.cover} /> : big && e.featured ? <HeroTile event={e} /> : <DateTile event={e} big={big} />}
         {/* pe țigla fără afiș stă lângă lună, nu peste zi: la 360 px ziua și stickerul nu încap pe același rând */}
         {e.squads > 0 && !(big && e.featured && !e.cover) && <SquadSticker count={e.squads} top={e.cover ? "top-3" : "top-12"} />}
+        {/* seara pusă de artist: sub sticker-ul de squad-uri, dacă are și squad-uri */}
+        {e.isNew && <NewSticker top={e.squads > 0 ? "top-22" : e.cover ? "top-3" : "top-12"} />}
       </Link>
     </ViewTransition>
   );
@@ -253,6 +258,15 @@ function SquadSticker({ count, top }: { count: number; top: string }) {
       <Users size={14} aria-hidden />
       {count}
       <span className="sr-only">{count === 1 ? " squad" : " squads"}</span>
+    </span>
+  );
+}
+
+// mock: înlocuiește cu components/brand/Sticker (Design+Pitch): ca sticker-ul de squad-uri, pe pink
+function NewSticker({ top }: { top: string }) {
+  return (
+    <span className={`absolute ${top} right-2 rotate-3 rounded-sticker bg-pink px-3 py-1.5 text-chip font-bold text-black`}>
+      New<span className="sr-only"> night</span>
     </span>
   );
 }

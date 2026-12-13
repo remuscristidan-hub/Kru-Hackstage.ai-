@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: PageProps<"/discover">) {
   const [{ data, error }, { data: edit }] = await Promise.all([
     supabase
       .from("events")
-      .select("id, name, venue, city, starts_at, ends_at, kind, featured, lat, lng, cover_path, cover_credit, blurb, squads(name, max_members, squad_members(count)), event_artists(billing, artists(id, name))")
+      .select("id, name, venue, city, starts_at, ends_at, kind, featured, lat, lng, cover_path, cover_credit, blurb, created_by, squads(name, max_members, squad_members(count)), event_artists(billing, artists(id, name, handle))")
       .order("featured", { ascending: false })
       .order("starts_at")
       .order("billing", { referencedTable: "event_artists" }),
@@ -46,6 +46,8 @@ export default async function Page({ searchParams }: PageProps<"/discover">) {
     lineup: e.event_artists.map((ea) => ({ ...ea.artists, headliner: ea.billing === 1 })),
     cover: e.cover_path && e.cover_credit ? { path: e.cover_path, credit: e.cover_credit } : null,
     blurb: e.blurb,
+    // seara pusă de un artist cu cont (POST /api/events): sticker-ul „New”
+    isNew: e.created_by !== null,
   }));
   const lastDrop = edit?.video_path
     ? {

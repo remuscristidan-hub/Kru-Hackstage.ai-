@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Film } from "lucide-react";
+import { Film, Plus, UserRound } from "lucide-react";
+import { NightSwitch, SignOutButton, type ArtistNight } from "@/components/artist/artist-bar";
 import { ArtistPin } from "@/components/artist/artist-pin";
 import { DropButton } from "@/components/artist/drop-button";
 import { DropStage } from "@/components/artist/drop-stage";
@@ -28,8 +29,24 @@ const HINTS: Record<StagePhase | "starting", string> = {
   failed: "Press again for a new DROP.",
 };
 
+const PILL =
+  "flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-pink px-4 text-chip transition-transform duration-150 ease-out active:scale-97";
+
+// artistul cu cont (contracte.md, „Artiștii cu cont”): serile lui, pagina lui publică; fără el, dashboard-ul demo
+export type DashboardAccount = { handle: string; nights: ArtistNight[] };
+
 // Dashboard-ul artistului (contracte.md, Ghid §2): desktop 1440, dar încape și la 1280 × 720 pe proiector, cu scena fără scroll
-export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: string; artistName: string; eventLabel: string | null }) {
+export function DropDashboard({
+  eventId,
+  artistName,
+  eventLabel,
+  account,
+}: {
+  eventId: string;
+  artistName: string;
+  eventLabel: string | null;
+  account?: DashboardAccount;
+}) {
   const stage = useDropStage(eventId);
   // leaderboard-ul se recitește la fiecare clip nou (squad_points e view, fără realtime)
   const points = useSquadPoints(eventId, stage.version);
@@ -48,16 +65,32 @@ export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: st
           <span className="font-display text-display-sm">
             kru<span className="text-pink">.</span>
           </span>
-          {eventLabel && <span className="truncate text-label text-snow/70 uppercase">{eventLabel}</span>}
+          {account ? (
+            <NightSwitch nights={account.nights} current={eventId} disabled={live || stage.starting} />
+          ) : (
+            eventLabel && <span className="truncate text-label text-snow/70 uppercase">{eventLabel}</span>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-3">
+          {account ? (
+            <>
+              <Link href="/artist/nights/new" className={PILL}>
+                <Plus size={16} aria-hidden />
+                New night
+              </Link>
+              {/* tab nou, ca la „Your drops”: dashboard-ul rămâne pe proiector */}
+              <Link href={`/a/${account.handle}`} target="_blank" rel="noopener" className={PILL}>
+                <UserRound size={16} aria-hidden />
+                Your page
+              </Link>
+            </>
+          ) : (
+            <Link href="/artist/join" className={PILL}>
+              I&apos;m an artist
+            </Link>
+          )}
           {/* tab nou: dashboard-ul (și un DROP în curs) rămâne deschis pe proiector */}
-          <Link
-            href="/artist/drops"
-            target="_blank"
-            rel="noopener"
-            className="flex min-h-11 items-center gap-2 rounded-full border border-pink px-4 text-chip transition-transform duration-150 ease-out active:scale-97"
-          >
+          <Link href="/artist/drops" target="_blank" rel="noopener" className={PILL}>
             <Film size={16} aria-hidden />
             Your drops
           </Link>
@@ -73,6 +106,7 @@ export function DropDashboard({ eventId, artistName, eventLabel }: { eventId: st
             <AvatarFallback className="bg-lime font-bold text-ink">{initials(artistName)}</AvatarFallback>
           </Avatar>
           <h1 className="font-display text-title-sm">{artistName}</h1>
+          {account && <SignOutButton />}
         </div>
       </header>
 
