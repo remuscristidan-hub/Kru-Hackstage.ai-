@@ -63,7 +63,7 @@ export function SquadSwipe({ event }: { event: SwipeEvent }) {
         />
       ) : (
         // cardul de final are înălțimea teancului: conturul din spatele ultimului squad devine chiar rama lui, deci intră doar textul
-        <div className="grid">
+        <div className="grid grid-cols-1">
           <DeckSizers event={event} />
           <section className="col-start-1 row-start-1 flex flex-col rounded-card border border-pink p-5">
             <div className="flex flex-1 animate-rise flex-col gap-3">
@@ -138,8 +138,9 @@ function SquadDeck({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* teancul: cardul următor stă în aceeași celulă, sub cel de sus, deci au aceeași înălțime */}
-      <div className="grid">
+      {/* teancul: cardul următor stă în aceeași celulă, sub cel de sus, deci au aceeași înălțime.
+          grid-cols-1: coloana are lățimea ecranului; fără ea, cel mai lung cuvânt lărgea toată pagina */}
+      <div className="grid grid-cols-1">
         <DeckSizers event={event} />
         <BackCard event={event} squad={next} lift={lift} />
         {/* primul squad vine din teanc; SquadDeck se reface la fiecare squad (key = id) */}
