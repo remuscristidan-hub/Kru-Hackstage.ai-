@@ -8,6 +8,8 @@ Supabase mode (the demo runs this on a laptop that stays online and awake):
   Rows left processing by a stopped worker go back to queued at start. Errors (a 502 from
   Supabase too) are logged and the loop goes on; only Ctrl-C stops it. After an error only the
   row this worker was on goes back to queued. One worker at a time: stop the old one first.
+  Anything that writes to Supabase runs with --tier free: every montage fans see has the kru mark
+  ("made with kru · AI edit"). --tier pro only with --local or --dry-run.
 
 One drop:
     python3 scripts/ai/drop_worker.py --once DROP_ID             # a queued drop, for real
@@ -28,9 +30,11 @@ Order per drop, as in the contract:
   4. montage (scripts/ai/montage.py): beat-locked loop, only the track as audio
   5. flash check (drop-editor/flashcheck.py, at most 3 flashes per second, WCAG 2.3.1): on FAIL the
      montage is rendered again with deflicker; if it still fails it is published with a warning
-  6. upload drop-edits/{drop_id}.mp4 (video/mp4, upsert)
+  6. upload drop-edits/{drop_id}.mp4 (video/mp4, upsert), then the poster drop-edits/{drop_id}.jpg
+     (a JPEG frame at ~1 s, 540 px wide); a poster that fails is left out, the montage is not
   7. used_in_edit = true on exactly the clips in the plan
-  8. one update: status=ready, video_path={drop_id}.mp4, caption (no '#'), hashtags (<=5, never null)
+  8. one update: status=ready, video_path={drop_id}.mp4, poster_path={drop_id}.jpg (only if it
+     uploaded), caption (no '#'), hashtags (<=5, never null)
   Montage fails -> status=failed, used_in_edit untouched. Only the text fails -> still ready.
   failed is written only over processing, so it never overwrites ready. A clip that does not
   download is left out; the drop fails only when no clip is left.
@@ -43,6 +47,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -241,6 +246,17 @@ def parse_ts(s: str) -> datetime:
 
 
 # --------------------------------------------------------------------------- one drop
+def make_poster(video: str, out: str) -> None:
+    """The montage's poster for <video poster>: one JPEG frame at ~1 s, 540 px wide (~50-100 KB)."""
+    for at in ("1", "0"):                     # a video shorter than 1 s: its first frame
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", at, "-i", video, "-frames:v", "1",
+                        "-vf", "scale=540:-2", "-q:v", "4", out],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=60)
+        if os.path.exists(out) and os.path.getsize(out) > 0:
+            return
+    raise RuntimeError("ffmpeg made no poster frame")
+
+
 def process(sb: SB, edit_row: dict, tier: str, keep: str | None = None) -> None:
     drop_id, edit_id = edit_row["drop_id"], edit_row["id"]
     if not sb.dry:
@@ -291,8 +307,15 @@ def process(sb: SB, edit_row: dict, tier: str, keep: str | None = None) -> None:
             if keep:
                 shutil.copy(out, keep)
                 log(f"  copy of the montage: {keep}")
-            # 6. upload
+            # 6. upload, then the poster (never blocks the montage)
             video_path = sb.upload("drop-edits", f"{drop_id}.mp4", out, "video/mp4")
+            poster_path = None
+            try:
+                jpg = os.path.join(tmp, f"{drop_id}.jpg")
+                make_poster(out, jpg)
+                poster_path = sb.upload("drop-edits", f"{drop_id}.jpg", jpg, "image/jpeg")
+            except Exception as e:  # noqa: BLE001
+                log(f"  poster left out ({e})")
         # 7. credit the fans whose clips are in the edit
         used = res["used"]
         sb.update("drop_clips", {"id": f"in.({','.join(used)})"}, {"used_in_edit": True})
@@ -303,8 +326,14 @@ def process(sb: SB, edit_row: dict, tier: str, keep: str | None = None) -> None:
         except Exception as e:  # noqa: BLE001
             log(f"  caption fallback ({e})")
             caption, hashtags = "One drop, the whole crowd · AI edit", []
-        sb.update("drop_edits", {"id": f"eq.{edit_id}"},
-                  {"status": "ready", "video_path": video_path, "caption": caption, "hashtags": hashtags})
+        ready = {"status": "ready", "video_path": video_path, "caption": caption, "hashtags": hashtags}
+        try:
+            sb.update("drop_edits", {"id": f"eq.{edit_id}"}, {**ready, "poster_path": poster_path} if poster_path else ready)
+        except RuntimeError as e:
+            if not poster_path or "poster_path" not in str(e):
+                raise
+            log(f"  ready without the poster ({e})")   # a DB without the poster_path column
+            sb.update("drop_edits", {"id": f"eq.{edit_id}"}, ready)
         log(f"drop {drop_id}: ready in {time.time() - t_start:.1f}s -> drop-edits/{video_path}")
     except Exception as e:  # noqa: BLE001
         log(f"drop {drop_id}: FAILED: {e}")
@@ -384,6 +413,8 @@ def main() -> None:
     ap.add_argument("--once", metavar="DROP_ID", help="process one drop and exit")
     ap.add_argument("--dry-run", action="store_true", help="--once: read and render, write nothing")
     a = ap.parse_args()
+    if a.tier != "free" and not (a.local or a.dry_run):
+        sys.exit("--tier pro has no kru mark: only with --local or --dry-run, never on what fans see")
     if a.local:
         local(a.local, a.out, a.track, a.beats, a.tier, a.drop)
     elif a.once:

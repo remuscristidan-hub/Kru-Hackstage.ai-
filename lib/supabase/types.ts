@@ -231,6 +231,7 @@ export type Database = {
           drop_id: string
           hashtags: string[]
           id: string
+          poster_path: string | null
           ready_at: string | null
           status: string
           updated_at: string
@@ -243,6 +244,7 @@ export type Database = {
           drop_id: string
           hashtags?: string[]
           id?: string
+          poster_path?: string | null
           ready_at?: string | null
           status?: string
           updated_at?: string
@@ -254,6 +256,7 @@ export type Database = {
           drop_id?: string
           hashtags?: string[]
           id?: string
+          poster_path?: string | null
           ready_at?: string | null
           status?: string
           updated_at?: string

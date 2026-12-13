@@ -25,8 +25,9 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 6. **Sfârșit** (Design+Pitch → Backend → AI). La `starts_at + 30 s`, dashboard-ul cheamă `POST /api/drops/[id]/end`. Ruta pune `drops.status = ended`, trimite `{ type: "ended", drop_id }` și creează rândul din `drop_edits` cu `queued`. Montajul îl ia singur worker-ul AI, din rândurile `queued` (ruta `POST /api/ai/drop-edit` a fost scoasă pe 13 dec). Măsurat la testul din 12 dec, 13:38: un clip de 12 MB a ajuns în Storage la `starts_at + 40 s`, deci după `/end`. Tot `/end` creează memories: câte un rând în `memories` pentru fiecare clip din `drop_clips` al drop-ului, cu `unlock_at = drops.starts_at + 21 de zile`. Un al doilea apel adaugă doar ce lipsește. Dacă pasul ăsta pică, `/end` răspunde la fel. *Gata* (testat pe producție, 12 dec, 15:34).
 7. **Tăiere** (AI). Pune `processing` și așteaptă fișierele: pentru fiecare rând din `drop_clips` al drop-ului trebuie să existe fișierul de la `storage_path`. Verifici la ~2 s, cel mult 60 s de la `queued`, apoi folosești doar clipurile care chiar există în `drop-clips/{drop_id}/`. Ordinea la final:
    - urci `drop-edits/{drop_id}.mp4`;
+   - urci posterul `drop-edits/{drop_id}.jpg` (un cadru JPEG de la ~1 s, 540 px lățime; din 13 dec, 07:35); dacă posterul pică, montajul merge mai departe fără el;
    - pui `used_in_edit = true` pe clipurile din `drop_clips` folosite în montaj;
-   - abia apoi pui `ready` cu `video_path`, `caption` și `hashtags`, într-un singur update. Nu trimiți `ready_at`: se pune singur.
+   - abia apoi pui `ready` cu `video_path`, `poster_path` (doar dacă posterul a urcat), `caption` și `hashtags`, într-un singur update. Nu trimiți `ready_at`: se pune singur.
 
    `video_path` e cheia din bucket, fără numele bucket-ului: `{drop_id}.mp4` (`data.path` din `upload`, nu `fullPath`), ca `drop_clips.storage_path`. `hashtags` sunt cuvinte fără „#”, `[]` dacă nu sunt, niciodată `null`; `caption` nu conține hashtag-uri. Dacă pică doar textul, pui oricum `ready` cu `video_path`. Dacă pică montajul: `failed`, fără să atingi `used_in_edit`.
 8. **Rezultat** (Design+Pitch, Frontend). Dashboard-ul primește schimbarea pe `drop_edits` și arată „Ready to post”: video-ul, `caption` și `hashtags`. Rezumatul drop-ului vine din `drop_stats`, iar leaderboard-ul din `squad_points`. Telefonul fanului urmărește montajul drop-ului și, la `ready`, își citește o dată clipul: cu `used_in_edit = true` arată „Clipul tău e în montajul final”, altfel „Montajul e gata” (§1).
@@ -65,7 +66,7 @@ Cine cheamă ce și în ce ordine. Ce nu e scris aici nu face parte din contract
 | `messages` | id, squad_id, profile_id, body, created_at | chat. body are 1–500 caractere. Fanul scrie doar `squad_id`, `profile_id` și `body` (din 13 dec, 06:47); `id` și `created_at` le pune baza |
 | `drops` | id, event_id, artist_id, status (`armed` / `live` / `ended`), starts_at, created_at | starts_at e null doar cât drop-ul e `armed` |
 | `drop_clips` | id, drop_id, squad_id, profile_id, storage_path, duration_ms, ai_score, used_in_edit, created_at | un clip de fan. `squad_id` e `null` la un fan solo (punctele lui merg în `solo_points`). Unic pe (drop_id, profile_id): retry-ul e upsert. `used_in_edit` (implicit `false`) îl pune AI pe `true` când clipul intră în montajul final |
-| `drop_edits` | id, drop_id, status (`queued` / `processing` / `ready` / `failed`), video_path, caption, hashtags `text[]`, ready_at, created_at, updated_at | rezultatul AI. Ăsta e „Drop clip”-ul din UI; `drop_clips` are doar clipurile brute ale fanilor. Unul singur per drop (drop_id unic). `hashtags` sunt fără „#” (îl pune UI-ul), implicit `{}`. `updated_at` și `ready_at` se pun singure: `ready_at` = ultima trecere pe `ready` (AI nu-l trimite) |
+| `drop_edits` | id, drop_id, status (`queued` / `processing` / `ready` / `failed`), video_path, poster_path, caption, hashtags `text[]`, ready_at, created_at, updated_at | rezultatul AI. `poster_path` (din 13 dec, 07:35) = `{drop_id}.jpg` în `drop-edits` sau null (montaj fără poster): îl pune doar worker-ul, cu `ready`. Ăsta e „Drop clip”-ul din UI; `drop_clips` are doar clipurile brute ale fanilor. Unul singur per drop (drop_id unic). `hashtags` sunt fără „#” (îl pune UI-ul), implicit `{}`. `updated_at` și `ready_at` se pun singure: `ready_at` = ultima trecere pe `ready` (AI nu-l trimite) |
 | `squad_points` | squad_id, event_id, points | view: 10 puncte pentru fiecare clip din `drop_clips` cu squad; clipurile solo nu intră |
 | `event_fans` | event_id, profile_id, joined_at | fanii care participă **singuri** la un eveniment (fără squad). Cheie primară compusă. Fanul intră și iese doar el. `POST /api/drops/[id]/clips` cere rândul ăsta pentru un clip solo |
 | `solo_points` | event_id, profile_id, handle, avatar_color, points | view: clasamentul solo, 10 puncte pentru fiecare clip fără squad, pe evenimentul drop-ului. Apar și fanii din `event_fans` care n-au filmat încă (0 puncte), iar punctele câștigate rămân și dacă fanul iese de la eveniment |
@@ -105,7 +106,7 @@ Lista de orașe pentru butoane se scoate din cele 10 rânduri. Când `cover_path
 
 ## Storage
 - `drop-clips/{drop_id}/{profile_id}.{webm|mp4}`: clipurile fanilor. Bucket privat, maximum 50 MB, `video/webm` sau `video/mp4`. Fanul urcă doar prin signed upload URL. La `uploadToSignedUrl` se trimite `contentType: 'video/webm'` sau `'video/mp4'`. Tipul cu `;codecs=...` de la MediaRecorder e acceptat și el (testat: se salvează ca `video/webm`). Fanul își revede clipul ca memory, prin linkul semnat de 10 minute din `GET /api/me/memories`. `DELETE /api/me` șterge clipurile fanului.
-- `drop-edits/{drop_id}.mp4`: video-ul final. Bucket public, maximum 50 MB (limita globală pe planul Free), `video/mp4`.
+- `drop-edits/{drop_id}.mp4`: video-ul final. Bucket public, maximum 50 MB (limita globală pe planul Free), `video/mp4`. Lângă el, `drop-edits/{drop_id}.jpg`: posterul (`image/jpeg`, ~50 KB, din 13 dec, 07:35), cu `getPublicUrl(poster_path)`. Toate montajele din bucket au marca kru („made with kru · AI edit”): worker-ul refuză `--tier pro` (fără marcă) când scrie în Supabase.
 - `drop-assets/track.mp3`: piesa de sub video. O urcă AI. Bucket privat, maximum 20 MB, `audio/mpeg`.
 - `friend-snaps/{profile_id}/{snap_id}-back.jpg` și `-front.jpg`: pozele pentru prieteni. Bucket privat, maximum 2 MB, doar `image/jpeg`. Se urcă prin linkurile de la `POST /api/friends/snaps` și se văd doar prin linkurile de 10 minute de la `GET /api/friends/snaps`. Fără politici pe `storage.objects`. `DELETE /api/me` le șterge.
 - `squad-snaps/{squad_id}/{profile_id}/{snap_id}-back.jpg` și `-front.jpg`: pozele din squad. Bucket privat, maximum 2 MB, doar `image/jpeg`. Se urcă doar prin linkurile semnate de la `POST /api/squads/[id]/snaps` și se văd doar prin linkurile de 10 minute de la `GET /api/squads/[id]/snaps`, pentru membrii cu cont. Fără politici pe `storage.objects`. Nu ajung la niciun model AI (Art. 9.5). `DELETE /api/me` le șterge.
@@ -184,6 +185,7 @@ Ce rămâne de legat, în ordine. Rutele, payload-urile și abonările sunt mai 
 
 ### Ce e nou pentru Frontend (13 dec, 06:47)
 Citește de aici, nu din chat. Fiecare punct trimite la secțiunea cu detaliile.
+- **Feed-ul DROPs și posterele** (§17, „Date”, „Storage”, 07:35): răspunsul la cererea lui Dan. Marca kru e garantată pe toate montajele (fără `fan_video_path`), fiecare montaj are posterul în `drop_edits.poster_path`, iar serile puse de artiști rămân în afara feed-ului (fără `approved_at`).
 - **Recompensele pe puncte** (§16, „API”, „Date”, 07:07): fanul își schimbă punctele pe o băutură, stickere, o reducere la merch, fast lane, tote bag sau backstage și primește un cod de arătat la stand; punctele de cheltuit vin din DROP-uri reale (un clip urcat dă 10 pe seară, plus 20 de bun venit la primul clip), deci un DROP cu telefonul ajunge pentru băutură sau stickere. Pașii pentru UI sunt în §16.
 - **Din auditul lui Dan pe Backend** („Date”, „API”, 06:47, migrația `pre_submission_hardening`): squad-ul plin refuză în bază (`23514` `squad_full` la `squad_members`, de arătat ca „Squad full”); `messages`, `squad_members` și `event_fans` primesc doar coloanele pe care le trimite deja aplicația; căutarea de prieteni după nume de la 3 caractere și fără `full_name` la cei care nu sunt prieteni; `/clips` refuză clipurile noi la un drop `live` vechi de peste 120 s; ruta `POST /api/ai/drop-edit` e scoasă (apelul din `hooks/use-drop-stage.ts` dă 404, prins de `.catch`; îl scoate Dan).
 - **Artiștii cu cont** (§15, „API”, „Date”, 04:15): „I'm an artist” pe `/artist` (cont nou cu cod de invitație, doar pentru un artist nou), dashboard-ul artistului pe serile lui (DROP fără PIN pe ele), `/artist/nights/new` (seara lui în Discover, cu sticker-ul „New”), pagina publică `/a/[handle]` cu Follow, linkuri din line-up-ul serii și din banda din Discover. Fără cont de artist, `/artist` rămâne demo-ul pentru juriu. **Făcut de Andrei pe Frontend.**
@@ -431,6 +433,25 @@ Cerut de Andrei: fanii își folosesc punctele pe reduceri, merch și altele. Mi
 - **„Your rewards”:** sub catalog, din `redemptions`: titlul, codul, „Ready to use” la `active` sau „Used” cu ora la `used`. Recitești la deschidere și la `visibilitychange` (fără realtime).
 - **La stand (dashboard-ul artistului, opțional):** un câmp „Check a code” → `POST /api/redemptions/use { code }` cu `artistPost` (trimite și PIN-ul, dacă e cerut). `200` → „✓ {reward}”, `409 already_used` → „Already used”, `404` → „No such code”, `401` → „Sign in with your artist account”.
 - **Fără:** puncte date de mână, recompense legate de un artist real, plăți. Știut și acceptat pentru demo: cât `KRU_ARTIST_PIN` nu e setat, orice cont de artist poate valida un cod la stand.
+
+### 17. Feed-ul DROPs pe Hype (din 13 dec, 07:35)
+Făcut de Dan pe Frontend (`/hype?view=drops`, `e655f5f`): toate montajele AI gata de la serile kru, cel mai nou DROP primul. Backend a adăugat posterul și garanția mărcii kru (migrația `drop_edits_poster`).
+- **Select-ul**, direct din Supabase, fără rută (le poate citi oricine):
+  ```ts
+  supabase.from('drops')
+    .select('id, starts_at, events!inner(name, city, created_by), artists(name), drop_edits!inner(status, video_path, poster_path)')
+    .is('events.created_by', null)
+    .eq('drop_edits.status', 'ready')
+    .not('drop_edits.video_path', 'is', null)
+    .not('starts_at', 'is', null)
+    .order('starts_at', { ascending: false })
+    .limit(LIMIT)
+  ```
+  `drop_edits` vine ca obiect (unul per drop).
+- **Video-ul:** `getPublicUrl(video_path)`. **Posterul:** când `poster_path` nu e null, `<video poster={getPublicUrl(poster_path).data.publicUrl} preload="none" playsInline>`: telefonul nu mai cere metadata fiecărui video până la tap sau până intră în ecran. Când e null, ca acum. Montajele de dinainte au primit posterul cu `scripts/ai/backfill_posters.py`.
+- **Marca kru:** fiecare montaj din `drop-edits` are „made with kru · AI edit” arsă în video. Worker-ul refuză `--tier pro` când scrie în Supabase, deci nu există o variantă fără marcă și nu e nevoie de `fan_video_path`.
+- **Doar serile kru** (`events.created_by` null), ca tile-ul „Last DROP”: montajele de la serile puse de artiști cu cont se văd pe `/artist/drops` și pe `/a/[handle]`, nu în feed. Un semn de review (`approved_at`) nu se face înainte de predare: n-are cine să aprobe.
+- **Live (opțional):** UPDATE pe `drop_edits` fără filtru, pe un canal al feed-ului (ex. `edits:hype`); la `ready` recitești lista. Ca peste tot, la `SUBSCRIBED` și la `visibilitychange` citești o dată.
 
 ## Variabile de mediu
 `.env.example` (Backend, după claim) are exact numele astea, fără valori:
