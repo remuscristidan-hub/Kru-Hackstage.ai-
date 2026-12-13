@@ -1,6 +1,6 @@
-import { FriendViewSwitch } from "@/components/fan/friend-view-switch";
 import { Friends } from "@/components/fan/friends";
 import { SnapFeed } from "@/components/fan/snaps";
+import { FriendViewSwitch } from "@/components/fan/view-switch";
 
 // Prietenii și pozele pentru prieteni (contracte.md, Ghid §12), doar cu cont (gardul e în layout-ul tab-urilor)
 export default async function Page({ searchParams }: PageProps<"/friends">) {

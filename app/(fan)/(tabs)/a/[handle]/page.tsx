@@ -7,6 +7,7 @@ import { ArtistFollow } from "@/components/fan/artist-follow";
 import { dayAndMonth, formatEventDate, isAhead } from "@/components/fan/event-date";
 import { outlineButton } from "@/components/fan/fan-button";
 import { initials } from "@/components/fan/initials";
+import { MontageList } from "@/components/fan/montage-list";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { createClient } from "@/lib/supabase/server";
 
@@ -61,8 +62,8 @@ export default async function Page({ params }: PageProps<"/a/[handle]">) {
       ? [
           {
             id: d.id,
-            event: d.events ? `${d.events.name} · ${d.events.city}` : "",
-            date: d.starts_at ? formatEventDate(d.starts_at) : "",
+            title: d.events ? `${d.events.name} · ${d.events.city}` : "",
+            meta: d.starts_at ? formatEventDate(d.starts_at) : "",
             url: supabase.storage.from("drop-edits").getPublicUrl(d.drop_edits.video_path).data.publicUrl,
           },
         ]
@@ -152,22 +153,7 @@ export default async function Page({ params }: PageProps<"/a/[handle]">) {
         {montages.length === 0 ? (
           <p className="text-body text-snow/70">No DROP videos yet. They show up here after a night.</p>
         ) : (
-          <ul role="list" className="flex flex-col gap-4">
-            {montages.map((m) => (
-              <li key={m.id} className="flex flex-col gap-2">
-                <div className="relative overflow-hidden rounded-card bg-black">
-                  {/* #t=0.1: Safari arată primul cadru doar cu un timp de start */}
-                  <video src={`${m.url}#t=0.1`} controls playsInline preload="metadata" className="aspect-9/16 w-full object-cover" />
-                  {/* montajul e tăiat de AI: eticheta stă pe video (Art. 9.2), discretă, ca pe afișe */}
-                  <AiChip what="edit" className="absolute top-3 left-3" />
-                </div>
-                <p className="flex flex-col">
-                  <span className="text-body font-bold">{m.event}</span>
-                  <span className="text-body-sm text-snow/70">{m.date}</span>
-                </p>
-              </li>
-            ))}
-          </ul>
+          <MontageList montages={montages} />
         )}
       </section>
     </div>
