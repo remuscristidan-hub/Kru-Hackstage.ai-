@@ -526,6 +526,7 @@ Zona e a owner-ului AI: Dan îi trimite propunerea în chatul echipei, iar AI de
 
 | Acum | Propunere | De ce |
 |---|---|---|
+| `montage.plan_slots` și `styles`: stilul vechi, fără text | **Kinetic E8 „Poveste”** (§8.4): tabelul pe beat-uri din `kru-drop-editor.md`, cu regula pentru puține telefoane; 3·2·1 DROP (§8.1) ca alternativă. Builder-ul de referință, cu imaginile cuvintelor, e în `drop-editor/reference/` | stilul ales pe 13 dec; rândurile de mai jos rămân valabile și în el |
 | `montage.plan_slots`: o singură unitate (la 123,58 BPM, o bară), cadre de 2–8 beaturi, 0,57 tăieturi/s | planul pe secțiuni din §8: cadre de 1 beat în secțiunile pline, hold-uri de 2–4 beaturi în build, respiro și final | referințele taie de 2–5 ori mai des în secțiunile pline (§3) |
 | tăietura pe beat | tăietura pe beat − 1 frame | mediana referințelor e −16 ms |
 | `styles`: flash alb `fade` de 0,22 s (~7 frame-uri) | `flash_cut`: vârf supraexpus și posterizat, 2–3 frame-uri de decay; alb plin doar pe drop | flash-urile din referințe au 2–5 frame-uri (§4.2) |

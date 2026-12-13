@@ -110,6 +110,14 @@ Track start, length and frame maths are the same as in 3-2-1 DROP below.
 | 16 | 1 + 1 + 1, then 57 | micro-burst `mirror`, `kaleido`, plain; then a hold on a phone screen | — |
 | 19 | 20 | the kru wordmark on black | squash 3 frames, overshoot 2 |
 
+**With fewer phones.** The words always stay on their beats (0–3, 8 and 12); only the pictures change. Never show the same phone in two shots in a row, unless there is only one.
+- **7 or more phones:** the table as it is.
+- **4–6:** the burst on beat 5 cycles through all the phones; the grids keep 4 and 3 cells, each from a different phone.
+- **2–3:** the burst alternates the phones; both grids become `two_up`; the `freeze` burst on beat 12 takes different moments from the phones in turn.
+- **1 phone:** the build, the burst and the freeze burst use different moments of the same clip; no `grid` and no `two_up`, 1-beat shots instead.
+
+The reference builder for this table, with the word images, is in `drop-editor/reference/` (`build.py`, plan `E8-poveste`).
+
 ## Alternative recipe: 3-2-1 DROP (default on 12 Dec)
 
 The team picked this one out of 8 test edits, before the kinetic line. Use it when the user asks for the countdown. On screen, the app's countdown runs beat by beat, then the drop lands on a real flash from the room. Reasons and measurements: `GHID-EDITARE.md` §8.1.
