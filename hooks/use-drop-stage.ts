@@ -56,12 +56,7 @@ async function endDrop(dropId: string) {
   const res = await artistPost(`/api/drops/${dropId}/end`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   // al doilea apel (reîncărcare, alt tab) răspunde 200 cu același drop_edit_id, deci e tot succes
   if (!res.ok) throw new Error(`end ${res.status}`);
-  // worker-ul AI ia singur rândurile queued; ruta doar confirmă, deci un eșec aici nu oprește montajul
-  fetch("/api/ai/drop-edit", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ drop_id: dropId }),
-  }).catch(() => {});
+  // fără POST /api/ai/drop-edit: worker-ul AI ia singur rândurile queued (contracte.md, Fluxul DROP, pasul 6)
 }
 
 const toEdit = (row: EditRow): DropEdit => ({
@@ -157,7 +152,9 @@ export function useDropStage(eventId: string) {
         .on("broadcast", { event: "countdown" }, ({ payload }) => {
           // canalul e public: pe proiector ajunge doar un drop live al evenimentului, cu ora din bază
           const dropId = payload?.drop_id;
-          confirmDrop(dropId, eventId, "live").then((startsAt) => active && startsAt && beginDrop(dropId, startsAt));
+          confirmDrop(dropId, eventId, "live", serverNow(offsetRef.current)).then(
+            (startsAt) => active && startsAt && beginDrop(dropId, startsAt),
+          );
         })
         .subscribe((status) => active && setLink(status === "SUBSCRIBED" ? "live" : "lost"));
       channel = ch;

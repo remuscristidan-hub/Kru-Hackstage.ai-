@@ -29,8 +29,9 @@ export function useSquadMeetup(squadId: string | null) {
           setError(null);
           setMeetup(data && { zone: data.zone, setBy: data.set_by });
         });
+    // nume unic: la o întoarcere rapidă pe hartă, realtime-js ar da canalul vechi, deja abonat, care nu mai primește nimic
     const channel = supabase
-      .channel(`meetup:${squadId}`)
+      .channel(`meetup:${squadId}:${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "squad_meetups", filter: `squad_id=eq.${squadId}` }, read)
       .subscribe((status) => {
         if (status === "SUBSCRIBED") read();

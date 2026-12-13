@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { FanProfile } from "@/hooks/use-join-squad";
-import { measureServerOffset } from "@/lib/db/server-clock";
+import { measureServerOffset, serverNow } from "@/lib/db/server-clock";
 import { createClient } from "@/lib/supabase/client";
 
 export const CLIP_MS = 15_000;
@@ -17,22 +17,34 @@ const LAST_DROP_KEY = "kru.lastDrop";
 const VIDEO_BPS = 2_500_000;
 // fără limită, un Wi-Fi blocat ținea fanul pe „Sending your clip” la nesfârșit; după timeout apare „Try again”
 const CLIPS_TIMEOUT_MS = 20_000;
-// 12 MB au urcat în ~24 s la testul din 12 dec, 13:38; 5 MB la 2,5 Mbps ar trebui să încapă lejer
-const UPLOAD_TIMEOUT_MS = 90_000;
+// 12 MB au urcat în ~24 s la testul din 12 dec, 13:38. Cu zeci de telefoane pe același Wi-Fi, 5 MB pot dura mult mai mult:
+// un upload aproape gata nu trebuie oprit, pentru că „Try again” o ia de la zero
+const UPLOAD_TIMEOUT_MS = 180_000;
+// o citire blocată se oprește, ca reîncercarea să mai aibă timp; prima are 2 s, ca o citire lentă, dar vie, să nu fie tăiată
+const CONFIRM_TIMEOUTS_MS = [2_000, 3_000, 4_000];
+// un countdown sau un ended pentru un drop pornit acum peste 10 minute e o retrimitere (ended vine la +30 s).
+// Marja e mare pentru că offset-ul poate să nu fie încă măsurat, iar un ceas de telefon greșit nu trebuie să piardă un drop real
+const STALE_MS = 10 * 60_000;
 
 // canalul drop:{event_id} e public: un countdown sau un ended trimis din consolă nu pornește nimic.
-// Credem doar rândul din drops: statusul cerut, evenimentul nostru și starts_at din bază, nu din payload
-export async function confirmDrop(dropId: unknown, eventId: string, status: "live" | "ended") {
+// Credem doar rândul din drops: statusul cerut, evenimentul nostru și starts_at din bază, nu din payload.
+// nowMs = ora serverului (serverNow), ca un telefon cu ceasul greșit să nu ignore un drop real
+export async function confirmDrop(dropId: unknown, eventId: string, status: "live" | "ended", nowMs: number) {
   if (typeof dropId !== "string") return null;
-  // pe Wi-Fi-ul sălii o citire pierdută ar însemna un telefon care nu filmează: reîncercăm de două ori.
+  // pe Wi-Fi-ul sălii o citire pierdută ar însemna un telefon care nu filmează: reîncercăm de două ori,
+  // iar o cerere blocată se oprește singură, ca reîncercarea să mai aibă timp.
   // 22P02 = id care nu e uuid (trimis din consolă): nu se reîncearcă
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (const timeoutMs of CONFIRM_TIMEOUTS_MS) {
     const { data, error } = await createClient()
       .from("drops")
       .select("id, status, event_id, starts_at")
       .eq("id", dropId)
+      .abortSignal(AbortSignal.timeout(timeoutMs))
       .maybeSingle();
-    if (!error) return data?.status === status && data.event_id === eventId ? data.starts_at : null;
+    if (!error) {
+      if (data?.status !== status || data.event_id !== eventId || !data.starts_at) return null;
+      return nowMs - Date.parse(data.starts_at) > STALE_MS ? null : data.starts_at;
+    }
     if (error.code === "22P02") return null;
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
@@ -109,6 +121,8 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
   const leavingRef = useRef<Promise<unknown>>(Promise.resolve());
   // ultimul drop confirmat în bază: un ended vechi nu închide drop-ul de acum
   const seenDropRef = useRef<string | null>(null);
+  // drop-ul din localStorage se citește după montare, ca randarea de pe server să fie aceeași
+  const [lastDropId, setLastDropId] = useState<string | null>(null);
 
   // Fluxul DROP, pașii 2 și 4: presence („fans ready to film”) doar cu camera pornită, apoi countdown-ul de pe canal
   useEffect(() => {
@@ -123,10 +137,13 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
         .channel(`drop:${eventId}`)
         .on("broadcast", { event: "countdown" }, ({ payload }) => {
           const dropId = payload?.drop_id;
-          confirmDrop(dropId, eventId, "live").then((startsAt) => {
+          confirmDrop(dropId, eventId, "live", serverNow(offsetRef.current)).then((startsAt) => {
             // un drop deja pornit, trimis din nou, nu readuce pe countdown un fan care filmează sau a trimis clipul
             if (!active || !startsAt || seenDropRef.current === dropId) return;
             seenDropRef.current = dropId;
+            // „Last DROP” arată doar ultimul drop: un fan care îl ratează pe ăsta nu mai vede creditul celui vechi
+            localStorage.removeItem(LAST_DROP_KEY);
+            setLastDropId(null);
             setDrop({ dropId, startsAt: Date.parse(startsAt) - offsetRef.current });
             setNow(Date.now());
             setPhase("countdown");
@@ -136,10 +153,12 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
         })
         .on("broadcast", { event: "ended" }, ({ payload }) => {
           const dropId = payload?.drop_id;
-          confirmDrop(dropId, eventId, "ended").then((startsAt) => {
+          confirmDrop(dropId, eventId, "ended", serverNow(offsetRef.current)).then((startsAt) => {
             if (!active || !startsAt || (seenDropRef.current && seenDropRef.current !== dropId)) return;
-            // cine a trimis deja clipul rămâne pe „Clip sent”; restul văd finalul
-            setPhase((current) => (current === "uploading" || current === "sent" || current === "missed" ? current : "ended"));
+            // cine a trimis deja clipul rămâne pe „Clip sent”; un upload picat păstrează „Try again”, pentru că /clips
+            // primește retry-ul și după /end; restul văd finalul
+            const keep: DropPhase[] = ["uploading", "sent", "missed", "error"];
+            setPhase((current) => (keep.includes(current) ? current : "ended"));
           });
         })
         .subscribe((status) => {
@@ -170,8 +189,6 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
   // iar la ready citim o dată clipul. AI pune used_in_edit înainte de ready, deci citirea vede valoarea finală.
   // Postgres changes nu se reiau: citim și la SUBSCRIBED și când pagina redevine vizibilă.
   const [credit, setCredit] = useState<{ dropId: string; result: EditCredit } | null>(null);
-  // drop-ul din localStorage se citește după montare, ca randarea de pe server să fie aceeași
-  const [lastDropId, setLastDropId] = useState<string | null>(null);
   useEffect(() => {
     const id = localStorage.getItem(LAST_DROP_KEY);
     if (id) queueMicrotask(() => setLastDropId(id));
@@ -199,8 +216,9 @@ export function useDrop(stream: MediaStream | null, profile: FanProfile | null |
         .eq("drop_id", sentDropId)
         .maybeSingle()
         .then(({ data }) => data && settle(data.status));
+    // nume unic: la o întoarcere rapidă pe /drop, realtime-js ar da canalul vechi, deja abonat, care nu mai primește nimic
     const channel = supabase
-      .channel(`edit:${sentDropId}`)
+      .channel(`edit:${sentDropId}:${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "drop_edits", filter: `drop_id=eq.${sentDropId}` },

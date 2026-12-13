@@ -175,6 +175,11 @@ export function usePendingJoin(): JoinTarget | null | undefined {
 export async function leaveSquad(profile: FanProfile) {
   const { error } = await leaveCurrent(createClient(), profile, profile.profileId);
   if (error) throw error;
+  clearProfile();
+}
+
+// ecranele deja deschise în tab citesc profilul prin evenimentul ăsta: fără el ar rămâne cu fanul vechi
+export function clearProfile() {
   localStorage.removeItem(PROFILE_KEY);
   window.dispatchEvent(new Event(PROFILE_CHANGED));
 }

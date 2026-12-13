@@ -72,16 +72,26 @@ export function DropScreen() {
   }
 
   const triggeredBy = phase === "countdown" ? profile.artistName : null;
-  // zona de jos se schimbă pe faze; countdown → filmare → upload rămâne aceeași zonă, ca inelul din jurul butonului să nu repornească
-  const zone = !camera.stream
-    ? "camera"
-    : phase === "ready"
-      ? link === "lost"
-        ? "lost"
-        : "ready"
-      : BUSY.includes(phase)
-        ? "busy"
-        : phase;
+  // zona de jos se schimbă pe faze; countdown → filmare → upload rămâne aceeași zonă, ca inelul din jurul butonului să nu repornească.
+  // iOS oprește camera când fanul blochează telefonul: „Turn on camera” ia locul zonei doar înainte de filmare,
+  // ca upload-ul, „Try again” și creditul să rămână pe ecran
+  const zone =
+    !camera.stream && (phase === "ready" || phase === "countdown")
+      ? "camera"
+      : phase === "ready"
+        ? link === "lost"
+          ? "lost"
+          : "ready"
+        : BUSY.includes(phase)
+          ? "busy"
+          : phase;
+  // după DROP, fără cameră nu vin nici presence, nici următorul countdown: fanul o repornește de sub rezultat
+  const cameraAgain = !camera.stream && (
+    <button className={outlineButton} onClick={camera.start}>
+      <Camera size={20} aria-hidden />
+      Turn on camera for the next DROP
+    </button>
+  );
 
   return (
     <main className="flex flex-1 flex-col gap-4 bg-black px-6 pt-14 pb-8 text-snow">
@@ -279,6 +289,7 @@ export function DropScreen() {
                   Keep your memory: create an account
                 </Link>
               )}
+              {cameraAgain}
             </>
           ) : phase === "rejoin" ? (
             <>
@@ -295,6 +306,7 @@ export function DropScreen() {
               <Link href="/battles" className={primaryButton}>
                 See the leaderboard
               </Link>
+              {cameraAgain}
             </>
           ) : phase === "missed" ? (
             <>
@@ -302,6 +314,7 @@ export function DropScreen() {
               <Link href="/battles" className={primaryButton}>
                 See the leaderboard
               </Link>
+              {cameraAgain}
             </>
           ) : (
             <>

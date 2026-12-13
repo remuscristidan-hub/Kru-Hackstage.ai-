@@ -1,6 +1,6 @@
 "use client";
 
-import { ACCOUNT_KEY, readProfile, saveProfile, type FanProfile } from "@/hooks/use-join-squad";
+import { ACCOUNT_KEY, clearProfile, readProfile, saveProfile, type FanProfile } from "@/hooks/use-join-squad";
 import { createClient } from "@/lib/supabase/client";
 
 // Contul de după DROP (contracte.md, pasul 9 și Ghid §6). Rutele răspund cu { error, reason } la erori;
@@ -132,7 +132,7 @@ export async function signInAndRestore(email: string, password: string): Promise
 export async function deleteMyData() {
   const result = await call("/api/me", send("DELETE", { confirm: true }));
   if (!result.ok) return false;
-  localStorage.removeItem("kru.profile");
+  clearProfile();
   localStorage.removeItem("kru.lastDrop");
   localStorage.removeItem(ACCOUNT_KEY);
   setMyPhoto(null);
