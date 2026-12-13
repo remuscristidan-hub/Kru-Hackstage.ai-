@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ViewTransition } from "react";
-import { ArrowLeft, Map as MapIcon } from "lucide-react";
+import { ArrowLeft, Map as MapIcon, Plus } from "lucide-react";
 import { SquadSwipe } from "@/components/fan/discover";
 import { outlineButton } from "@/components/fan/fan-button";
-import { dayAndMonth, formatEventDate, kindLabel } from "@/components/fan/event-date";
+import { dayAndMonth, formatEventDate, isAhead, kindLabel } from "@/components/fan/event-date";
 import { FESTIVAL_MAP_EVENT_ID } from "@/components/fan/festival-zones";
 import { NibiruGallery } from "@/components/fan/nibiru-gallery";
 import { AI_CREDIT, AiChip } from "@/components/fan/ai-chip";
@@ -20,7 +20,7 @@ export default async function Page({ params, searchParams }: PageProps<"/discove
   const { data: e } = await supabase
     .from("events")
     .select(
-      "name, venue, city, starts_at, kind, featured, cover_path, cover_credit, blurb, squads(id, name, max_members, vibe_tags, squad_members(joined_at, profiles(handle)))",
+      "name, venue, city, starts_at, ends_at, kind, featured, cover_path, cover_credit, blurb, squads(id, name, max_members, vibe_tags, squad_members(joined_at, profiles(handle)))",
     )
     .eq("id", eventId)
     .maybeSingle();
@@ -94,6 +94,13 @@ export default async function Page({ params, searchParams }: PageProps<"/discove
             })),
           }}
         />
+        {/* niciun squad pe gustul lui: și-l face singur (POST /api/squads), doar cât seara n-a trecut */}
+        {isAhead(e.ends_at) && (
+          <Link href={`/discover/${eventId}/squad/new`} className={outlineButton}>
+            <Plus size={20} aria-hidden />
+            Create a squad
+          </Link>
+        )}
         {/* fără squad: fanul filmează singur, pe clasamentul solo (contract „DROP solo”) */}
         <Link href={`/join/event/${eventId}`} className={outlineButton}>
           Film solo
